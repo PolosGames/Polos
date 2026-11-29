@@ -8,6 +8,11 @@ on:
         type: boolean
         default: false
   pull_request:
+    paths:
+      - 'Source/**'
+      - 'Scripts/**'
+      - '.github/workflows/**'
+      - '.github/actions/**'
   push:
     branches: [master, main]
 
