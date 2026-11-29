@@ -12,7 +12,11 @@ polos_link_print_support(
 )
 target_link_libraries(
     ResourcePreprocessor
-        PRIVATE fastgltf::fastgltf
+        PRIVATE fastgltf::fastgltf ryml::ryml
+)
+target_include_directories(
+    ResourcePreprocessor
+        PRIVATE "${POLOS_DIR}/Runtime"
 )
 
 install(TARGETS ResourcePreprocessor
