@@ -139,6 +139,10 @@ public:
         communication::Subscribe<rendering::RenderUpdate>([&state = mState, scene, triangle, meshIndex, cameraTransform](rendering::RenderUpdate&) {
             auto const expectedMesh = state.completedFrames == 1U ? rendering::kInvalidMeshId : meshIndex;
             EXPECT_EQ(scene->GetRenderData().meshInstances[triangle.index].meshId, expectedMesh) << "Frame " << state.completedFrames;
+            auto const* activeCamera = scene->GetComponent<ecs::CameraComponent>(scene->activeCamera);
+            ASSERT_NE(activeCamera, nullptr);
+            auto const clipAtCamera = activeCamera->viewProj * glm::vec4{cameraTransform->position, 1.0F};
+            EXPECT_NEAR(clipAtCamera.w, 0.0F, 1.0e-5F);
             ++state.renderUpdates;
             state.lifecycle.push_back("render");
             state.cameraMoved     = state.cameraMoved || cameraTransform->position.z < 2.0F;

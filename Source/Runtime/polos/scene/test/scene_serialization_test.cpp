@@ -161,7 +161,9 @@ TEST_F(SceneSerializationTest, WritesEntityOrderAndRemapsChildrenAcrossRetiredSl
     ASSERT_EQ(child.index, retired.index);
     ASSERT_NE(child.version, retired.version);
     ASSERT_LT(child.index, parent.index);
-    ASSERT_NE(scene->AddComponent(child, ecs::CameraComponent{}), nullptr);
+    auto* camera = scene->AddComponent(child, ecs::CameraComponent{.viewProj = glm::mat4{2.0F}});
+    ASSERT_NE(camera, nullptr);
+    camera->frustumPlanes.fill(glm::vec4{2.0F});
     ASSERT_NE(scene->AddComponent(child, ecs::TransformComponent{.position = {42.0F, 3.0F, -1.0F}}), nullptr);
     ASSERT_TRUE(scene->SetActiveCamera(child));
 
@@ -177,6 +179,8 @@ TEST_F(SceneSerializationTest, WritesEntityOrderAndRemapsChildrenAcrossRetiredSl
     EXPECT_EQ(utils::yaml::Scalar(entities[1]["info"]["debugName"]), "Child");
     EXPECT_FALSE(entities[1]["info"].find_child("graphHandle").readable());
     EXPECT_EQ((utils::yaml::ReadArray<float, 3>(entities[1]["transform"]["position"])), (std::array{42.0F, 3.0F, -1.0F}));
+    EXPECT_FALSE(entities[1]["camera"].find_child("viewProj").readable());
+    EXPECT_FALSE(entities[1]["camera"].find_child("frustumPlanes").readable());
     EXPECT_EQ(utils::yaml::Scalar(entities[2]["info"]["debugName"]), "Parent");
     EXPECT_EQ((utils::yaml::ReadArray<ecs::EntityIndex, 1>(entities[2]["info"]["children"])), (std::array<ecs::EntityIndex, 1>{1U}));
     EXPECT_EQ(utils::yaml::Read<ecs::EntityIndex>(document["activeCamera"]), 1U);
@@ -188,6 +192,12 @@ TEST_F(SceneSerializationTest, WritesEntityOrderAndRemapsChildrenAcrossRetiredSl
     EXPECT_TRUE(loaded->GetParent(restoredChild) == restoredParent);
     EXPECT_TRUE(loaded->GetChild(restoredParent) == restoredChild);
     EXPECT_TRUE(loaded->activeCamera == restoredChild);
+
+    auto const* restoredCamera = loaded->GetComponent<ecs::CameraComponent>(restoredChild);
+    ASSERT_NE(restoredCamera, nullptr);
+    ecs::CameraComponent const defaults{};
+    EXPECT_EQ(restoredCamera->viewProj, defaults.viewProj);
+    EXPECT_EQ(restoredCamera->frustumPlanes, defaults.frustumPlanes);
 }
 
 TEST_F(SceneSerializationTest, WritesRootOnlyAndTruncatesExistingFile)
