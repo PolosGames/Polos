@@ -1,4 +1,6 @@
 polos_sources(
+    components/transform_component.cpp
+    systems/camera_view_projection_system.cpp
     systems/light_collection_system.cpp
     systems/mesh_instance_sync_system.cpp
     systems/editor_camera_system.cpp

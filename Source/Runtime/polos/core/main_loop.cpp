@@ -10,6 +10,7 @@
 #include "polos/core/events/engine_terminate.hpp"
 #include "polos/core/events/engine_update.hpp"
 #include "polos/ecs/system_registry.hpp"
+#include "polos/ecs/systems/camera_view_projection_system.hpp"
 #include "polos/ecs/systems/editor_camera_system.hpp"
 #include "polos/ecs/systems/light_collection_system.hpp"
 #include "polos/ecs/systems/mesh_instance_sync_system.hpp"
@@ -59,6 +60,9 @@ void MainLoop::Run() const
     systems.Register([system = ecs::EditorCameraSystem{}](scene::Scene* tScene, float tDeltaTime) mutable {
         system.Update(tScene, tDeltaTime, platform::PlatformManager::Get().GetMainWindow());
     });
+    systems.Register([system = ecs::CameraViewProjectionSystem{}](scene::Scene* tScene, float) mutable {
+        system.Update(tScene);
+    });
     systems.Register([system = ecs::MeshInstanceSyncSystem{}](scene::Scene* tScene, float) mutable {
         system.Update(tScene);
     });
@@ -81,17 +85,17 @@ void MainLoop::Run() const
         {
             break;
         }
+        auto* scene = scene::SceneManager::Get().GetCurrentScene();
         {
             POLOS_PROFILE_ZONE("ECS system updates");
-            auto* scene = scene::SceneManager::Get().GetCurrentScene();
             systems.UpdateAll(scene, delta_time_in_secs);
-            if (scene != nullptr)
-            {
-                scene->ClearDirtyEntities();
-            }
         }
 
         auto const frameReady = rendering::RenderingApi::Get().BeginFrame() != nullptr;
+        if (nullptr != scene)
+        {
+            scene->ClearDirtyEntities();
+        }
         if (frameReady)
         {
             {

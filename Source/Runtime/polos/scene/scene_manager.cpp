@@ -248,13 +248,14 @@ auto ReadComponents(Scene& tScene, ecs::EntityHandle tHandle, ryml::ConstNodeRef
         value.isVisible = ReadField(node, "isVisible", value.isVisible);
         return value;
     }) && read("camera", [&](ryml::ConstNodeRef node) {
-        ecs::CameraComponent value{};
-        value.cameraType = cameraType == "orthographic" ? ecs::CameraType::kOrtho : ecs::CameraType::kPerspective;
-        value.nearZ      = ReadField(node, "nearZ", value.nearZ);
-        value.farZ       = ReadField(node, "farZ", value.farZ);
-        value.fov        = ReadField(node, "fov", value.fov);
-        value.size       = ReadField(node, "size", value.size);
-        return value;
+        ecs::CameraComponent const defaults{};
+        return ecs::CameraComponent{
+            .cameraType = cameraType == "orthographic" ? ecs::CameraType::kOrtho : ecs::CameraType::kPerspective,
+            .nearZ      = ReadField(node, "nearZ", defaults.nearZ),
+            .farZ       = ReadField(node, "farZ", defaults.farZ),
+            .fov        = ReadField(node, "fov", defaults.fov),
+            .size       = ReadField(node, "size", defaults.size),
+        };
     }) && read("editor_camera_controller", [](ryml::ConstNodeRef node) {
         ecs::EditorCameraControllerComponent value{};
         value.moveSpeed       = ReadField(node, "moveSpeed", value.moveSpeed);

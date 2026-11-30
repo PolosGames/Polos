@@ -10,6 +10,7 @@
 
 #include <glm/glm.hpp>
 
+#include <array>
 #include <cstdint>
 
 namespace polos::ecs
@@ -30,6 +31,9 @@ struct CameraComponent
     float      farZ{1000.0F};
     float      fov{60.0F}; // perspective
     float      size{10.0F};// ortho
+
+    glm::mat4                 viewProj{1.0F};
+    std::array<glm::vec4, 6U> frustumPlanes{};
 };
 }// namespace polos::ecs
 

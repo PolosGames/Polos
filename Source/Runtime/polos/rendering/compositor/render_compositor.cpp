@@ -11,7 +11,6 @@
 #include "forward_shading.vert.cpp"
 #include "main_compute.comp.cpp"
 #include "polos/ecs/components/camera_component.hpp"
-#include "polos/ecs/components/transform_component.hpp"
 #include "polos/logging/log_macros.hpp"
 #include "polos/rendering/common.hpp"
 #include "polos/rendering/rendering_api.hpp"
@@ -86,8 +85,7 @@ auto RenderCompositor::Create(CreationDetails const& /*tDetails*/) -> Result<voi
         PL_ASSERT(nullptr != buffer, "Light instance buffer could not be created");
     }
 
-    mForwardShadingPass = std::make_unique<ForwardShadingPass>(
-        mForwardVertexShader, mForwardFragmentShader, mMainComputeShader, cameraUniforms);
+    mForwardShadingPass = std::make_unique<ForwardShadingPass>(mForwardVertexShader, mForwardFragmentShader, mMainComputeShader, cameraUniforms);
     mForwardShadingPass->CreateFramebuffers(mFrameTargets, VulkanSwapchain::Get().GetExtent());
 
     mDebugRenderPass = std::make_unique<DebugRenderPass>(mDebugVertexShader, mDebugFragmentShader, cameraUniforms);
@@ -138,8 +136,7 @@ auto RenderCompositor::RecreateTargets() -> Result<void>
         cameraUniforms[i] = mCameraUniforms[i].get();
     }
 
-    mForwardShadingPass = std::make_unique<ForwardShadingPass>(
-        mForwardVertexShader, mForwardFragmentShader, mMainComputeShader, cameraUniforms);
+    mForwardShadingPass = std::make_unique<ForwardShadingPass>(mForwardVertexShader, mForwardFragmentShader, mMainComputeShader, cameraUniforms);
     mForwardShadingPass->CreateFramebuffers(mFrameTargets, VulkanSwapchain::Get().GetExtent());
     mDebugRenderPass->CreateFramebuffers(mFrameTargets, VulkanSwapchain::Get().GetExtent());
     return {};
@@ -148,13 +145,13 @@ auto RenderCompositor::RecreateTargets() -> Result<void>
 auto RenderCompositor::Prepare(FrameData const& tFrameData) -> void
 {
     POLOS_PROFILE_ZONE("Prepare render compositor");
-    scene::Scene* scene = scene::SceneManager::Get().GetCurrentScene();
+    scene::Scene* scene  = scene::SceneManager::Get().GetCurrentScene();
+    auto const*   camera = scene->GetComponent<ecs::CameraComponent>(scene->activeCamera);
 
-    // Always at least 1 camera, no need to check if activeCamera exists
-    CameraUniform const cameraUbo = GetCameraUniform(
-        scene->GetComponent<ecs::CameraComponent>(scene->activeCamera),
-        scene->GetComponent<ecs::TransformComponent>(scene->activeCamera), tFrameData.scImage->extent.width,
-        tFrameData.scImage->extent.height);
+    CameraUniform const cameraUbo{
+        .viewProj      = camera->viewProj,
+        .frustumPlanes = camera->frustumPlanes,
+    };
     mCameraUniforms[tFrameData.frameSlot]->Write(&cameraUbo, sizeof(cameraUbo));
 
     {
@@ -165,8 +162,7 @@ auto RenderCompositor::Prepare(FrameData const& tFrameData) -> void
 
         for (auto const index : changes)
         {
-            mInstanceBuffer->Write(
-                &renderData.meshInstances[index], sizeof(MeshInstance), index * sizeof(MeshInstance));
+            mInstanceBuffer->Write(&renderData.meshInstances[index], sizeof(MeshInstance), index * sizeof(MeshInstance));
         }
 
         changes.clear();
@@ -307,9 +303,8 @@ auto RenderCompositor::createColorTarget() -> bool
             LogError("Color image was not created.");
             return false;
         }
-        targets.colorImg = std::move(idxRes);
-        targets.colorImgView =
-            util::CreateImageView(targets.colorImg->img, kSceneColorFormat, VK_IMAGE_ASPECT_COLOR_BIT);
+        targets.colorImg     = std::move(idxRes);
+        targets.colorImgView = util::CreateImageView(targets.colorImg->img, kSceneColorFormat, VK_IMAGE_ASPECT_COLOR_BIT);
 
         if (VK_NULL_HANDLE == targets.colorImgView)
         {
