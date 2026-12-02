@@ -8,6 +8,7 @@ Polos is a C++23 game engine with a Vulkan renderer.
 
 - **Rendering** with Vulkan 1.3, instanced meshes, GPU frustum culling, and indirect draws.
 - **Scenes** with an entity-component system, and YAML save and load.
+- **Physics** with Box3D rigid bodies and box colliders.
 - **Assets** with glTF model loading and YAML catalogs for textures, materials, and models. [Resource loading guide](Source/Runtime/polos/resource/README.md)
 - **Game and debug tools** with keyboard and mouse input, Dear ImGui overlays, and wireframe primitives.
 - **Profiling** with optional Tracy instrumentation for CPU and GPU work.
