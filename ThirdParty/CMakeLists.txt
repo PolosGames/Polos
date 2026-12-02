@@ -6,6 +6,7 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_CXX_CLANG_TIDY "")
 
 add_subdirectory(vulkan)
+add_subdirectory(box3d)
 
 if (LINUX)
     set(glfw_version 3.5.1)

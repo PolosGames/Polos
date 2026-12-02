@@ -36,6 +36,7 @@ target_link_libraries(
             "$<BUILD_INTERFACE:stb_image::stb_image>"
             "$<BUILD_INTERFACE:fastgltf::fastgltf>"
         PRIVATE
+            box3d::box3d
             ryml::ryml
             quill::quill
 )
