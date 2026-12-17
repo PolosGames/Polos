@@ -8,7 +8,7 @@
 
 #include "polos/ecs/component.hpp"
 #include "polos/scene/scene_graph.hpp"
-#include "polos/utils/string_id.hpp"
+#include "polos/utils/string_map.hpp"
 
 namespace polos::ecs
 {
@@ -22,5 +22,14 @@ struct InfoComponent
     bool             isTreeOpen{false};
 };
 }// namespace polos::ecs
+
+DEFINE_COMPONENT_LOG_FORMAT(
+    ::polos::ecs::InfoComponent,
+    "Debug Name: \"{}\" (ID: {}), Graph Handle: {}, Child Count: {}, Is Tree Open: {}",
+    ::polos::utils::GetStringFromID(tComponent.debugName),
+    tComponent.debugName,
+    tComponent.graphHandle,
+    tComponent.childCount,
+    tComponent.isTreeOpen);
 
 #endif// POLOS_ECS_INFO_COMPONENT_HPP

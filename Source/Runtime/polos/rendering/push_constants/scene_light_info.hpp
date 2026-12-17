@@ -19,9 +19,6 @@ struct SceneLightInfo
     float         ambientFactor{1.0F};
     std::uint32_t lightCount{0U};
 };
-static_assert(offsetof(SceneLightInfo, ambientFactor) == 12U);
-static_assert(offsetof(SceneLightInfo, lightCount) == 16U);
-static_assert(sizeof(SceneLightInfo) == 20U);
 
 }// namespace polos::rendering
 

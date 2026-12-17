@@ -8,6 +8,7 @@
 #include "polos/ecs/components/light_component.hpp"
 #include "polos/ecs/components/transform_component.hpp"
 #include "polos/ecs/view.hpp"
+#include "polos/logging/log_macros.hpp"
 #include "polos/scene/scene.hpp"
 
 namespace polos::ecs
@@ -24,27 +25,20 @@ void LightCollectionSystem::Update(scene::Scene* tScene)
     auto& lightInfo  = renderData.lightInfo;
     lightInfo        = {};
 
-    for (auto [entity, light] : View<EntityHandle, Read<LightComponent>>{tScene})
+    for (auto [entity, transform, light] : View<EntityHandle, Read<TransformComponent, LightComponent>>{tScene})
     {
         if (lightInfo.lightCount == Settings::kMaxLights)
         {
             continue;
         }
-        if (tScene->HasComponent<TransformComponent>(entity))
-        {
-            auto const& transform                             = *tScene->GetComponent<TransformComponent>(entity);
-            renderData.lightInstances[lightInfo.lightCount++] = {
-                .position       = transform.position,
-                .ambientFactor  = light->ambientFactor,
-                .color          = light->color,
-                .specularFactor = light->specularFactor,
-            };
-        }
-        else
-        {
-            lightInfo.color         = light->color;
-            lightInfo.ambientFactor = light->ambientFactor;
-        }
+        renderData.lightInstances[lightInfo.lightCount++] = {
+            .position       = transform->position,
+            .ambientFactor  = light->ambientFactor,
+            .color          = light->color,
+            .specularFactor = light->specularFactor,
+        };
+
+        LogInfo("Light: {}", *light);
     }
 }
 

@@ -19,4 +19,10 @@ struct EditorCameraControllerComponent
 };
 }// namespace polos::ecs
 
+DEFINE_COMPONENT_LOG_FORMAT(
+    ::polos::ecs::EditorCameraControllerComponent,
+    "Move Speed: {}, Look Sensitivity: {}",
+    tComponent.moveSpeed,
+    tComponent.lookSensitivity);
+
 #endif// POLOS_ECS_EDITOR_CAMERA_CONTROLLER_COMPONENT_HPP

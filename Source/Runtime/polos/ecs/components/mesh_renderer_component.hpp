@@ -8,6 +8,7 @@
 
 #include "polos/ecs/component.hpp"
 #include "polos/rendering/common.hpp"
+#include "polos/utils/string_map.hpp"
 
 namespace polos::ecs
 {
@@ -19,5 +20,13 @@ struct MeshRendererComponent
     rendering::ResourceId materialId{rendering::kDefaultMaterial};
 };
 }// namespace polos::ecs
+
+DEFINE_COMPONENT_LOG_FORMAT(
+    ::polos::ecs::MeshRendererComponent,
+    "Mesh: \"{}\" (ID: {}), Material: \"{}\" (ID: {})",
+    ::polos::utils::GetStringFromID(tComponent.meshId),
+    tComponent.meshId,
+    ::polos::utils::GetStringFromID(tComponent.materialId),
+    tComponent.materialId);
 
 #endif// POLOS_ECS_MESH_RENDERER_COMPONENT_HPP

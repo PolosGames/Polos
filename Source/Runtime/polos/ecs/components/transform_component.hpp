@@ -30,4 +30,15 @@ struct POLOS_API TransformComponent
 
 }// namespace polos::ecs
 
+DEFINE_COMPONENT_LOG_FORMAT(
+    ::polos::ecs::TransformComponent,
+    "Position: ({}, {}, {}), Rotation: ({}, {}, {}), Scale: {}",
+    tComponent.position.x,
+    tComponent.position.y,
+    tComponent.position.z,
+    tComponent.rotation.x,
+    tComponent.rotation.y,
+    tComponent.rotation.z,
+    tComponent.scale);
+
 #endif// POLOS_ECS_TRANSFORM_COMPONENT_HPP

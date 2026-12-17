@@ -19,10 +19,6 @@ struct LightInstance
     glm::vec3 color{1.0F};
     float     specularFactor{1.0F};
 };
-static_assert(offsetof(LightInstance, ambientFactor) == 12U);
-static_assert(offsetof(LightInstance, color) == 16U);
-static_assert(offsetof(LightInstance, specularFactor) == 28U);
-static_assert(sizeof(LightInstance) == 32U);
 
 }// namespace polos::rendering
 

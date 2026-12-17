@@ -22,6 +22,16 @@ enum class CameraType : std::uint8_t
     kPerspective,
 };
 
+constexpr auto CameraTypeToString(CameraType const tType) -> std::string_view
+{
+    switch (tType)
+    {
+        case CameraType::kOrtho: return "Orthographic";
+        case CameraType::kPerspective: return "Perspective";
+        default: return "Unknown";
+    }
+}
+
 struct CameraComponent
 {
     static constexpr ComponentType kType = ComponentType::kCamera;
@@ -36,5 +46,14 @@ struct CameraComponent
     std::array<glm::vec4, 6U> frustumPlanes{};
 };
 }// namespace polos::ecs
+
+DEFINE_COMPONENT_LOG_FORMAT(
+    ::polos::ecs::CameraComponent,
+    "Camera Type: {}, Near Z: {}, Far Z: {}, FOV: {}, Size: {}",
+    ::polos::ecs::CameraTypeToString(tComponent.cameraType),
+    tComponent.nearZ,
+    tComponent.farZ,
+    tComponent.fov,
+    tComponent.size);
 
 #endif// POLOS_ECS_CAMERA_COMPONENT_HPP
