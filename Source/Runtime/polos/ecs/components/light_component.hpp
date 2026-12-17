@@ -22,4 +22,13 @@ struct LightComponent
 };
 }// namespace polos::ecs
 
+DEFINE_COMPONENT_LOG_FORMAT(
+    ::polos::ecs::LightComponent,
+    "Color: ({}, {}, {}), Ambient Factor: {}, Specular Factor: {}",
+    tComponent.color.r,
+    tComponent.color.g,
+    tComponent.color.b,
+    tComponent.ambientFactor,
+    tComponent.specularFactor);
+
 #endif// POLOS_ECS_COMPONENTS_LIGHT_COMPONENT_HPP

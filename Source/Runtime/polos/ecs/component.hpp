@@ -8,6 +8,8 @@
 
 #include <concepts>
 #include <cstdint>
+#include <format>
+#include <string_view>
 
 namespace polos::ecs
 {
@@ -33,5 +35,15 @@ concept Component = requires {
 inline constexpr std::uint8_t kMaxComponents = static_cast<std::uint8_t>(ComponentType::kMaxComponents);
 
 }// namespace polos::ecs
+
+#define DEFINE_COMPONENT_LOG_FORMAT(ComponentName, Fmt, ...)                                      \
+    template<>                                                                                    \
+    struct std::formatter<ComponentName> : std::formatter<std::string_view>                       \
+    {                                                                                             \
+        auto format(ComponentName const& tComponent, std::format_context& tCtx) const             \
+        {                                                                                         \
+            return std::formatter<std::string_view>::format(std::format(Fmt, __VA_ARGS__), tCtx); \
+        }                                                                                         \
+    }
 
 #endif// POLOS_ECS_COMPONENT_HPP

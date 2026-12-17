@@ -41,8 +41,6 @@ layout(location = 0) out vec4 oColor;
 
 void main()
 {
-    oColor = iVertOut.color;
-
     vec4 color = iVertOut.color * texture(uTextures[nonuniformEXT(iTexIndex)], iVertOut.texCoord * oRepeat);
 
     if (color.a == 0.0)

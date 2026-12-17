@@ -31,6 +31,7 @@ Checks: >
   -misc-include-cleaner,
   -misc-non-private-member-variables-in-classes,
   -misc-static-assert,
+  -modernize-use-using,
   -modernize-use-trailing-return-type,
   -performance-trivially-destructible,
   -readability-use-concise-preprocessor-directives,

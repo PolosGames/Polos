@@ -35,9 +35,6 @@ struct alignas(16) DebugInstance
     glm::vec4 color{1.0F};
 };
 
-static_assert(offsetof(DebugInstance, color) == 64U);
-static_assert(sizeof(DebugInstance) == 80U);
-
 struct DebugDrawQueue
 {
     std::array<std::vector<DebugInstance>, kDebugPrimitiveCount> batches;

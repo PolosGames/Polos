@@ -8,9 +8,6 @@
 
 #include "polos/ecs/component.hpp"
 
-#include <format>
-#include <string_view>
-
 namespace polos::ecs
 {
 
@@ -23,13 +20,6 @@ struct VisibilityComponent
 
 }// namespace polos::ecs
 
-template<>
-struct std::formatter<polos::ecs::VisibilityComponent> : std::formatter<std::string_view>
-{
-    auto format(polos::ecs::VisibilityComponent const& tComponent, std::format_context& tCtx) const
-    {
-        return std::formatter<std::string_view>::format(tComponent.isVisible ? "Is Visible true" : "Is Visible false", tCtx);
-    }
-};
+DEFINE_COMPONENT_LOG_FORMAT(::polos::ecs::VisibilityComponent, "Is Visible {}", tComponent.isVisible);
 
 #endif// POLOS_ECS_VISIBILITY_COMPONENT_HPP
