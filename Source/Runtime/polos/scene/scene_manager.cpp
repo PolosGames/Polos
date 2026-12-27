@@ -189,6 +189,7 @@ auto WriteComponents(Scene& tScene, ecs::EntityHandle tHandle, ryml::NodeRef tEn
         WriteVec3(node["color"], value.color);
         node["ambientFactor"] << value.ambientFactor;
         node["specularFactor"] << value.specularFactor;
+        node["isSky"] << value.isSky;
     }
 }
 

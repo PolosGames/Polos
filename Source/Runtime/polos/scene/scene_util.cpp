@@ -209,6 +209,7 @@ auto Create_LightSource(LightDetails const& tDetails, ecs::EntityHandle const tP
         light->color          = tDetails.color;
         light->ambientFactor  = tDetails.ambientFactor;
         light->specularFactor = tDetails.specularFactor;
+        light->isSky          = false;
     }
 
     return entity;
@@ -303,6 +304,28 @@ auto Create_Camera(CameraDetails const& tDetails, ecs::EntityHandle const tParen
             case ecs::CameraType::kPerspective: camera->fov = tDetails.fov; break;
             case ecs::CameraType::kOrtho: camera->size = tDetails.size; break;
         }
+    }
+
+    return entity;
+}
+
+auto Create_SkyLight(SkyLightDetails const& tDetails) -> ecs::EntityHandle
+{
+    auto const nameHash = utils::RegisterString("SkyLight");
+    auto const entity   = NewEntity(ecs::EntityHandle{.index = 0U, .version = 0U}, nameHash);
+
+    {
+        auto* transform     = AddComponent_Transform(entity);
+        transform->position = {0.0F, 1000.0F, 0.0F};
+        transform->rotation = {0.0F, 0.0F, 0.0F};
+        transform->scale    = {1.0F};
+    }
+    {
+        auto* light           = AddComponent_Light(entity);
+        light->color          = tDetails.color;
+        light->ambientFactor  = tDetails.ambientFactor;
+        light->specularFactor = tDetails.specularFactor;
+        light->isSky          = true;
     }
 
     return entity;

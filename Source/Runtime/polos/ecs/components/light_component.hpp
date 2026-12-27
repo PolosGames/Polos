@@ -19,6 +19,8 @@ struct LightComponent
     glm::vec3 color{1.0F};
     float     ambientFactor{1.0F};
     float     specularFactor{1.0F};
+
+    bool isSky{false};
 };
 }// namespace polos::ecs
 

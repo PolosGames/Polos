@@ -31,14 +31,19 @@ void LightCollectionSystem::Update(scene::Scene* tScene)
         {
             continue;
         }
+
+        if (light->isSky)
+        {
+            lightInfo.color         = light->color;
+            lightInfo.ambientFactor = light->ambientFactor;
+        }
+
         renderData.lightInstances[lightInfo.lightCount++] = {
             .position       = transform->position,
             .ambientFactor  = light->ambientFactor,
             .color          = light->color,
             .specularFactor = light->specularFactor,
         };
-
-        LogInfo("Light: {}", *light);
     }
 }
 

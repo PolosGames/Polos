@@ -97,6 +97,14 @@ struct CameraDetails
 auto POLOS_API Create_Camera(CameraDetails const& tDetails = {}, ecs::EntityHandle tParent = ecs::EntityHandle{.index = 0U, .version = 0U})
     -> ecs::EntityHandle;
 
+struct SkyLightDetails
+{
+    glm::vec3 color{1.0F};
+    float     ambientFactor{1.0F};
+    float     specularFactor{1.0F};
+};
+auto POLOS_API Create_SkyLight(SkyLightDetails const& tDetails = {}) -> ecs::EntityHandle;
+
 auto POLOS_API AddComponent_Camera(ecs::EntityHandle tEntity) -> ecs::CameraComponent*;
 auto POLOS_API GetComponent_Camera(ecs::EntityHandle tEntity) -> ecs::CameraComponent*;
 auto POLOS_API GetConstComponent_Camera(ecs::EntityHandle tEntity) -> ecs::CameraComponent const*;
