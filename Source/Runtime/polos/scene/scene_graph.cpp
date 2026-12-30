@@ -10,188 +10,188 @@
 namespace polos::scene
 {
 
-SceneGraph::SceneGraph(ecs::EntityHandle const tRoot)
+scene_graph::scene_graph(ecs::entity_handle const t_root)
 {
-    mNodes.reserve(ecs::Settings::kMaxEntities);
-    mNodes.push_back(Node{.entity = tRoot});
+    m_nodes.reserve(ecs::settings::kMaxEntities);
+    m_nodes.push_back(node{.entity = t_root});
 }
 
-auto SceneGraph::AddChild(SceneGraphHandle const tParent, ecs::EntityHandle const tEntity) -> SceneGraphHandle
+auto scene_graph::add_child(scene_graph_handle const t_parent, ecs::entity_handle const t_entity) -> scene_graph_handle
 {
-    if (!isValid(tParent) || tEntity.index >= ecs::kInvalidEntityIndex || tEntity.version >= ecs::kInvalidEntityVersion)
+    if (!is_valid_(t_parent) || t_entity.index >= ecs::kInvalidEntityIndex || t_entity.version >= ecs::kInvalidEntityVersion)
     {
         return kInvalidSceneGraphHandle;
     }
 
-    Index index{kInvalidIndex};
-    if (mFreeHead != kInvalidIndex)
+    index node_index{kInvalidIndex};
+    if (m_free_head != kInvalidIndex)
     {
-        index                 = mFreeHead;
-        mFreeHead             = mNodes[index].parent;
-        auto const generation = mNodes[index].generation;
-        mNodes[index]         = Node{.entity = tEntity, .generation = generation};
+        node_index            = m_free_head;
+        m_free_head           = m_nodes[node_index].parent;
+        auto const generation = m_nodes[node_index].generation;
+        m_nodes[node_index]   = node{.entity = t_entity, .generation = generation};
     }
     else
     {
-        if (mNodes.size() == ecs::Settings::kMaxEntities)
+        if (m_nodes.size() == ecs::settings::kMaxEntities)
         {
             return kInvalidSceneGraphHandle;
         }
-        index = static_cast<Index>(mNodes.size());
-        mNodes.push_back(Node{.entity = tEntity});
+        node_index = static_cast<index>(m_nodes.size());
+        m_nodes.push_back(node{.entity = t_entity});
     }
 
-    auto const parent = GetSceneGraphIndex(tParent);
-    auto&      node   = mNodes[index];
-    node.parent       = parent;
-    node.rightSibling = mNodes[parent].leftChild;
-    if (node.rightSibling != kInvalidIndex)
+    auto const parent  = get_scene_graph_index(t_parent);
+    auto&      node    = m_nodes[node_index];
+    node.parent        = parent;
+    node.right_sibling = m_nodes[parent].left_child;
+    if (node.right_sibling != kInvalidIndex)
     {
-        mNodes[node.rightSibling].previousSibling = index;
+        m_nodes[node.right_sibling].previous_sibling = node_index;
     }
-    mNodes[parent].leftChild = index;
+    m_nodes[parent].left_child = node_index;
 
-    node.layer = 1 + mNodes[parent].layer;
+    node.layer = 1 + m_nodes[parent].layer;
 
-    if (std::cmp_equal(node.layer, mObjectCountByLayer.size()))
+    if (std::cmp_equal(node.layer, m_object_count_by_layer.size()))
     {
-        mObjectCountByLayer.push_back(1);
+        m_object_count_by_layer.push_back(1);
     }
     else
     {
-        ++mObjectCountByLayer[static_cast<size_t>(node.layer)];
+        ++m_object_count_by_layer[static_cast<size_t>(node.layer)];
     }
 
-    return PackSceneGraphHandle(index, mNodes[index].generation);
+    return pack_scene_graph_handle(node_index, m_nodes[node_index].generation);
 }
 
-auto SceneGraph::GetParent(SceneGraphHandle const tChild) const -> ecs::EntityHandle
+auto scene_graph::get_parent(scene_graph_handle const t_child) const -> ecs::entity_handle
 {
-    if (!isValid(tChild))
+    if (!is_valid_(t_child))
     {
         return ecs::kInvalidEntityHandle;
     }
-    auto const parent = mNodes[GetSceneGraphIndex(tChild)].parent;
-    return parent != kInvalidIndex ? mNodes[parent].entity : ecs::kInvalidEntityHandle;
+    auto const parent = m_nodes[get_scene_graph_index(t_child)].parent;
+    return parent != kInvalidIndex ? m_nodes[parent].entity : ecs::kInvalidEntityHandle;
 }
 
-auto SceneGraph::GetChild(SceneGraphHandle const tParent) const -> ecs::EntityHandle
+auto scene_graph::get_child(scene_graph_handle const t_parent) const -> ecs::entity_handle
 {
-    if (!isValid(tParent))
+    if (!is_valid_(t_parent))
     {
         return ecs::kInvalidEntityHandle;
     }
-    auto const child = mNodes[GetSceneGraphIndex(tParent)].leftChild;
-    return child != kInvalidIndex ? mNodes[child].entity : ecs::kInvalidEntityHandle;
+    auto const child = m_nodes[get_scene_graph_index(t_parent)].left_child;
+    return child != kInvalidIndex ? m_nodes[child].entity : ecs::kInvalidEntityHandle;
 }
 
-auto SceneGraph::GetNextSibling(SceneGraphHandle const tChild) const -> ecs::EntityHandle
+auto scene_graph::get_next_sibling(scene_graph_handle const t_child) const -> ecs::entity_handle
 {
-    if (!isValid(tChild))
+    if (!is_valid_(t_child))
     {
         return ecs::kInvalidEntityHandle;
     }
 
-    auto const sibling = mNodes[GetSceneGraphIndex(tChild)].rightSibling;
-    return sibling != kInvalidIndex ? mNodes[sibling].entity : ecs::kInvalidEntityHandle;
+    auto const sibling = m_nodes[get_scene_graph_index(t_child)].right_sibling;
+    return sibling != kInvalidIndex ? m_nodes[sibling].entity : ecs::kInvalidEntityHandle;
 }
 
-auto SceneGraph::RetireNode(SceneGraphHandle const tHandle) -> std::uint32_t
+auto scene_graph::retire_node(scene_graph_handle const t_handle) -> std::uint32_t
 {
-    return isValid(tHandle) && GetSceneGraphIndex(tHandle) != 0U ? retireSubtree(GetSceneGraphIndex(tHandle)) : 0U;
+    return is_valid_(t_handle) && get_scene_graph_index(t_handle) != 0U ? retire_subtree_(get_scene_graph_index(t_handle)) : 0U;
 }
 
-auto SceneGraph::RetireChild(SceneGraphHandle const tParent) -> bool
+auto scene_graph::retire_child(scene_graph_handle const t_parent) -> bool
 {
-    if (!isValid(tParent))
+    if (!is_valid_(t_parent))
     {
         return false;
     }
 
-    auto const child = mNodes[GetSceneGraphIndex(tParent)].leftChild;
+    auto const child = m_nodes[get_scene_graph_index(t_parent)].left_child;
     if (child == kInvalidIndex)
     {
         return false;
     }
 
-    retireSubtree(child);
+    retire_subtree_(child);
     return true;
 }
 
-auto SceneGraph::RetireAllChildren(SceneGraphHandle const tParent) -> std::uint32_t
+auto scene_graph::retire_all_children(scene_graph_handle const t_parent) -> std::uint32_t
 {
-    if (!isValid(tParent))
+    if (!is_valid_(t_parent))
     {
         return 0U;
     }
 
     std::uint32_t count{0U};
-    auto const    parent = GetSceneGraphIndex(tParent);
+    auto const    parent = get_scene_graph_index(t_parent);
 
-    while (mNodes[parent].leftChild != kInvalidIndex)
+    while (m_nodes[parent].left_child != kInvalidIndex)
     {
-        count += retireSubtree(mNodes[parent].leftChild);
+        count += retire_subtree_(m_nodes[parent].left_child);
     }
 
     return count;
 }
 
-auto SceneGraph::isValid(SceneGraphHandle const tHandle) const -> bool
+auto scene_graph::is_valid_(scene_graph_handle const t_handle) const -> bool
 {
-    auto const index = GetSceneGraphIndex(tHandle);
+    auto const index = get_scene_graph_index(t_handle);
 
-    return index < mNodes.size() && mNodes[index].entity.index != ecs::kInvalidEntityIndex &&
-           mNodes[index].generation == GetSceneGraphGeneration(tHandle);
+    return index < m_nodes.size() && m_nodes[index].entity.index != ecs::kInvalidEntityIndex &&
+           m_nodes[index].generation == get_scene_graph_generation(t_handle);
 }
 
-auto SceneGraph::detach(Index const tIndex) -> void
+auto scene_graph::detach_(index const t_index) -> void
 {
-    auto& node = mNodes[tIndex];
-    if (node.previousSibling == kInvalidIndex)
+    auto& node = m_nodes[t_index];
+    if (node.previous_sibling == kInvalidIndex)
     {
-        mNodes[node.parent].leftChild = node.rightSibling;
+        m_nodes[node.parent].left_child = node.right_sibling;
     }
     else
     {
-        mNodes[node.previousSibling].rightSibling = node.rightSibling;
+        m_nodes[node.previous_sibling].right_sibling = node.right_sibling;
     }
-    if (node.rightSibling != kInvalidIndex)
+    if (node.right_sibling != kInvalidIndex)
     {
-        mNodes[node.rightSibling].previousSibling = node.previousSibling;
+        m_nodes[node.right_sibling].previous_sibling = node.previous_sibling;
     }
-    node.rightSibling = kInvalidIndex;
+    node.right_sibling = kInvalidIndex;
 }
 
-auto SceneGraph::retireSubtree(Index const tIndex) -> std::uint32_t
+auto scene_graph::retire_subtree_(index const t_index) -> std::uint32_t
 {
-    detach(tIndex);
+    detach_(t_index);
     std::uint32_t count   = 0U;
-    auto          current = tIndex;
+    auto          current = t_index;
     while (true)
     {
-        auto& node = mNodes[current];
+        auto& node = m_nodes[current];
 
-        if (node.leftChild != kInvalidIndex)
+        if (node.left_child != kInvalidIndex)
         {
-            auto const child = node.leftChild;
-            node.leftChild   = kInvalidIndex;
+            auto const child = node.left_child;
+            node.left_child  = kInvalidIndex;
             current          = child;
             continue;
         }
 
-        auto const next = node.rightSibling != kInvalidIndex ? node.rightSibling : node.parent;
+        auto const next = node.right_sibling != kInvalidIndex ? node.right_sibling : node.parent;
         node.entity     = ecs::kInvalidEntityHandle;
-        --mObjectCountByLayer[static_cast<std::size_t>(node.layer)];
+        --m_object_count_by_layer[static_cast<std::size_t>(node.layer)];
 
         // Exhausted generations stay retired so an old handle can never become valid again.
         if (node.generation != std::numeric_limits<std::uint32_t>::max())
         {
             ++node.generation;
-            node.parent = mFreeHead;
-            mFreeHead   = current;
+            node.parent = m_free_head;
+            m_free_head = current;
         }
         ++count;
-        if (current == tIndex)
+        if (current == t_index)
         {
             return count;
         }

@@ -16,7 +16,7 @@ namespace polos::resource
 {
 
 // TODO(sorbatdev): Auto generate error codes and messages from a JSON or XML file
-enum class ResourceErrc : utils::ErrorDomain::CodeType
+enum class resource_errc : utils::error_domain::code_type
 {
     kGenericError,
     kFailedLoadModel,
@@ -33,14 +33,14 @@ enum class ResourceErrc : utils::ErrorDomain::CodeType
     kResourceErrcCount,
 };
 
-class ResourceErrorDomain : public utils::ErrorDomain
+class resource_error_domain : public utils::error_domain
 {
 public:
-    using Errc = ResourceErrc;
+    using errc = resource_errc;
 
-    constexpr ResourceErrorDomain()
-        : polos::utils::ErrorDomain(polos::utils::kResourceErrorDomainId),
-          mMessages({
+    constexpr resource_error_domain()
+        : polos::utils::error_domain(polos::utils::kResourceErrorDomainId),
+          m_messages({
               "An error occurred while loading a resource.",
               "Failed to load model.",
               "Resource path exceeds the loader's supported length.",
@@ -55,26 +55,32 @@ public:
           })
     {}
 
-    virtual ~ResourceErrorDomain() = default;
+    virtual ~resource_error_domain() = default;
 
-    [[nodiscard]] constexpr auto Name() const -> std::string_view override
-    { return "Resource"; }
+    [[nodiscard]] constexpr auto name() const -> std::string_view override
+    {
+        return "Resource";
+    }
 
-    [[nodiscard]] constexpr auto Message(CodeType tCode) const -> std::string_view override
-    { return mMessages[static_cast<std::size_t>(tCode)]; }
+    [[nodiscard]] constexpr auto message(code_type t_code) const -> std::string_view override
+    {
+        return m_messages[static_cast<std::size_t>(t_code)];
+    }
 private:
-    std::array<std::string_view const, static_cast<std::size_t>(ResourceErrc::kResourceErrcCount)> const mMessages;
+    std::array<std::string_view const, static_cast<std::size_t>(resource_errc::kResourceErrcCount)> const m_messages;
 };
 
 namespace internal
 {
 
-constexpr ResourceErrorDomain g_error_domain;
+constexpr resource_error_domain kErrorDomain;
 
 }// namespace internal
 
-constexpr utils::ErrorCode MakeErrorCode(ResourceErrorDomain::Errc tErr)
-{ return utils::ErrorCode{static_cast<utils::ErrorDomain::CodeType>(tErr), internal::g_error_domain}; }
+constexpr utils::error_code make_error_code(resource_error_domain::errc t_err)
+{
+    return utils::error_code{static_cast<utils::error_domain::code_type>(t_err), internal::kErrorDomain};
+}
 
 }// namespace polos::resource
 

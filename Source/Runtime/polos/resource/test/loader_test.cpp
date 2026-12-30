@@ -15,26 +15,26 @@
 
 namespace
 {
-class ImageLoaderTest : public ::testing::Test
+class image_loader_test : public ::testing::Test
 {
 protected:
-    std::filesystem::path directory;
+    std::filesystem::path m_directory;
 
     void SetUp() override
     {
-        static std::atomic<unsigned> serial{};
-        directory = std::filesystem::temp_directory_path() /
-                    ("polos-image-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + "-" + std::to_string(serial++));
-        std::filesystem::create_directory(directory);
+        static std::atomic<unsigned> s_serial{};
+        m_directory = std::filesystem::temp_directory_path() /
+                      ("polos-image-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + "-" + std::to_string(s_serial++));
+        std::filesystem::create_directory(m_directory);
     }
 
     void TearDown() override
     {
-        std::filesystem::remove_all(directory);
+        std::filesystem::remove_all(m_directory);
     }
 };
 
-TEST_F(ImageLoaderTest, DecodesRgbaPixelsWithBottomRowFirst)
+TEST_F(image_loader_test, DecodesRgbaPixelsWithBottomRowFirst)
 {
     // Two rows in a top-left-origin TGA, stored in BGRA byte order.
     std::array<unsigned char, 18> header{};
@@ -43,19 +43,19 @@ TEST_F(ImageLoaderTest, DecodesRgbaPixelsWithBottomRowFirst)
     header[14] = 2;
     header[16] = 32;
     header[17] = 0x28;
-    std::array<unsigned char, 4> const topPixel{0x33, 0x22, 0x11, 0xFF};
-    std::array<unsigned char, 4> const bottomPixel{0x66, 0x55, 0x44, 0x80};
+    std::array<unsigned char, 4> const top_pixel{0x33, 0x22, 0x11, 0xFF};
+    std::array<unsigned char, 4> const bottom_pixel{0x66, 0x55, 0x44, 0x80};
     std::array<unsigned char, 8> const expected{0x44, 0x55, 0x66, 0x80, 0x11, 0x22, 0x33, 0xFF};
 
-    auto const path = directory / "pixel.tga";
+    auto const path = m_directory / "pixel.tga";
     {
         std::ofstream file(path, std::ios::binary);
         file.write(reinterpret_cast<char const*>(header.data()), static_cast<std::streamsize>(header.size()));
-        file.write(reinterpret_cast<char const*>(topPixel.data()), static_cast<std::streamsize>(topPixel.size()));
-        file.write(reinterpret_cast<char const*>(bottomPixel.data()), static_cast<std::streamsize>(bottomPixel.size()));
+        file.write(reinterpret_cast<char const*>(top_pixel.data()), static_cast<std::streamsize>(top_pixel.size()));
+        file.write(reinterpret_cast<char const*>(bottom_pixel.data()), static_cast<std::streamsize>(bottom_pixel.size()));
     }
 
-    auto const image = polos::resource::image::LoadImage(path);
+    auto const image = polos::resource::image::load_image(path);
 
     ASSERT_NE(image, nullptr);
     EXPECT_EQ(image->width, 1);
@@ -68,42 +68,42 @@ TEST_F(ImageLoaderTest, DecodesRgbaPixelsWithBottomRowFirst)
     }
 }
 
-TEST_F(ImageLoaderTest, ExpandsRgbAndGrayscaleInputsToCompleteRgbaBuffers)
+TEST_F(image_loader_test, ExpandsRgbAndGrayscaleInputsToCompleteRgbaBuffers)
 {
-    struct Fixture
+    struct fixture
     {
         char const*                  name;
-        unsigned char                imageType;
-        unsigned char                bitsPerPixel;
+        unsigned char                image_type;
+        unsigned char                bits_per_pixel;
         unsigned char                descriptor;
         std::vector<unsigned char>   source;
         std::array<unsigned char, 8> expected;
     };
 
-    std::array<Fixture, 3> const fixtures{
-        Fixture{
-            .name         = "rgb",
-            .imageType    = 2,
-            .bitsPerPixel = 24,
-            .descriptor   = 0x20,
-            .source       = {0x33, 0x22, 0x11, 0x66, 0x55, 0x44},
-            .expected     = {0x11, 0x22, 0x33, 0xFF, 0x44, 0x55, 0x66, 0xFF},
+    std::array<fixture, 3> const fixtures{
+        fixture{
+            .name           = "rgb",
+            .image_type     = 2,
+            .bits_per_pixel = 24,
+            .descriptor     = 0x20,
+            .source         = {0x33, 0x22, 0x11, 0x66, 0x55, 0x44},
+            .expected       = {0x11, 0x22, 0x33, 0xFF, 0x44, 0x55, 0x66, 0xFF},
         },
-        Fixture{
-            .name         = "gray",
-            .imageType    = 3,
-            .bitsPerPixel = 8,
-            .descriptor   = 0x20,
-            .source       = {0x22, 0x66},
-            .expected     = {0x22, 0x22, 0x22, 0xFF, 0x66, 0x66, 0x66, 0xFF},
+        fixture{
+            .name           = "gray",
+            .image_type     = 3,
+            .bits_per_pixel = 8,
+            .descriptor     = 0x20,
+            .source         = {0x22, 0x66},
+            .expected       = {0x22, 0x22, 0x22, 0xFF, 0x66, 0x66, 0x66, 0xFF},
         },
-        Fixture{
-            .name         = "gray-alpha",
-            .imageType    = 3,
-            .bitsPerPixel = 16,
-            .descriptor   = 0x28,
-            .source       = {0x22, 0x80, 0x66, 0x40},
-            .expected     = {0x22, 0x22, 0x22, 0x80, 0x66, 0x66, 0x66, 0x40},
+        fixture{
+            .name           = "gray-alpha",
+            .image_type     = 3,
+            .bits_per_pixel = 16,
+            .descriptor     = 0x28,
+            .source         = {0x22, 0x80, 0x66, 0x40},
+            .expected       = {0x22, 0x22, 0x22, 0x80, 0x66, 0x66, 0x66, 0x40},
         },
     };
 
@@ -112,19 +112,19 @@ TEST_F(ImageLoaderTest, ExpandsRgbAndGrayscaleInputsToCompleteRgbaBuffers)
         SCOPED_TRACE(fixture.name);
         // Two adjacent pixels expose both incorrect lengths and incorrect channel strides.
         std::array<unsigned char, 18> header{};
-        header[2]       = fixture.imageType;
+        header[2]       = fixture.image_type;
         header[12]      = 2;
         header[14]      = 1;
-        header[16]      = fixture.bitsPerPixel;
+        header[16]      = fixture.bits_per_pixel;
         header[17]      = fixture.descriptor;
-        auto const path = directory / (std::string(fixture.name) + ".tga");
+        auto const path = m_directory / (std::string(fixture.name) + ".tga");
         {
             std::ofstream file(path, std::ios::binary);
             file.write(reinterpret_cast<char const*>(header.data()), static_cast<std::streamsize>(header.size()));
             file.write(reinterpret_cast<char const*>(fixture.source.data()), static_cast<std::streamsize>(fixture.source.size()));
         }
 
-        auto const image = polos::resource::image::LoadImage(path);
+        auto const image = polos::resource::image::load_image(path);
         ASSERT_NE(image, nullptr);
         EXPECT_EQ(image->width, 2);
         EXPECT_EQ(image->height, 1);
@@ -137,20 +137,20 @@ TEST_F(ImageLoaderTest, ExpandsRgbAndGrayscaleInputsToCompleteRgbaBuffers)
     }
 }
 
-TEST_F(ImageLoaderTest, ReturnsNullForMissingOrMalformedImages)
+TEST_F(image_loader_test, ReturnsNullForMissingOrMalformedImages)
 {
-    EXPECT_EQ(polos::resource::image::LoadImage(directory / "missing.png"), nullptr);
+    EXPECT_EQ(polos::resource::image::load_image(m_directory / "missing.png"), nullptr);
 
-    auto const path = directory / "invalid.png";
+    auto const path = m_directory / "invalid.png";
     {
         std::ofstream file(path);
         file << "not an image";
     }
 
-    EXPECT_EQ(polos::resource::image::LoadImage(path), nullptr);
+    EXPECT_EQ(polos::resource::image::load_image(path), nullptr);
 }
 
-TEST_F(ImageLoaderTest, DecodesMemoryIntoRgbaWithBottomRowFirst)
+TEST_F(image_loader_test, DecodesMemoryIntoRgbaWithBottomRowFirst)
 {
     std::array<std::uint8_t, 26> encoded{};
     encoded[2]  = 2;
@@ -161,7 +161,7 @@ TEST_F(ImageLoaderTest, DecodesMemoryIntoRgbaWithBottomRowFirst)
     std::array<std::uint8_t, 8> const pixels{0x33, 0x22, 0x11, 0xFF, 0x66, 0x55, 0x44, 0x80};
     std::copy(pixels.begin(), pixels.end(), encoded.begin() + 18);
 
-    auto const image = polos::resource::image::LoadImage(std::as_bytes(std::span(encoded)));
+    auto const image = polos::resource::image::load_image(std::as_bytes(std::span(encoded)));
 
     ASSERT_NE(image, nullptr);
     EXPECT_EQ(image->width, 1);
@@ -174,44 +174,44 @@ TEST_F(ImageLoaderTest, DecodesMemoryIntoRgbaWithBottomRowFirst)
 
 TEST(ResourceStorageTest, ReportsInsertionSuccessAndDuplicateKeys)
 {
-    polos::resource::Storage<int> storage;
+    polos::resource::storage<int> storage;
     auto                          resource = std::make_shared<int>(42);
 
-    EXPECT_TRUE(storage.Add("resource"_sid, resource));
+    EXPECT_TRUE(storage.add("resource"_sid, resource));
 
-    EXPECT_FALSE(storage.Add("resource"_sid, resource));
-    EXPECT_EQ(storage.Get("resource"_sid), resource);
-    EXPECT_EQ(storage.Get("missing"_sid), nullptr);
+    EXPECT_FALSE(storage.add("resource"_sid, resource));
+    EXPECT_EQ(storage.get("resource"_sid), resource);
+    EXPECT_EQ(storage.get("missing"_sid), nullptr);
 }
 
 TEST(ResourceStorageTest, RejectsNullAndDuplicateValuesWithoutReplacingExistingResources)
 {
-    polos::resource::Storage<int> storage;
+    polos::resource::storage<int> storage;
     auto const                    original    = std::make_shared<int>(12);
     auto const                    replacement = std::make_shared<int>(99);
-    ASSERT_TRUE(storage.Add("original"_sid, original));
+    ASSERT_TRUE(storage.add("original"_sid, original));
 
-    EXPECT_FALSE(storage.Add("missing"_sid, nullptr));
-    EXPECT_FALSE(storage.Add("original"_sid, replacement));
+    EXPECT_FALSE(storage.add("missing"_sid, nullptr));
+    EXPECT_FALSE(storage.add("original"_sid, replacement));
 
-    EXPECT_EQ(storage.Get("missing"_sid), nullptr);
-    EXPECT_EQ(storage.Get("original"_sid), original);
-    EXPECT_EQ(*storage.Get("original"_sid), 12);
+    EXPECT_EQ(storage.get("missing"_sid), nullptr);
+    EXPECT_EQ(storage.get("original"_sid), original);
+    EXPECT_EQ(*storage.get("original"_sid), 12);
 }
 
 TEST(ResourceStorageTest, ClearReleasesOwnershipWhileExternalReferencesSurvive)
 {
-    polos::resource::Storage<int> storage;
+    polos::resource::storage<int> storage;
     auto                          owned    = std::make_shared<int>(24);
     std::weak_ptr<int> const      lifetime = owned;
-    ASSERT_TRUE(storage.Add("owned"_sid, owned));
-    auto external = storage.Get("owned"_sid);
+    ASSERT_TRUE(storage.add("owned"_sid, owned));
+    auto external = storage.get("owned"_sid);
     owned.reset();
 
-    storage.Clear();
-    storage.Clear();
+    storage.clear();
+    storage.clear();
 
-    EXPECT_EQ(storage.Get("owned"_sid), nullptr);
+    EXPECT_EQ(storage.get("owned"_sid), nullptr);
     ASSERT_NE(external, nullptr);
     EXPECT_EQ(*external, 24);
     EXPECT_FALSE(lifetime.expired());
@@ -223,23 +223,23 @@ TEST(ResourceStorageTest, ClearReleasesOwnershipWhileExternalReferencesSurvive)
 
 TEST(ResourceStorageTest, SwapExchangesCachesWithoutChangingResourceIdentity)
 {
-    polos::resource::Storage<int> first;
-    polos::resource::Storage<int> second;
-    auto const                    firstValue  = std::make_shared<int>(17);
-    auto const                    secondValue = std::make_shared<int>(42);
-    ASSERT_TRUE(first.Add("first"_sid, firstValue));
-    ASSERT_TRUE(second.Add("second"_sid, secondValue));
+    polos::resource::storage<int> first;
+    polos::resource::storage<int> second;
+    auto const                    first_value  = std::make_shared<int>(17);
+    auto const                    second_value = std::make_shared<int>(42);
+    ASSERT_TRUE(first.add("first"_sid, first_value));
+    ASSERT_TRUE(second.add("second"_sid, second_value));
 
-    first.Swap(second);
+    first.swap(second);
 
-    EXPECT_EQ(first.Get("first"_sid), nullptr);
-    EXPECT_EQ(first.Get("second"_sid), secondValue);
-    EXPECT_EQ(second.Get("first"_sid), firstValue);
-    EXPECT_EQ(second.Get("second"_sid), nullptr);
+    EXPECT_EQ(first.get("first"_sid), nullptr);
+    EXPECT_EQ(first.get("second"_sid), second_value);
+    EXPECT_EQ(second.get("first"_sid), first_value);
+    EXPECT_EQ(second.get("second"_sid), nullptr);
 
-    first.Swap(first);
+    first.swap(first);
 
-    EXPECT_EQ(first.Get("second"_sid), secondValue);
+    EXPECT_EQ(first.get("second"_sid), second_value);
 }
 
 }// namespace

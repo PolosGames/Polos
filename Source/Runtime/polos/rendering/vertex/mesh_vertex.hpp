@@ -13,15 +13,15 @@
 namespace polos::rendering
 {
 
-struct MeshVertex
+struct mesh_vertex
 {
     glm::vec3 position{0.0F, 0.0F, 0.0F};
     glm::vec3 normal{0.0F, 0.0F, 0.0F};
     glm::vec4 tangent{0.0F, 0.0F, 0.0F, 1.0F};
-    glm::vec2 texCoord{0.0F, 0.0F};
+    glm::vec2 tex_coord{0.0F, 0.0F};
     glm::vec4 color{1.0F, 1.0F, 1.0F, 1.0F};
 
-    static auto CreateVertexInputDescription() -> VertexInputDescription;
+    static auto create_vertex_input_description() -> vertex_input_description;
 };
 
 }// namespace polos::rendering

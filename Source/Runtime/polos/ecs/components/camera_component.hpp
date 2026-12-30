@@ -16,44 +16,44 @@
 namespace polos::ecs
 {
 
-enum class CameraType : std::uint8_t
+enum class camera_type : std::uint8_t
 {
     kOrtho,
     kPerspective,
 };
 
-constexpr auto CameraTypeToString(CameraType const tType) -> std::string_view
+constexpr auto camera_type_to_string(camera_type const t_type) -> std::string_view
 {
-    switch (tType)
+    switch (t_type)
     {
-        case CameraType::kOrtho: return "Orthographic";
-        case CameraType::kPerspective: return "Perspective";
+        case camera_type::kOrtho: return "Orthographic";
+        case camera_type::kPerspective: return "Perspective";
         default: return "Unknown";
     }
 }
 
-struct CameraComponent
+struct camera_component
 {
-    static constexpr ComponentType kType = ComponentType::kCamera;
+    static constexpr component_type kType = component_type::kCamera;
 
-    CameraType cameraType{CameraType::kPerspective};
-    float      nearZ{0.1F};
-    float      farZ{1000.0F};
-    float      fov{60.0F}; // perspective
-    float      size{10.0F};// ortho
+    camera_type camera_type{camera_type::kPerspective};
+    float       near_z{0.1F};
+    float       far_z{1000.0F};
+    float       fov{60.0F}; // perspective
+    float       size{10.0F};// ortho
 
-    glm::mat4                 viewProj{1.0F};
-    std::array<glm::vec4, 6U> frustumPlanes{};
+    glm::mat4                 view_proj{1.0F};
+    std::array<glm::vec4, 6U> frustum_planes{};
 };
 }// namespace polos::ecs
 
 DEFINE_COMPONENT_LOG_FORMAT(
-    ::polos::ecs::CameraComponent,
+    ::polos::ecs::camera_component,
     "Camera Type: {}, Near Z: {}, Far Z: {}, FOV: {}, Size: {}",
-    ::polos::ecs::CameraTypeToString(tComponent.cameraType),
-    tComponent.nearZ,
-    tComponent.farZ,
-    tComponent.fov,
-    tComponent.size);
+    ::polos::ecs::camera_type_to_string(t_component.camera_type),
+    t_component.near_z,
+    t_component.far_z,
+    t_component.fov,
+    t_component.size);
 
 #endif// POLOS_ECS_CAMERA_COMPONENT_HPP

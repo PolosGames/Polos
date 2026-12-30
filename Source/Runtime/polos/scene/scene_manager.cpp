@@ -94,224 +94,224 @@ namespace
 //     &LoadComponentSection<ComponentType::kMeshRenderer>,
 // };
 
-void WriteId(ryml::NodeRef tNode, utils::string_id tId)
+void write_id(ryml::NodeRef t_node, utils::string_id t_id)
 {
-    auto const name = utils::GetStringFromID(tId);
+    auto const name = utils::get_string_from_id(t_id);
     if (!name.empty())
     {
-        tNode << ryml::csubstr{name.data(), name.size()};
-        tNode |= ryml::VAL_DQUO;
+        t_node << ryml::csubstr{name.data(), name.size()};
+        t_node |= ryml::VAL_DQUO;
         return;
     }
-    tNode << tId;
-    tNode.set_val_tag("!id");
+    t_node << t_id;
+    t_node.set_val_tag("!id");
 }
 
-auto ReadId(ryml::ConstNodeRef tNode) -> utils::string_id
+auto read_id(ryml::ConstNodeRef t_node) -> utils::string_id
 {
-    if (tNode.readable() && tNode.has_val_tag() && tNode.val_tag() == "!id")
+    if (t_node.readable() && t_node.has_val_tag() && t_node.val_tag() == "!id")
     {
-        return utils::yaml::Read<utils::string_id>(tNode);
+        return utils::yaml::read<utils::string_id>(t_node);
     }
-    return utils::RegisterString(utils::yaml::Scalar(tNode));
+    return utils::register_string(utils::yaml::scalar(t_node));
 }
 
-void WriteVec3(ryml::NodeRef tNode, glm::vec3 tValue)
+void write_vec3(ryml::NodeRef t_node, glm::vec3 t_value)
 {
-    tNode |= ryml::SEQ;
-    tNode |= ryml::FLOW_SL;
-    tNode.append_child() << tValue.x;
-    tNode.append_child() << tValue.y;
-    tNode.append_child() << tValue.z;
+    t_node |= ryml::SEQ;
+    t_node |= ryml::FLOW_SL;
+    t_node.append_child() << t_value.x;
+    t_node.append_child() << t_value.y;
+    t_node.append_child() << t_value.z;
 }
 
 template<typename T>
-auto ReadField(ryml::ConstNodeRef tNode, char const* tKey, T tDefault) -> T
+auto read_field(ryml::ConstNodeRef t_node, char const* t_key, T t_default) -> T
 {
-    return utils::yaml::Read(utils::yaml::Find(tNode, ryml::to_csubstr(tKey)), tDefault);
+    return utils::yaml::read(utils::yaml::find(t_node, ryml::to_csubstr(t_key)), t_default);
 }
 
-auto ReadVec3(ryml::ConstNodeRef tNode, char const* tKey, glm::vec3 tDefault) -> glm::vec3
+auto read_vec3(ryml::ConstNodeRef t_node, char const* t_key, glm::vec3 t_default) -> glm::vec3
 {
-    auto const value = utils::yaml::ReadArray(utils::yaml::Find(tNode, ryml::to_csubstr(tKey)), std::array{tDefault.x, tDefault.y, tDefault.z});
+    auto const value = utils::yaml::read_array(utils::yaml::find(t_node, ryml::to_csubstr(t_key)), std::array{t_default.x, t_default.y, t_default.z});
     return {value[0], value[1], value[2]};
 }
 
-auto WriteComponents(Scene& tScene, ecs::EntityHandle tHandle, ryml::NodeRef tEntity) -> void
+auto write_components(scene& t_scene, ecs::entity_handle t_handle, ryml::NodeRef t_entity) -> void
 {
-    if (tScene.HasComponent<ecs::TransformComponent>(tHandle))
+    if (t_scene.has_component<ecs::transform_component>(t_handle))
     {
-        auto const& value = *tScene.GetComponent<ecs::TransformComponent>(tHandle);
-        auto        node  = tEntity["transform"];
+        auto const& value = *t_scene.get_component<ecs::transform_component>(t_handle);
+        auto        node  = t_entity["transform"];
         node |= ryml::MAP;
-        WriteVec3(node["position"], value.position);
-        WriteVec3(node["rotation"], value.rotation);
+        write_vec3(node["position"], value.position);
+        write_vec3(node["rotation"], value.rotation);
         node["scale"] << value.scale;
     }
-    if (tScene.HasComponent<ecs::MeshRendererComponent>(tHandle))
+    if (t_scene.has_component<ecs::mesh_renderer_component>(t_handle))
     {
-        auto const& value = *tScene.GetComponent<ecs::MeshRendererComponent>(tHandle);
-        auto        node  = tEntity["mesh_renderer"];
+        auto const& value = *t_scene.get_component<ecs::mesh_renderer_component>(t_handle);
+        auto        node  = t_entity["mesh_renderer"];
         node |= ryml::MAP;
-        WriteId(node["mesh"], value.meshId);
-        WriteId(node["material"], value.materialId);
+        write_id(node["mesh"], value.mesh_id);
+        write_id(node["material"], value.material_id);
     }
-    if (tScene.HasComponent<ecs::VisibilityComponent>(tHandle))
+    if (t_scene.has_component<ecs::visibility_component>(t_handle))
     {
-        auto node = tEntity["visibility"];
+        auto node = t_entity["visibility"];
         node |= ryml::MAP;
-        node["isVisible"].set_val(tScene.GetComponent<ecs::VisibilityComponent>(tHandle)->isVisible ? "true" : "false");
+        node["isVisible"].set_val(t_scene.get_component<ecs::visibility_component>(t_handle)->is_visible ? "true" : "false");
     }
-    if (tScene.HasComponent<ecs::CameraComponent>(tHandle))
+    if (t_scene.has_component<ecs::camera_component>(t_handle))
     {
-        auto const& value = *tScene.GetComponent<ecs::CameraComponent>(tHandle);
-        auto        node  = tEntity["camera"];
+        auto const& value = *t_scene.get_component<ecs::camera_component>(t_handle);
+        auto        node  = t_entity["camera"];
         node |= ryml::MAP;
-        node["cameraType"].set_val(value.cameraType == ecs::CameraType::kOrtho ? ryml::csubstr{"orthographic"} : ryml::csubstr{"perspective"});
-        node["nearZ"] << value.nearZ;
-        node["farZ"] << value.farZ;
+        node["cameraType"].set_val(value.camera_type == ecs::camera_type::kOrtho ? ryml::csubstr{"orthographic"} : ryml::csubstr{"perspective"});
+        node["nearZ"] << value.near_z;
+        node["farZ"] << value.far_z;
         node["fov"] << value.fov;
         node["size"] << value.size;
     }
-    if (tScene.HasComponent<ecs::EditorCameraControllerComponent>(tHandle))
+    if (t_scene.has_component<ecs::editor_camera_controller_component>(t_handle))
     {
-        auto const& value = *tScene.GetComponent<ecs::EditorCameraControllerComponent>(tHandle);
-        auto        node  = tEntity["editor_camera_controller"];
+        auto const& value = *t_scene.get_component<ecs::editor_camera_controller_component>(t_handle);
+        auto        node  = t_entity["editor_camera_controller"];
         node |= ryml::MAP;
-        node["moveSpeed"] << value.moveSpeed;
-        node["lookSensitivity"] << value.lookSensitivity;
+        node["moveSpeed"] << value.move_speed;
+        node["lookSensitivity"] << value.look_sensitivity;
     }
-    if (tScene.HasComponent<ecs::LightComponent>(tHandle))
+    if (t_scene.has_component<ecs::light_component>(t_handle))
     {
-        auto const& value = *tScene.GetComponent<ecs::LightComponent>(tHandle);
-        auto        node  = tEntity["light"];
+        auto const& value = *t_scene.get_component<ecs::light_component>(t_handle);
+        auto        node  = t_entity["light"];
         node |= ryml::MAP;
-        WriteVec3(node["color"], value.color);
-        node["ambientFactor"] << value.ambientFactor;
-        node["specularFactor"] << value.specularFactor;
-        node["isSky"] << value.isSky;
+        write_vec3(node["color"], value.color);
+        node["ambientFactor"] << value.ambient_factor;
+        node["specularFactor"] << value.specular_factor;
+        node["isSky"] << value.is_sky;
     }
 }
 
 template<typename Reader>
-auto ReadComponent(Scene& tScene, ecs::EntityHandle tHandle, ryml::ConstNodeRef tNode, Reader tRead) -> bool
+auto read_component(scene& t_scene, ecs::entity_handle t_handle, ryml::ConstNodeRef t_node, Reader t_read) -> bool
 {
-    if (!tNode.readable())
+    if (!t_node.readable())
     {
         return true;
     }
-    if (!tNode.is_map())
+    if (!t_node.is_map())
     {
         return false;
     }
-    return tScene.AddComponent(tHandle, tRead(tNode)) != nullptr;
+    return t_scene.add_component(t_handle, t_read(t_node)) != nullptr;
 }
 
-auto ReadComponents(Scene& tScene, ecs::EntityHandle tHandle, ryml::ConstNodeRef tEntity) -> bool
+auto read_components(scene& t_scene, ecs::entity_handle t_handle, ryml::ConstNodeRef t_entity) -> bool
 {
-    auto const read = [&](char const* tKey, auto tRead) {
-        return ReadComponent(tScene, tHandle, utils::yaml::Find(tEntity, ryml::to_csubstr(tKey)), tRead);
+    auto const read = [&](char const* t_key, auto t_read) {
+        return read_component(t_scene, t_handle, utils::yaml::find(t_entity, ryml::to_csubstr(t_key)), t_read);
     };
 
-    std::string_view cameraType = "perspective";
-    if (auto const camera = utils::yaml::Find(tEntity, "camera"); camera.readable() && camera.is_map())
+    std::string_view camera_type = "perspective";
+    if (auto const camera = utils::yaml::find(t_entity, "camera"); camera.readable() && camera.is_map())
     {
-        cameraType = ReadField(camera, "cameraType", cameraType);
-        if (cameraType != "perspective" && cameraType != "orthographic")
+        camera_type = read_field(camera, "cameraType", camera_type);
+        if (camera_type != "perspective" && camera_type != "orthographic")
         {
             return false;
         }
     }
 
-    return read("transform", [](ryml::ConstNodeRef node) {
-        ecs::TransformComponent value{};
-        value.position   = ReadVec3(node, "position", value.position);
-        value.rotation   = ReadVec3(node, "rotation", value.rotation);
-        auto const scale = utils::yaml::Find(node, "scale");
+    return read("transform", [](ryml::ConstNodeRef t_node) {
+        ecs::transform_component value{};
+        value.position   = read_vec3(t_node, "position", value.position);
+        value.rotation   = read_vec3(t_node, "rotation", value.rotation);
+        auto const scale = utils::yaml::find(t_node, "scale");
         if (scale.readable() && scale.is_seq())
         {
-            value.scale = utils::yaml::Read(scale[0], value.scale);
+            value.scale = utils::yaml::read(scale[0], value.scale);
         }
         else
         {
-            value.scale = utils::yaml::Read(scale, value.scale);
+            value.scale = utils::yaml::read(scale, value.scale);
         }
         return value;
-    }) && read("mesh_renderer", [](ryml::ConstNodeRef node) {
-        ecs::MeshRendererComponent value{.meshId = ReadId(utils::yaml::Find(node, "mesh"))};
-        if (auto const material = utils::yaml::Find(node, "material"); material.readable())
+    }) && read("mesh_renderer", [](ryml::ConstNodeRef t_node) {
+        ecs::mesh_renderer_component value{.mesh_id = read_id(utils::yaml::find(t_node, "mesh"))};
+        if (auto const material = utils::yaml::find(t_node, "material"); material.readable())
         {
-            value.materialId = ReadId(material);
+            value.material_id = read_id(material);
         }
         return value;
-    }) && read("visibility", [](ryml::ConstNodeRef node) {
-        ecs::VisibilityComponent value{};
-        value.isVisible = ReadField(node, "isVisible", value.isVisible);
+    }) && read("visibility", [](ryml::ConstNodeRef t_node) {
+        ecs::visibility_component value{};
+        value.is_visible = read_field(t_node, "isVisible", value.is_visible);
         return value;
-    }) && read("camera", [&](ryml::ConstNodeRef node) {
-        ecs::CameraComponent const defaults{};
-        return ecs::CameraComponent{
-            .cameraType = cameraType == "orthographic" ? ecs::CameraType::kOrtho : ecs::CameraType::kPerspective,
-            .nearZ      = ReadField(node, "nearZ", defaults.nearZ),
-            .farZ       = ReadField(node, "farZ", defaults.farZ),
-            .fov        = ReadField(node, "fov", defaults.fov),
-            .size       = ReadField(node, "size", defaults.size),
+    }) && read("camera", [&](ryml::ConstNodeRef t_node) {
+        ecs::camera_component const defaults{};
+        return ecs::camera_component{
+            .camera_type = camera_type == "orthographic" ? ecs::camera_type::kOrtho : ecs::camera_type::kPerspective,
+            .near_z      = read_field(t_node, "nearZ", defaults.near_z),
+            .far_z       = read_field(t_node, "farZ", defaults.far_z),
+            .fov         = read_field(t_node, "fov", defaults.fov),
+            .size        = read_field(t_node, "size", defaults.size),
         };
-    }) && read("editor_camera_controller", [](ryml::ConstNodeRef node) {
-        ecs::EditorCameraControllerComponent value{};
-        value.moveSpeed       = ReadField(node, "moveSpeed", value.moveSpeed);
-        value.lookSensitivity = ReadField(node, "lookSensitivity", value.lookSensitivity);
+    }) && read("editor_camera_controller", [](ryml::ConstNodeRef t_node) {
+        ecs::editor_camera_controller_component value{};
+        value.move_speed       = read_field(t_node, "moveSpeed", value.move_speed);
+        value.look_sensitivity = read_field(t_node, "lookSensitivity", value.look_sensitivity);
         return value;
-    }) && read("light", [](ryml::ConstNodeRef node) {
-        ecs::LightComponent value{};
-        value.color          = ReadVec3(node, "color", value.color);
-        value.ambientFactor  = ReadField(node, "ambientFactor", value.ambientFactor);
-        value.specularFactor = ReadField(node, "specularFactor", value.specularFactor);
+    }) && read("light", [](ryml::ConstNodeRef t_node) {
+        ecs::light_component value{};
+        value.color           = read_vec3(t_node, "color", value.color);
+        value.ambient_factor  = read_field(t_node, "ambientFactor", value.ambient_factor);
+        value.specular_factor = read_field(t_node, "specularFactor", value.specular_factor);
         return value;
     });
 }
 
 }// namespace
 
-SceneManager* SceneManager::sInstance = nullptr;
+scene_manager* scene_manager::s_instance = nullptr;
 
-auto SceneManager::Get() -> SceneManager&
+auto scene_manager::get() -> scene_manager&
 {
-    return *sInstance;
+    return *s_instance;
 }
 
-SceneManager::SceneManager()
+scene_manager::scene_manager()
 {
-    sInstance = this;
+    s_instance = this;
 }
 
-SceneManager::~SceneManager()
+scene_manager::~scene_manager()
 {
-    sInstance = nullptr;
+    s_instance = nullptr;
 }
 
-auto SceneManager::CreateScene(std::string_view const tName, bool tEditorCamera) -> Scene*
+auto scene_manager::create_scene(std::string_view const t_name, bool t_editor_camera) -> scene*
 {
-    auto& scene = mScenes.emplace_back(std::make_unique<Scene>(utils::RegisterString(tName), tEditorCamera));
-    MakeCurrentScene(scene->name);
-    return scene.get();
+    auto& created = m_scenes.emplace_back(std::make_unique<scene>(utils::register_string(t_name), t_editor_camera));
+    make_current_scene(created->name);
+    return created.get();
 }
 
-auto SceneManager::MakeCurrentScene(utils::string_id const tName) -> bool
+auto scene_manager::make_current_scene(utils::string_id const t_name) -> bool
 {
-    if (auto result = QueryScene(tName); result.second)
+    if (auto result = query_scene(t_name); result.second)
     {
-        mCurrentScene = result.first;
+        m_current_scene = result.first;
         return true;
     }
 
     return false;
 }
 
-auto SceneManager::QueryScene(utils::string_id const tName) -> utils::Pair<Scene*, bool>
+auto scene_manager::query_scene(utils::string_id const t_name) -> utils::pair<scene*, bool>
 {
-    auto itr = std::ranges::find(mScenes, tName, &Scene::name);
-    if (itr == mScenes.end())
+    auto itr = std::ranges::find(m_scenes, t_name, &scene::name);
+    if (itr == m_scenes.end())
     {
         LogError("Failed to find requested scene in scene library.");
         return {.first = nullptr, .second = false};
@@ -320,34 +320,34 @@ auto SceneManager::QueryScene(utils::string_id const tName) -> utils::Pair<Scene
     return {.first = itr->get(), .second = true};
 }
 
-auto SceneManager::GetCurrentScene() -> Scene*
+auto scene_manager::get_current_scene() -> scene*
 {
-    return mCurrentScene;
+    return m_current_scene;
 }
 
-struct SceneSnapshot
+struct scene_snapshot
 {
     std::filesystem::path destination;
     ryml::Tree            document;
 };
 
-auto Scene::TakeSnapshot() -> Result<std::shared_ptr<SceneSnapshot const>>
+auto scene::take_snapshot() -> result<std::shared_ptr<scene_snapshot const>>
 {
-    auto const destination = utils::GetStringFromID(name);
+    auto const destination = utils::get_string_from_id(name);
     if (destination.empty())
     {
-        return ErrorType{SceneErrc::kMissingScenePath};
+        return error_type{scene_errc::kMissingScenePath};
     }
 
-    std::vector<ecs::EntityIndex>  indices(mEntitiesHead, ecs::kInvalidEntityIndex);
-    std::vector<ecs::EntityHandle> handles;
-    handles.reserve(mTotalEntities);
-    for (ecs::EntityIndex i{0U}; i < mEntitiesHead; ++i)
+    std::vector<ecs::entity_index>  indices(m_entities_head, ecs::kInvalidEntityIndex);
+    std::vector<ecs::entity_handle> handles;
+    handles.reserve(m_total_entities);
+    for (ecs::entity_index i{0U}; i < m_entities_head; ++i)
     {
-        auto const handle = mEntities[i].handle;
-        if (isEntityValid(handle))
+        auto const handle = m_entities[i].handle;
+        if (is_entity_valid_(handle))
         {
-            indices[i] = static_cast<ecs::EntityIndex>(handles.size());
+            indices[i] = static_cast<ecs::entity_index>(handles.size());
             handles.push_back(handle);
         }
     }
@@ -363,64 +363,64 @@ auto Scene::TakeSnapshot() -> Result<std::shared_ptr<SceneSnapshot const>>
         entity |= ryml::MAP;
         auto info = entity["info"];
         info |= ryml::MAP;
-        WriteId(info["debugName"], getComponent<ecs::InfoComponent>(handle.index)->debugName);
+        write_id(info["debugName"], get_component_<ecs::info_component>(handle.index)->debug_name);
 
         auto children = info["children"];
         children |= ryml::SEQ;
         children |= ryml::FLOW_SL;
-        for (auto child = GetChild(handle); ecs::IsEntityValid(child); child = GetNextSibling(child))
+        for (auto child = get_child(handle); ecs::is_entity_valid(child); child = get_next_sibling(child))
         {
             children.append_child() << indices[child.index];
         }
-        WriteComponents(*this, handle, entity);
+        write_components(*this, handle, entity);
     }
 
-    if (isEntityValid(activeCamera) && HasComponent<ecs::CameraComponent>(activeCamera))
+    if (is_entity_valid_(active_camera) && has_component<ecs::camera_component>(active_camera))
     {
-        root["activeCamera"] << indices[activeCamera.index];
+        root["activeCamera"] << indices[active_camera.index];
     }
     else
     {
         root["activeCamera"].set_val("null");
     }
 
-    return std::make_shared<SceneSnapshot const>(std::filesystem::path(destination), std::move(document));
+    return std::make_shared<scene_snapshot const>(std::filesystem::path(destination), std::move(document));
 }
 
-auto SceneManager::TakeCurrentSceneSnapshot() -> Result<std::shared_ptr<SceneSnapshot const>>
+auto scene_manager::take_current_scene_snapshot() -> result<std::shared_ptr<scene_snapshot const>>
 {
-    if (mCurrentScene == nullptr)
+    if (m_current_scene == nullptr)
     {
-        return ErrorType{SceneErrc::kNoCurrentScene};
+        return error_type{scene_errc::kNoCurrentScene};
     }
-    return mCurrentScene->TakeSnapshot();
+    return m_current_scene->take_snapshot();
 }
 
-auto SceneManager::SaveCurrentScene() -> Result<bool>
+auto scene_manager::save_current_scene() -> result<bool>
 {
-    auto snapshot = TakeCurrentSceneSnapshot();
+    auto snapshot = take_current_scene_snapshot();
     if (!snapshot)
     {
-        return ErrorType{snapshot.error()};
+        return error_type{snapshot.error()};
     }
-    return SaveSceneSnapshot(**snapshot);
+    return save_scene_snapshot(**snapshot);
 }
 
-auto SceneManager::SaveSceneSnapshot(SceneSnapshot const& tSnapshot) -> Result<bool>
+auto scene_manager::save_scene_snapshot(scene_snapshot const& t_snapshot) -> result<bool>
 {
-    auto const output = ryml::emitrs_yaml<std::string>(tSnapshot.document);
+    auto const output = ryml::emitrs_yaml<std::string>(t_snapshot.document);
     if (output.empty())
     {
-        return ErrorType{SceneErrc::kSceneSerializationFailed};
+        return error_type{scene_errc::kSceneSerializationFailed};
     }
 
-    auto temporary = tSnapshot.destination;
+    auto temporary = t_snapshot.destination;
     temporary += ".tmp";
 
     std::ofstream file(temporary, std::ios::noreplace);
     if (!file)
     {
-        return ErrorType{SceneErrc::kSceneFileOpenFailed};
+        return error_type{scene_errc::kSceneFileOpenFailed};
     }
 
     file << output;
@@ -430,142 +430,143 @@ auto SceneManager::SaveSceneSnapshot(SceneSnapshot const& tSnapshot) -> Result<b
     if (!file)
     {
         std::filesystem::remove(temporary, error);
-        return ErrorType{SceneErrc::kSceneFileWriteFailed};
+        return error_type{scene_errc::kSceneFileWriteFailed};
     }
 
-    std::filesystem::rename(temporary, tSnapshot.destination, error);
+    std::filesystem::rename(temporary, t_snapshot.destination, error);
     if (error)
     {
         std::filesystem::remove(temporary, error);
-        return ErrorType{SceneErrc::kSceneFileReplaceFailed};
+        return error_type{scene_errc::kSceneFileReplaceFailed};
     }
     return true;
 }
 
-auto SceneManager::LoadScene(std::string_view const tScene) -> Scene*
+auto scene_manager::load_scene(std::string_view const t_scene) -> scene*
 {
-    std::ifstream file{std::filesystem::path(tScene)};
+    std::ifstream file{std::filesystem::path(t_scene)};
     if (!file)
     {
-        LogError("Could not open scene: {}", tScene);
+        LogError("Could not open scene: {}", t_scene);
         return nullptr;
     }
 
-    auto const tree     = utils::yaml::Parse(file);
+    auto const tree     = utils::yaml::parse(file);
     auto const document = tree.crootref();
     if (!document.readable() || !document.is_map())
     {
-        LogError("Invalid document in scene: {}", tScene);
+        LogError("Invalid document in scene: {}", t_scene);
         return nullptr;
     }
 
-    auto const entitySequence = utils::yaml::Find(document, "scene");
-    if (!entitySequence.readable() || !entitySequence.is_seq() || !entitySequence.has_children() || entitySequence.num_children() > ecs::Settings::kMaxEntities)
+    auto const entity_sequence = utils::yaml::find(document, "scene");
+    if (!entity_sequence.readable() || !entity_sequence.is_seq() || !entity_sequence.has_children() ||
+        entity_sequence.num_children() > ecs::settings::kMaxEntities)
     {
-        LogError("Invalid entity sequence in scene: {}", tScene);
+        LogError("Invalid entity sequence in scene: {}", t_scene);
         return nullptr;
     }
 
     std::vector<ryml::ConstNodeRef> entities;
-    entities.reserve(entitySequence.num_children());
-    for (auto entity : entitySequence.children())
+    entities.reserve(entity_sequence.num_children());
+    for (auto entity : entity_sequence.children())
     {
         entities.push_back(entity);
     }
 
-    auto scene = std::make_unique<Scene>(utils::RegisterString(tScene), false);
+    auto scene = std::make_unique<polos::scene::scene>(utils::register_string(t_scene), false);
     // Allocate in file order, even when an entity refers to a parent at a higher index.
-    for (ecs::EntityIndex i{0U}; i < entities.size(); ++i)
+    for (ecs::entity_index i{0U}; i < entities.size(); ++i)
     {
         auto const entity = entities[i];
-        auto const info   = utils::yaml::Find(entity, "info");
-        auto const name   = ReadId(utils::yaml::Find(info, "debugName"));
+        auto const info   = utils::yaml::find(entity, "info");
+        auto const name   = read_id(utils::yaml::find(info, "debugName"));
         if (i == 0U)
         {
-            scene->getComponent<ecs::InfoComponent>(scene->sceneRoot.index)->debugName = name;
+            scene->get_component_<ecs::info_component>(scene->scene_root.index)->debug_name = name;
             continue;
         }
 
-        auto const handle = scene->newEntity();
-        scene->addComponent(handle.index, ecs::InfoComponent{.debugName = name, .graphHandle = kInvalidSceneGraphHandle});
+        auto const handle = scene->new_entity_();
+        scene->add_component_(handle.index, ecs::info_component{.debug_name = name, .graph_handle = kInvalidSceneGraphHandle});
     }
 
     // Visit from the root so each parent already has a graph handle when its children are attached.
-    std::vector<ecs::EntityIndex> parents{0U};
+    std::vector<ecs::entity_index> parents{0U};
     parents.reserve(entities.size());
     for (std::size_t i{0U}; i < parents.size(); ++i)
     {
         auto const parent   = parents[i];
-        auto*      info     = scene->getComponent<ecs::InfoComponent>(parent);
-        auto const children = utils::yaml::Find(utils::yaml::Find(entities[parent], "info"), "children");
+        auto*      info     = scene->get_component_<ecs::info_component>(parent);
+        auto const children = utils::yaml::find(utils::yaml::find(entities[parent], "info"), "children");
         if (!children.readable())
         {
             continue;
         }
         if (!children.is_seq() || children.num_children() >= entities.size())
         {
-            LogError("Invalid children for entity {} in scene {}", parent, tScene);
+            LogError("Invalid children for entity {} in scene {}", parent, t_scene);
             return nullptr;
         }
 
         // AddChild prepends. Attach in reverse to reproduce the listed sibling order.
         for (auto node = children.last_child(); node.readable(); node = node.prev_sibling())
         {
-            auto const child = utils::yaml::Read(node, ecs::kInvalidEntityIndex);
+            auto const child = utils::yaml::read(node, ecs::kInvalidEntityIndex);
             if (child == 0U || child >= entities.size())
             {
-                LogError("Invalid child index {} in scene {}", child, tScene);
+                LogError("Invalid child index {} in scene {}", child, t_scene);
                 return nullptr;
             }
 
-            auto* childInfo = scene->getComponent<ecs::InfoComponent>(child);
-            if (childInfo->graphHandle != kInvalidSceneGraphHandle)
+            auto* child_info = scene->get_component_<ecs::info_component>(child);
+            if (child_info->graph_handle != kInvalidSceneGraphHandle)
             {
-                LogError("Entity {} occurs more than once in the hierarchy in scene {}", child, tScene);
+                LogError("Entity {} occurs more than once in the hierarchy in scene {}", child, t_scene);
                 return nullptr;
             }
 
-            auto const handle      = scene->GetEntityAtIndex(child);
-            childInfo->graphHandle = scene->mSceneGraph.AddChild(info->graphHandle, handle);
-            if (childInfo->graphHandle == kInvalidSceneGraphHandle)
+            auto const handle        = scene->get_entity_at_index(child);
+            child_info->graph_handle = scene->m_scene_graph.add_child(info->graph_handle, handle);
+            if (child_info->graph_handle == kInvalidSceneGraphHandle)
             {
                 return nullptr;
             }
 
-            ++info->childCount;
+            ++info->child_count;
             parents.push_back(child);
-            scene->mRenderData.meshInstanceChanges.push_back(handle);
+            scene->m_render_data.mesh_instance_changes.push_back(handle);
         }
     }
 
     if (parents.size() != entities.size())
     {
-        LogError("Scene {} contains entities outside the root hierarchy", tScene);
+        LogError("Scene {} contains entities outside the root hierarchy", t_scene);
         return nullptr;
     }
 
-    for (ecs::EntityIndex i{0U}; i < entities.size(); ++i)
+    for (ecs::entity_index i{0U}; i < entities.size(); ++i)
     {
-        if (!ReadComponents(*scene, scene->GetEntityAtIndex(i), entities[i]))
+        if (!read_components(*scene, scene->get_entity_at_index(i), entities[i]))
         {
-            LogError("Invalid components for entity {} in scene {}", i, tScene);
+            LogError("Invalid components for entity {} in scene {}", i, t_scene);
             return nullptr;
         }
     }
 
-    if (auto const activeCamera = utils::yaml::Find(document, "activeCamera");
-        activeCamera.readable() && !(activeCamera.has_val() && activeCamera.val_is_null()))
+    if (auto const active_camera = utils::yaml::find(document, "activeCamera");
+        active_camera.readable() && !(active_camera.has_val() && active_camera.val_is_null()))
     {
-        auto const index = utils::yaml::Read(activeCamera, ecs::kInvalidEntityIndex);
-        if (index >= entities.size() || !scene->SetActiveCamera(scene->GetEntityAtIndex(index)))
+        auto const index = utils::yaml::read(active_camera, ecs::kInvalidEntityIndex);
+        if (index >= entities.size() || !scene->set_active_camera(scene->get_entity_at_index(index)))
         {
-            LogError("Invalid active camera in scene {}", tScene);
+            LogError("Invalid active camera in scene {}", t_scene);
             return nullptr;
         }
     }
 
-    mCurrentScene = mScenes.emplace_back(std::move(scene)).get();
-    return mCurrentScene;
+    m_current_scene = m_scenes.emplace_back(std::move(scene)).get();
+    return m_current_scene;
 }
 
 // auto SceneManager::SaveScene(utils::string_id const tName) -> bool

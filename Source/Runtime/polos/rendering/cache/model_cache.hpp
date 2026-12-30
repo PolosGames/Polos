@@ -14,30 +14,30 @@
 namespace polos::rendering
 {
 
-class POLOS_API ModelCache
+class POLOS_API model_cache
 {
 public:
-    [[nodiscard]] static auto Get() -> ModelCache&;
+    [[nodiscard]] static auto get() -> model_cache&;
 
-    struct CreationDetails
+    struct creation_details
     {
     };
 
-    ModelCache();
-    ~ModelCache();
+    model_cache();
+    ~model_cache();
 
-    ModelCache(ModelCache const&)                    = delete;
-    auto operator=(ModelCache const&) -> ModelCache& = delete;
+    model_cache(model_cache const&)                    = delete;
+    auto operator=(model_cache const&) -> model_cache& = delete;
 
-    auto Create(CreationDetails const&) -> Result<void>;
-    auto Destroy() -> void;
+    auto create(creation_details const&) -> result<void>;
+    auto destroy() -> void;
 
-    auto               AddModel(ResourceId tId, Model tModel) -> void;
-    [[nodiscard]] auto GetModel(ResourceId tId) const -> Model const*;
+    auto               add_model(resource_id t_id, model t_model) -> void;
+    [[nodiscard]] auto get_model(resource_id t_id) const -> model const*;
 private:
-    static ModelCache* sInstance;
+    static model_cache* s_instance;
 
-    std::unordered_map<ResourceId, Model> mModels;
+    std::unordered_map<resource_id, model> m_models;
 };
 
 }// namespace polos::rendering

@@ -13,11 +13,11 @@
 
 namespace polos::rendering
 {
-struct SceneLightInfo
+struct scene_light_info
 {
     glm::vec3     color{1.0F};
-    float         ambientFactor{1.0F};
-    std::uint32_t lightCount{0U};
+    float         ambient_factor{1.0F};
+    std::uint32_t light_count{0U};
 };
 
 }// namespace polos::rendering

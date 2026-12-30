@@ -10,67 +10,66 @@
 namespace polos::rendering
 {
 
-void DescriptorPoolBuilder::SetFlags(VkDescriptorPoolCreateFlags const tFlags)
+void descriptor_pool_builder::set_flags(VkDescriptorPoolCreateFlags const t_flags)
 {
-    mFlags = tFlags;
+    m_flags = t_flags;
 }
 
-void DescriptorPoolBuilder::AddPoolSize(VkDescriptorType const tType, std::uint32_t const tCount)
+void descriptor_pool_builder::add_pool_size(VkDescriptorType const t_type, std::uint32_t const t_count)
 {
-    auto const size = std::ranges::find(mPoolSizes, tType, &VkDescriptorPoolSize::type);
-    if (size != mPoolSizes.end())
+    auto const size = std::ranges::find(m_pool_sizes, t_type, &VkDescriptorPoolSize::type);
+    if (size != m_pool_sizes.end())
     {
-        size->descriptorCount += tCount;
+        size->descriptorCount += t_count;
         return;
     }
 
-    mPoolSizes.push_back({.type = tType, .descriptorCount = tCount});
+    m_pool_sizes.push_back({.type = t_type, .descriptorCount = t_count});
 }
 
-auto DescriptorPoolBuilder::SetDefinition::AddBinding(VkDescriptorSetLayoutBinding const tBinding) -> SetDefinition&
+auto descriptor_pool_builder::set_definition::add_binding(VkDescriptorSetLayoutBinding const t_binding) -> set_definition&
 {
-    mBindings.push_back(tBinding);
+    m_bindings.push_back(t_binding);
     return *this;
 }
 
-auto DescriptorPoolBuilder::SetDefinition::SetLayoutFlags(VkDescriptorSetLayoutCreateFlags const tFlags)
-    -> SetDefinition&
+auto descriptor_pool_builder::set_definition::set_layout_flags(VkDescriptorSetLayoutCreateFlags const t_flags) -> set_definition&
 {
-    mLayoutFlags = tFlags;
+    m_layout_flags = t_flags;
     return *this;
 }
 
-auto DescriptorPoolBuilder::SetDefinition::SetLayoutNext(void const* const tNext) -> SetDefinition&
+auto descriptor_pool_builder::set_definition::set_layout_next(void const* const t_next) -> set_definition&
 {
-    mLayoutNext = tNext;
+    m_layout_next = t_next;
     return *this;
 }
 
-auto DescriptorPoolBuilder::SetDefinition::SetAllocationNext(void const* const tNext) -> SetDefinition&
+auto descriptor_pool_builder::set_definition::set_allocation_next(void const* const t_next) -> set_definition&
 {
-    mAllocationNext = tNext;
+    m_allocation_next = t_next;
     return *this;
 }
 
-auto DescriptorPoolBuilder::AddSet(std::uint32_t const tCount) -> SetDefinition&
+auto descriptor_pool_builder::add_set(std::uint32_t const t_count) -> set_definition&
 {
-    auto& set  = mSets.emplace_back();
-    set.mCount = tCount;
+    auto& set   = m_sets.emplace_back();
+    set.m_count = t_count;
     return set;
 }
 
-auto DescriptorPoolBuilder::Finalize() const -> DescriptorPool
+auto descriptor_pool_builder::finalize() const -> descriptor_pool
 {
-    std::uint32_t maxSets{0U};
-    for (auto const& set : mSets)
+    std::uint32_t max_sets{0U};
+    for (auto const& set : m_sets)
     {
-        maxSets += set.mCount;
+        max_sets += set.m_count;
     }
 
-    DescriptorPool pool{mPoolSizes, maxSets, mFlags};
-    for (auto const& set : mSets)
+    descriptor_pool pool{m_pool_sizes, max_sets, m_flags};
+    for (auto const& set : m_sets)
     {
-        pool.createSet(set.mBindings, set.mCount, set.mLayoutFlags, set.mLayoutNext, set.mAllocationNext);
+        pool.create_set_(set.m_bindings, set.m_count, set.m_layout_flags, set.m_layout_next, set.m_allocation_next);
     }
 
     return pool;

@@ -15,92 +15,90 @@
 namespace polos::rendering
 {
 
-void ComputePipelineBuilder::SetShader(std::shared_ptr<Shader const> tShader)
+void compute_pipeline_builder::set_shader(std::shared_ptr<shader const> t_shader)
 {
-    mShader = std::move(tShader);
+    m_shader = std::move(t_shader);
 }
 
-void ComputePipelineBuilder::SetFlags(VkPipelineCreateFlags const tFlags)
+void compute_pipeline_builder::set_flags(VkPipelineCreateFlags const t_flags)
 {
-    mFlags = tFlags;
+    m_flags = t_flags;
 }
 
-void ComputePipelineBuilder::AddDescriptorSetLayout(VkDescriptorSetLayout tLayout)
+void compute_pipeline_builder::add_descriptor_set_layout(VkDescriptorSetLayout t_layout)
 {
-    mLayouts.push_back(tLayout);
+    m_layouts.push_back(t_layout);
 }
 
-void ComputePipelineBuilder::AddPushConstantRange(VkPushConstantRange const tRange)
+void compute_pipeline_builder::add_push_constant_range(VkPushConstantRange const t_range)
 {
-    mPushConstants.push_back(tRange);
+    m_push_constants.push_back(t_range);
 }
 
-void ComputePipelineBuilder::SetSpecializationConstants(
-    std::span<VkSpecializationMapEntry const> const tEntries,
-    std::span<std::byte const> const                tData)
+void compute_pipeline_builder::set_specialization_constants(std::span<VkSpecializationMapEntry const> const t_entries, std::span<std::byte const> const t_data)
 {
-    mSpecializationEntries.assign(tEntries.begin(), tEntries.end());
-    mSpecializationData.assign(tData.begin(), tData.end());
+    m_specialization_entries.assign(t_entries.begin(), t_entries.end());
+    m_specialization_data.assign(t_data.begin(), t_data.end());
 }
 
-auto ComputePipelineBuilder::Finalize() const -> VulkanPipeline
+auto compute_pipeline_builder::finalize() const -> vulkan_pipeline
 {
     VkSpecializationInfo const specialization{
-        .mapEntryCount = ToVkSize(mSpecializationEntries.size()),
-        .pMapEntries   = mSpecializationEntries.data(),
-        .dataSize      = mSpecializationData.size(),
-        .pData         = mSpecializationData.data(),
+        .mapEntryCount = to_vk_size(m_specialization_entries.size()),
+        .pMapEntries   = m_specialization_entries.data(),
+        .dataSize      = m_specialization_data.size(),
+        .pData         = m_specialization_data.data(),
     };
 
-    if (mShader == nullptr)
+    if (m_shader == nullptr)
     {
         LogError("Missing compute shader.");
         return {};
     }
 
-    VkPipelineShaderStageCreateInfo shaderStage{
+    VkPipelineShaderStageCreateInfo shader_stage{
         .sType               = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
         .pNext               = nullptr,
         .flags               = 0U,
         .stage               = VK_SHADER_STAGE_COMPUTE_BIT,
-        .module              = mShader->module,
+        .module              = m_shader->module,
         .pName               = "main",
-        .pSpecializationInfo = mSpecializationEntries.empty() ? nullptr : &specialization,
+        .pSpecializationInfo = m_specialization_entries.empty() ? nullptr : &specialization,
     };
 
-    VkPipelineLayoutCreateInfo layoutInfo{
+    VkPipelineLayoutCreateInfo layout_info{
         .sType                  = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
         .pNext                  = nullptr,
         .flags                  = 0U,
-        .setLayoutCount         = ToVkSize(mLayouts.size()),
-        .pSetLayouts            = mLayouts.data(),
-        .pushConstantRangeCount = ToVkSize(mPushConstants.size()),
-        .pPushConstantRanges    = mPushConstants.data(),
+        .setLayoutCount         = to_vk_size(m_layouts.size()),
+        .pSetLayouts            = m_layouts.data(),
+        .pushConstantRangeCount = to_vk_size(m_push_constants.size()),
+        .pPushConstantRanges    = m_push_constants.data(),
     };
 
-    VkDevice       device = VulkanDevice::Get().logiDevice;
-    VulkanPipeline result;
+    VkDevice        device = vulkan_device::get().logi_device;
+    vulkan_pipeline result;
 
-    if (vkCreatePipelineLayout(device, &layoutInfo, nullptr, &result.layout) != VK_SUCCESS)
+    if (vkCreatePipelineLayout(device, &layout_info, nullptr, &result.layout) != VK_SUCCESS)
     {
         LogError("Failed to create compute pipeline layout.");
         return {};
     }
 
-    VkComputePipelineCreateInfo pipelineInfo{
+    VkComputePipelineCreateInfo pipeline_info{
         .sType              = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
         .pNext              = nullptr,
-        .flags              = mFlags,
-        .stage              = shaderStage,
+        .flags              = m_flags,
+        .stage              = shader_stage,
         .layout             = result.layout,
         .basePipelineHandle = VK_NULL_HANDLE,
         .basePipelineIndex  = 0U,
     };
 
-    if (vkCreateComputePipelines(device, VK_NULL_HANDLE, 1U, &pipelineInfo, nullptr, &result.pipeline) != VK_SUCCESS)
+    if (vkCreateComputePipelines(device, VK_NULL_HANDLE, 1U, &pipeline_info, nullptr, &result.pipeline) != VK_SUCCESS)
     {
         LogError("Failed to create compute pipeline.");
-        VulkanPipeline::Reset(result);
+        vulkan_pipeline::reset(result);
         return {};
     }
 

@@ -14,39 +14,39 @@
 namespace polos::rendering
 {
 
-auto Shader::Create(std::span<std::byte const> tData, ShaderStage tStage) -> std::shared_ptr<Shader>
+auto shader::create(std::span<std::byte const> t_data, shader_stage t_stage) -> std::shared_ptr<shader>
 {
-    if (tData.empty() || tData.size() % sizeof(std::uint32_t) != 0U)
+    if (t_data.empty() || t_data.size() % sizeof(std::uint32_t) != 0U)
     {
-        LogError("Invalid SPIR-V size: {} bytes.", tData.size());
+        LogError("Invalid SPIR-V size: {} bytes.", t_data.size());
         return nullptr;
     }
 
     // Vulkan expects word-aligned SPIR-V. The byte span may be unaligned.
-    std::vector<std::uint32_t> code(tData.size() / sizeof(std::uint32_t));
-    std::memcpy(code.data(), tData.data(), tData.size());
-    VkShaderModuleCreateInfo const createInfo{
+    std::vector<std::uint32_t> code(t_data.size() / sizeof(std::uint32_t));
+    std::memcpy(code.data(), t_data.data(), t_data.size());
+    VkShaderModuleCreateInfo const create_info{
         .sType    = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
         .pNext    = nullptr,
         .flags    = 0U,
-        .codeSize = tData.size(),
+        .codeSize = t_data.size(),
         .pCode    = code.data(),
     };
 
-    VkDevice const device = VulkanDevice::Get().logiDevice;
-    auto shader = std::shared_ptr<Shader>{new Shader{.stage = tStage}, [device](Shader* tShader) {
-                                              vkDestroyShaderModule(device, tShader->module, nullptr);
-                                              delete tShader;
-                                          }};
+    VkDevice const device  = vulkan_device::get().logi_device;
+    auto           created = std::shared_ptr<shader>{new shader{.stage = t_stage}, [device](shader* t_shader) {
+                                               vkDestroyShaderModule(device, t_shader->module, nullptr);
+                                               delete t_shader;
+                                                     }};
 
-    VkResult const result = vkCreateShaderModule(device, &createInfo, nullptr, &shader->module);
+    VkResult const result = vkCreateShaderModule(device, &create_info, nullptr, &created->module);
     if (result != VK_SUCCESS)
     {
-        shader->module = VK_NULL_HANDLE;
+        created->module = VK_NULL_HANDLE;
         LogError("Failed to create shader module: VkResult {}.", static_cast<int>(result));
         return nullptr;
     }
-    return shader;
+    return created;
 }
 
 }// namespace polos::rendering

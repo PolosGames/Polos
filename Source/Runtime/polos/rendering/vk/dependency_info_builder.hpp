@@ -14,55 +14,51 @@
 namespace polos::rendering
 {
 
-class DependencyInfoBuilder;
+class dependency_info_builder;
 
-class DependencyInfo
+class dependency_info
 {
 public:
-    void UpdateBuffer(std::size_t tBarrierIndex, VkBuffer tBuffer);
+    void update_buffer(std::size_t t_barrier_index, VkBuffer t_buffer);
 
-    [[nodiscard]] auto GetInfo() const& -> VkDependencyInfo;
+    [[nodiscard]] auto get_info() const& -> VkDependencyInfo;
     [[nodiscard]] auto GetInfo() const&& -> VkDependencyInfo = delete;
 private:
-    friend class DependencyInfoBuilder;
+    friend class dependency_info_builder;
 
-    VkDependencyFlags                   mFlags{};
-    std::vector<VkMemoryBarrier2>       mMemoryBarriers;
-    std::vector<VkBufferMemoryBarrier2> mBufferBarriers;
-    std::vector<VkImageMemoryBarrier2>  mImageBarriers;
+    VkDependencyFlags                   m_flags{};
+    std::vector<VkMemoryBarrier2>       m_memory_barriers;
+    std::vector<VkBufferMemoryBarrier2> m_buffer_barriers;
+    std::vector<VkImageMemoryBarrier2>  m_image_barriers;
 };
 
-class DependencyInfoBuilder
+class dependency_info_builder
 {
 public:
-    struct Scope
+    struct scope
     {
         VkPipelineStageFlags2 stages;
         VkAccessFlags2        access;
     };
 
-    struct ImageTransition
+    struct image_transition
     {
         VkImage                 image;
-        VkImageLayout           oldLayout;
-        VkImageLayout           newLayout;
+        VkImageLayout           old_layout;
+        VkImageLayout           new_layout;
         VkImageSubresourceRange range;
     };
 
-    auto SetFlags(VkDependencyFlags tFlags) -> DependencyInfoBuilder&;
-    auto AddMemoryBarrier(Scope tSource, Scope tDestination) -> DependencyInfoBuilder&;
-    auto AddBufferBarrier(
-        VkBuffer     tBuffer,
-        Scope        tSource,
-        Scope        tDestination,
-        VkDeviceSize tOffset = 0U,
-        VkDeviceSize tSize   = VK_WHOLE_SIZE) -> DependencyInfoBuilder&;
-    auto AddImageBarrier(ImageTransition const& tImage, Scope tSource, Scope tDestination) -> DependencyInfoBuilder&;
+    auto set_flags(VkDependencyFlags t_flags) -> dependency_info_builder&;
+    auto add_memory_barrier(scope t_source, scope t_destination) -> dependency_info_builder&;
+    auto add_buffer_barrier(VkBuffer t_buffer, scope t_source, scope t_destination, VkDeviceSize t_offset = 0U, VkDeviceSize t_size = VK_WHOLE_SIZE)
+        -> dependency_info_builder&;
+    auto add_image_barrier(image_transition const& t_image, scope t_source, scope t_destination) -> dependency_info_builder&;
 
-    [[nodiscard]] auto Finalize() const& -> DependencyInfo;
-    [[nodiscard]] auto Finalize() && -> DependencyInfo;
+    [[nodiscard]] auto finalize() const& -> dependency_info;
+    [[nodiscard]] auto finalize() && -> dependency_info;
 private:
-    DependencyInfo mInfo;
+    dependency_info m_info;
 };
 
 }// namespace polos::rendering

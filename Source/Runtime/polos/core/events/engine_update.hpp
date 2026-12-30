@@ -11,19 +11,19 @@
 namespace polos::core
 {
 
-struct EngineUpdate final : communication::BaseEvent
+struct engine_update final : communication::base_event
 {
-    DECLARE_POLOS_EVENT(EngineUpdate)
+    DECLARE_POLOS_EVENT(engine_update)
 
-    explicit EngineUpdate(float tDeltaTime)
-        : deltaTime{tDeltaTime}
+    explicit engine_update(float t_delta_time)
+        : delta_time{t_delta_time}
     {}
 
-    float deltaTime{0.0F};
+    float delta_time{0.0F};
 };
 
 }// namespace polos::core
 
-DEFINE_EVENT_LOG_FORMAT(::polos::core::EngineUpdate, "Delta Time: {:.4f}", tEvent.deltaTime);
+DEFINE_EVENT_LOG_FORMAT(::polos::core::engine_update, "Delta Time: {:.4f}", t_event.delta_time);
 
 #endif// POLOS_CORE_EVENTS_ENGINE_UPDATE_HPP

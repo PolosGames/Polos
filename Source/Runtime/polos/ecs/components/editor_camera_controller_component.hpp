@@ -10,19 +10,19 @@
 
 namespace polos::ecs
 {
-struct EditorCameraControllerComponent
+struct editor_camera_controller_component
 {
-    static constexpr ComponentType kType = ComponentType::kEditorCameraController;
+    static constexpr component_type kType = component_type::kEditorCameraController;
 
-    float moveSpeed{5.0F};
-    float lookSensitivity{0.1F};
+    float move_speed{5.0F};
+    float look_sensitivity{0.1F};
 };
 }// namespace polos::ecs
 
 DEFINE_COMPONENT_LOG_FORMAT(
-    ::polos::ecs::EditorCameraControllerComponent,
+    ::polos::ecs::editor_camera_controller_component,
     "Move Speed: {}, Look Sensitivity: {}",
-    tComponent.moveSpeed,
-    tComponent.lookSensitivity);
+    t_component.move_speed,
+    t_component.look_sensitivity);
 
 #endif// POLOS_ECS_EDITOR_CAMERA_CONTROLLER_COMPONENT_HPP

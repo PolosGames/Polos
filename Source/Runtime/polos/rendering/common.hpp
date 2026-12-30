@@ -18,22 +18,22 @@
 #define CHECK_VK_SUCCESS_OR_ERR(Result, Errc) \
     if (VK_SUCCESS != (Result))               \
     {                                         \
-        return polos::ErrorType{(Errc)};      \
+        return polos::error_type{(Errc)};     \
     }// NOLINT
 
 namespace polos::rendering
 {
 
-using resource::ResourceId;
+using resource::resource_id;
 
-using MeshIndex    = std::uint32_t;
-using TextureIndex = std::uint32_t;
+using mesh_index    = std::uint32_t;
+using texture_index = std::uint32_t;
 
-inline constexpr ResourceId                   kDefaultMaterial = "material.Default"_sid;
-inline constexpr ResourceId                   kDefaultTexture  = "texture.Default"_sid;
-inline constexpr TextureIndex                 kDefaultTextureIndex{0U};
+inline constexpr resource_id                  kDefaultMaterial = "material.Default"_sid;
+inline constexpr resource_id                  kDefaultTexture  = "texture.Default"_sid;
+inline constexpr texture_index                kDefaultTextureIndex{0U};
 inline constexpr std::uint32_t                kRootParentId{0U};
-inline constexpr MeshIndex                    kInvalidMeshId{std::numeric_limits<MeshIndex>::max()};
+inline constexpr mesh_index                   kInvalidMeshId{std::numeric_limits<mesh_index>::max()};
 inline constexpr float                        kDefaultTilingFactor{1.0F};
 inline constexpr std::array<std::uint8_t, 4U> kDefaultTextureRgba{0xFF, 0x00, 0xFF, 0xFF};// #FF00FFFF
 

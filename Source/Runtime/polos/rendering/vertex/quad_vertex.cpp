@@ -7,15 +7,15 @@
 
 namespace polos::rendering
 {
-auto QuadVertex::CreateVertexInputDescription() -> VertexInputDescription
+auto quad_vertex::create_vertex_input_description() -> vertex_input_description
 {
-    VertexInputDescription description;
+    vertex_input_description description;
 
     description.attributes.reserve(2U);
 
     VkVertexInputBindingDescription const main_binding{
         .binding   = 0U,
-        .stride    = sizeof(QuadVertex),
+        .stride    = sizeof(quad_vertex),
         .inputRate = VK_VERTEX_INPUT_RATE_VERTEX,
     };
     description.bindings.push_back(main_binding);
@@ -25,7 +25,7 @@ auto QuadVertex::CreateVertexInputDescription() -> VertexInputDescription
             .location = 0U,
             .binding  = 0U,
             .format   = VK_FORMAT_R32G32B32_SFLOAT,
-            .offset   = offsetof(QuadVertex, position),
+            .offset   = offsetof(quad_vertex, position),
         };
         description.attributes.push_back(attr);
     }
@@ -35,7 +35,7 @@ auto QuadVertex::CreateVertexInputDescription() -> VertexInputDescription
             .location = 1U,
             .binding  = 0U,
             .format   = VK_FORMAT_R32G32_SFLOAT,
-            .offset   = offsetof(QuadVertex, texCoord),
+            .offset   = offsetof(quad_vertex, tex_coord),
         };
         description.attributes.push_back(attr);
     }

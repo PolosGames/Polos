@@ -12,14 +12,14 @@
 namespace polos::rendering
 {
 
-auto CreateQuadInstanceStorageBuffer(std::size_t tInstanceCount) -> std::unique_ptr<Buffer>
+auto create_quad_instance_storage_buffer(std::size_t t_instance_count) -> std::unique_ptr<buffer>
 {
-    auto buffer = Buffer::Create(
-        BufferDescription{
-            .size       = sizeof(QuadInstance) * tInstanceCount,
-            .usage      = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-            .residence  = MemoryResidence::kHost,
-            .hostAccess = HostAccessFlags::kSeqWrite,
+    auto buffer = buffer::create(
+        buffer_description{
+            .size        = sizeof(quad_instance) * t_instance_count,
+            .usage       = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+            .residence   = memory_residence::kHost,
+            .host_access = host_access_flags::kSeqWrite,
         });
 
     PL_ASSERT(nullptr != buffer, "Could not create quad instance buffers");

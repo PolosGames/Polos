@@ -17,57 +17,57 @@ namespace polos::ecs
 
 namespace
 {
-constexpr auto kTransformBit    = static_cast<std::size_t>(ComponentType::kTransform);
-constexpr auto kMeshRendererBit = static_cast<std::size_t>(ComponentType::kMeshRenderer);
+constexpr auto kTransformBit    = static_cast<std::size_t>(component_type::kTransform);
+constexpr auto kMeshRendererBit = static_cast<std::size_t>(component_type::kMeshRenderer);
 }// namespace
 
-void MeshInstanceSyncSystem::Update(scene::Scene* tScene)
+void mesh_instance_sync_system::update(scene::scene* t_scene)
 {
     POLOS_PROFILE_ZONE("Sync mesh instances");
-    if (tScene == nullptr)
+    if (t_scene == nullptr)
     {
         return;
     }
 
-    for (auto const handle : tScene->mRenderData.meshInstanceChanges)
+    for (auto const handle : t_scene->m_render_data.mesh_instance_changes)
     {
-        if (tScene->isEntityValid(handle))
+        if (t_scene->is_entity_valid_(handle))
         {
-            updateInstance(*tScene, handle);
+            update_instance_(*t_scene, handle);
         }
-        else if (!IsEntityValid(tScene->GetEntityAtIndex(handle.index)))
+        else if (!is_entity_valid(t_scene->get_entity_at_index(handle.index)))
         {
             // A replacement entity has its own creation record for this slot.
-            rendering::MeshIndex const oldMeshId = tScene->mRenderData.meshInstances[handle.index].meshId;
-            if (oldMeshId != rendering::kInvalidMeshId)
+            rendering::mesh_index const old_mesh_id = t_scene->m_render_data.mesh_instances[handle.index].mesh_id;
+            if (old_mesh_id != rendering::kInvalidMeshId)
             {
-                rendering::MeshCache::Get().DecreaseMeshUseByIndex(oldMeshId);
+                rendering::mesh_cache::get().decrease_mesh_use_by_index(old_mesh_id);
             }
-            tScene->mRenderData.meshInstances[handle.index] = {};
-            tScene->mRenderData.pendingMeshUploads.insert(handle.index);
+            t_scene->m_render_data.mesh_instances[handle.index] = {};
+            t_scene->m_render_data.pending_mesh_uploads.insert(handle.index);
         }
     }
 
-    tScene->mRenderData.meshInstanceChanges.clear();
+    t_scene->m_render_data.mesh_instance_changes.clear();
 
-    for (auto const& dirty : tScene->GetDirtyEntities())
+    for (auto const& dirty : t_scene->get_dirty_entities())
     {
-        if ((dirty.componentMask.test(kTransformBit) || dirty.componentMask.test(kMeshRendererBit)))
+        if ((dirty.component_mask.test(kTransformBit) || dirty.component_mask.test(kMeshRendererBit)))
         {
-            updateInstance(*tScene, dirty.handle);
+            update_instance_(*t_scene, dirty.handle);
         }
     }
 }
 
-void MeshInstanceSyncSystem::updateInstance(scene::Scene& tScene, EntityHandle tEntity)
+void mesh_instance_sync_system::update_instance_(scene::scene& t_scene, entity_handle t_entity)
 {
-    auto const&             mask = tScene.mEntities[tEntity.index].componentMask;
-    rendering::MeshInstance instance{
-        .parentId = tScene.GetParent(tEntity).index,
+    auto const&              mask = t_scene.m_entities[t_entity.index].component_mask;
+    rendering::mesh_instance instance{
+        .parent_id = t_scene.get_parent(t_entity).index,
     };
     if (mask.test(kTransformBit))
     {
-        auto const&     transform = *tScene.getComponent<TransformComponent>(tEntity.index);
+        auto const&     transform = *t_scene.get_component_<transform_component>(t_entity.index);
         glm::quat const rotation{glm::radians(transform.rotation)};
         instance.position = transform.position;
         instance.rotation = glm::vec4(rotation.x, rotation.y, rotation.z, rotation.w);
@@ -75,35 +75,35 @@ void MeshInstanceSyncSystem::updateInstance(scene::Scene& tScene, EntityHandle t
     }
     if (mask.test(kMeshRendererBit))
     {
-        auto* const mesh = tScene.getComponent<MeshRendererComponent>(tEntity.index);
-        instance.meshId  = rendering::MeshCache::Get().GetMeshIndex(mesh->meshId);
+        auto* const mesh = t_scene.get_component_<mesh_renderer_component>(t_entity.index);
+        instance.mesh_id = rendering::mesh_cache::get().get_mesh_index(mesh->mesh_id);
 
-        auto const& materials = rendering::MaterialCache::Get();
-        auto const* material  = materials.GetMaterial(mesh->materialId);
+        auto const& materials = rendering::material_cache::get();
+        auto const* material  = materials.get_material(mesh->material_id);
         if (material == nullptr)
         {
-            material = materials.GetMaterial(rendering::kDefaultMaterial);
+            material = materials.get_material(rendering::kDefaultMaterial);
         }
 
-        instance.texID        = rendering::TextureCache::Get().GetTextureIndex(material->baseColorTexture);
-        instance.tilingFactor = material->tilingFactor;
+        instance.tex_id        = rendering::texture_cache::get().get_texture_index(material->base_color_texture);
+        instance.tiling_factor = material->tiling_factor;
     }
 
-    rendering::MeshIndex const oldMeshId = tScene.mRenderData.meshInstances[tEntity.index].meshId;
-    if (oldMeshId != instance.meshId)
+    rendering::mesh_index const old_mesh_id = t_scene.m_render_data.mesh_instances[t_entity.index].mesh_id;
+    if (old_mesh_id != instance.mesh_id)
     {
-        if (oldMeshId != rendering::kInvalidMeshId)
+        if (old_mesh_id != rendering::kInvalidMeshId)
         {
-            rendering::MeshCache::Get().DecreaseMeshUseByIndex(oldMeshId);
+            rendering::mesh_cache::get().decrease_mesh_use_by_index(old_mesh_id);
         }
-        if (instance.meshId != rendering::kInvalidMeshId)
+        if (instance.mesh_id != rendering::kInvalidMeshId)
         {
-            rendering::MeshCache::Get().IncreaseMeshUseByIndex(instance.meshId);
+            rendering::mesh_cache::get().increase_mesh_use_by_index(instance.mesh_id);
         }
     }
 
-    tScene.mRenderData.meshInstances[tEntity.index] = instance;
-    tScene.mRenderData.pendingMeshUploads.insert(tEntity.index);
+    t_scene.m_render_data.mesh_instances[t_entity.index] = instance;
+    t_scene.m_render_data.pending_mesh_uploads.insert(t_entity.index);
 }
 
 }// namespace polos::ecs

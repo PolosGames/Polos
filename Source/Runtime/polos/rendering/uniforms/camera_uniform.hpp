@@ -14,15 +14,15 @@
 namespace polos::rendering
 {
 
-class Buffer;
+class buffer;
 
-struct CameraUniform
+struct camera_uniform
 {
-    glm::mat4                 viewProj;
-    std::array<glm::vec4, 6U> frustumPlanes;
+    glm::mat4                 view_proj;
+    std::array<glm::vec4, 6U> frustum_planes;
 };
 
-auto CreateCameraUniformBuffer() -> std::unique_ptr<Buffer>;
+auto create_camera_uniform_buffer() -> std::unique_ptr<buffer>;
 }// namespace polos::rendering
 
 #endif// POLOS_RENDERING_CAMERA_UNIFORM_HPP

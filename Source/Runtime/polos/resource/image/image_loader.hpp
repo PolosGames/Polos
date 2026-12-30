@@ -14,16 +14,16 @@
 
 namespace polos::rendering
 {
-struct ImageData;
+struct image_data;
 }
 
 namespace polos::resource::image
 {
 
 /// @return An RGBA8 image with four components, or nullptr if reading or decoding fails.
-[[nodiscard]] auto LoadImage(std::filesystem::path const& tPath) -> std::shared_ptr<rendering::ImageData>;
+[[nodiscard]] auto load_image(std::filesystem::path const& t_path) -> std::shared_ptr<rendering::image_data>;
 /// Decode encoded image bytes into an owned RGBA8 image, or return nullptr on failure.
-[[nodiscard]] auto LoadImage(std::span<std::byte const> tData) -> std::shared_ptr<rendering::ImageData>;
+[[nodiscard]] auto load_image(std::span<std::byte const> t_data) -> std::shared_ptr<rendering::image_data>;
 }// namespace polos::resource::image
 
 #endif// POLOS_RESOURCE_IMAGE_LOADER_HPP

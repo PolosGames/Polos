@@ -15,93 +15,96 @@
 namespace polos::rendering
 {
 
-void GraphicsPipelineBuilder::SetName(utils::string_id const tName)
+void graphics_pipeline_builder::set_name(utils::string_id const t_name)
 {
-    mName = tName;
+    m_name = t_name;
 }
 
-void GraphicsPipelineBuilder::AddShader(std::shared_ptr<Shader const> tShader)
+void graphics_pipeline_builder::add_shader(std::shared_ptr<shader const> t_shader)
 {
-    mShaders.push_back(std::move(tShader));
+    m_shaders.push_back(std::move(t_shader));
 }
 
-void GraphicsPipelineBuilder::SetVertexInput(VertexInputDescription tInput)
+void graphics_pipeline_builder::set_vertex_input(vertex_input_description t_input)
 {
-    mVertexInput = std::move(tInput);
+    m_vertex_input = std::move(t_input);
 }
 
-void GraphicsPipelineBuilder::SetTopology(VkPrimitiveTopology const tTopology)
+void graphics_pipeline_builder::set_topology(VkPrimitiveTopology const t_topology)
 {
-    mTopology = tTopology;
+    m_topology = t_topology;
 }
 
-void GraphicsPipelineBuilder::SetRasterization(VkPolygonMode const tPolygonMode, VkCullModeFlags const tCullMode,
-    VkFrontFace const tFrontFace, VkBool32 const tDepthBiasEnable)
+void graphics_pipeline_builder::set_rasterization(
+    VkPolygonMode const   t_polygon_mode,
+    VkCullModeFlags const t_cull_mode,
+    VkFrontFace const     t_front_face,
+    VkBool32 const        t_depth_bias_enable)
 {
-    mPolygonMode     = tPolygonMode;
-    mCullMode        = tCullMode;
-    mFrontFace       = tFrontFace;
-    mDepthBiasEnable = tDepthBiasEnable;
+    m_polygon_mode      = t_polygon_mode;
+    m_cull_mode         = t_cull_mode;
+    m_front_face        = t_front_face;
+    m_depth_bias_enable = t_depth_bias_enable;
 }
 
-void GraphicsPipelineBuilder::SetMultisampling(VkSampleCountFlagBits const tSamples)
+void graphics_pipeline_builder::set_multisampling(VkSampleCountFlagBits const t_samples)
 {
-    mMultisampling = tSamples;
+    m_multisampling = t_samples;
 }
 
-void GraphicsPipelineBuilder::SetDepthState(VkBool32 const tTest, VkBool32 const tWrite, VkCompareOp const tCompareOp)
+void graphics_pipeline_builder::set_depth_state(VkBool32 const t_test, VkBool32 const t_write, VkCompareOp const t_compare_op)
 {
-    mDepthTestEnable  = tTest;
-    mDepthWriteEnable = tWrite;
-    mDepthCompareOp   = tCompareOp;
+    m_depth_test_enable  = t_test;
+    m_depth_write_enable = t_write;
+    m_depth_compare_op   = t_compare_op;
 }
 
-void GraphicsPipelineBuilder::AddColorAttachment(VkPipelineColorBlendAttachmentState const tAttachment)
+void graphics_pipeline_builder::add_color_attachment(VkPipelineColorBlendAttachmentState const t_attachment)
 {
-    mColorBlendAttachments.push_back(tAttachment);
+    m_color_blend_attachments.push_back(t_attachment);
 }
 
-void GraphicsPipelineBuilder::SetDynamicStates(std::span<VkDynamicState const> const tStates)
+void graphics_pipeline_builder::set_dynamic_states(std::span<VkDynamicState const> const t_states)
 {
-    mDynamicStates.assign(tStates.begin(), tStates.end());
+    m_dynamic_states.assign(t_states.begin(), t_states.end());
 }
 
-void GraphicsPipelineBuilder::SetViewport(VkViewport const tViewport, VkRect2D const tScissor)
+void graphics_pipeline_builder::set_viewport(VkViewport const t_viewport, VkRect2D const t_scissor)
 {
-    mViewport = tViewport;
-    mScissor  = tScissor;
+    m_viewport = t_viewport;
+    m_scissor  = t_scissor;
 }
 
-void GraphicsPipelineBuilder::SetRenderPass(VkRenderPass tRenderPass, std::uint32_t const tSubpass)
+void graphics_pipeline_builder::set_render_pass(VkRenderPass t_render_pass, std::uint32_t const t_subpass)
 {
-    mRenderPass = tRenderPass;
-    mSubpass    = tSubpass;
+    m_render_pass = t_render_pass;
+    m_subpass     = t_subpass;
 }
 
-void GraphicsPipelineBuilder::AddDescriptorSetLayout(VkDescriptorSetLayout tLayout)
+void graphics_pipeline_builder::add_descriptor_set_layout(VkDescriptorSetLayout t_layout)
 {
-    mDescriptorSetLayouts.push_back(tLayout);
+    m_descriptor_set_layouts.push_back(t_layout);
 }
 
-void GraphicsPipelineBuilder::AddPushConstantRange(VkPushConstantRange const tRange)
+void graphics_pipeline_builder::add_push_constant_range(VkPushConstantRange const t_range)
 {
-    mPushConstantRanges.push_back(tRange);
+    m_push_constant_ranges.push_back(t_range);
 }
 
-auto GraphicsPipelineBuilder::Finalize() const -> VulkanPipeline
+auto graphics_pipeline_builder::finalize() const -> vulkan_pipeline
 {
-    std::vector<VkPipelineShaderStageCreateInfo> shaderStages;
-    shaderStages.reserve(mShaders.size());
+    std::vector<VkPipelineShaderStageCreateInfo> shader_stages;
+    shader_stages.reserve(m_shaders.size());
 
-    for (auto const& shader : mShaders)
+    for (auto const& shader : m_shaders)
     {
         if (shader == nullptr)
         {
-            LogError("Missing graphics shader for pipeline {}.", mName);
+            LogError("Missing graphics shader for pipeline {}.", m_name);
             return {};
         }
 
-        shaderStages.push_back({
+        shader_stages.push_back({
             .sType               = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
             .pNext               = nullptr,
             .flags               = 0U,
@@ -112,7 +115,7 @@ auto GraphicsPipelineBuilder::Finalize() const -> VulkanPipeline
         });
     }
 
-    VkPipelineVertexInputStateCreateInfo vertexInput{
+    VkPipelineVertexInputStateCreateInfo vertex_input{
         .sType                           = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
         .pNext                           = nullptr,
         .flags                           = 0U,
@@ -121,30 +124,30 @@ auto GraphicsPipelineBuilder::Finalize() const -> VulkanPipeline
         .vertexAttributeDescriptionCount = 0U,
         .pVertexAttributeDescriptions    = nullptr,
     };
-    if (mVertexInput.has_value())
+    if (m_vertex_input.has_value())
     {
-        vertexInput.vertexBindingDescriptionCount   = ToVkSize(mVertexInput->bindings.size());
-        vertexInput.pVertexBindingDescriptions      = mVertexInput->bindings.data();
-        vertexInput.vertexAttributeDescriptionCount = ToVkSize(mVertexInput->attributes.size());
-        vertexInput.pVertexAttributeDescriptions    = mVertexInput->attributes.data();
+        vertex_input.vertexBindingDescriptionCount   = to_vk_size(m_vertex_input->bindings.size());
+        vertex_input.pVertexBindingDescriptions      = m_vertex_input->bindings.data();
+        vertex_input.vertexAttributeDescriptionCount = to_vk_size(m_vertex_input->attributes.size());
+        vertex_input.pVertexAttributeDescriptions    = m_vertex_input->attributes.data();
     }
 
-    VkPipelineInputAssemblyStateCreateInfo const inputAssembly{
+    VkPipelineInputAssemblyStateCreateInfo const input_assembly{
         .sType                  = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
         .pNext                  = nullptr,
         .flags                  = 0U,
-        .topology               = mTopology,
+        .topology               = m_topology,
         .primitiveRestartEnable = VK_FALSE,
     };
 
-    VkPipelineViewportStateCreateInfo const viewportState{
+    VkPipelineViewportStateCreateInfo const viewport_state{
         .sType         = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO,
         .pNext         = nullptr,
         .flags         = 0U,
         .viewportCount = 1U,
-        .pViewports    = &mViewport,
+        .pViewports    = &m_viewport,
         .scissorCount  = 1U,
-        .pScissors     = &mScissor,
+        .pScissors     = &m_scissor,
     };
 
     VkPipelineRasterizationStateCreateInfo const rasterizer{
@@ -153,10 +156,10 @@ auto GraphicsPipelineBuilder::Finalize() const -> VulkanPipeline
         .flags                   = 0U,
         .depthClampEnable        = VK_FALSE,
         .rasterizerDiscardEnable = VK_FALSE,
-        .polygonMode             = mPolygonMode,
-        .cullMode                = mCullMode,
-        .frontFace               = mFrontFace,
-        .depthBiasEnable         = mDepthBiasEnable,
+        .polygonMode             = m_polygon_mode,
+        .cullMode                = m_cull_mode,
+        .frontFace               = m_front_face,
+        .depthBiasEnable         = m_depth_bias_enable,
         .depthBiasConstantFactor = 0.0F,
         .depthBiasClamp          = 0.0F,
         .depthBiasSlopeFactor    = 0.0F,
@@ -167,7 +170,7 @@ auto GraphicsPipelineBuilder::Finalize() const -> VulkanPipeline
         .sType                 = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
         .pNext                 = nullptr,
         .flags                 = 0U,
-        .rasterizationSamples  = mMultisampling,
+        .rasterizationSamples  = m_multisampling,
         .sampleShadingEnable   = VK_FALSE,
         .minSampleShading      = 1.0F,
         .pSampleMask           = nullptr,
@@ -175,13 +178,13 @@ auto GraphicsPipelineBuilder::Finalize() const -> VulkanPipeline
         .alphaToOneEnable      = VK_FALSE,
     };
 
-    VkPipelineDepthStencilStateCreateInfo const depthStencil{
+    VkPipelineDepthStencilStateCreateInfo const depth_stencil{
         .sType                 = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
         .pNext                 = nullptr,
         .flags                 = 0U,
-        .depthTestEnable       = mDepthTestEnable,
-        .depthWriteEnable      = mDepthWriteEnable,
-        .depthCompareOp        = mDepthCompareOp,
+        .depthTestEnable       = m_depth_test_enable,
+        .depthWriteEnable      = m_depth_write_enable,
+        .depthCompareOp        = m_depth_compare_op,
         .depthBoundsTestEnable = VK_FALSE,
         .stencilTestEnable     = VK_FALSE,
         .front                 = {},
@@ -190,74 +193,74 @@ auto GraphicsPipelineBuilder::Finalize() const -> VulkanPipeline
         .maxDepthBounds        = 1.0F,
     };
 
-    VkPipelineColorBlendStateCreateInfo const colorBlend{
+    VkPipelineColorBlendStateCreateInfo const color_blend{
         .sType           = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
         .pNext           = nullptr,
         .flags           = 0U,
         .logicOpEnable   = VK_FALSE,
         .logicOp         = VK_LOGIC_OP_NO_OP,
-        .attachmentCount = ToVkSize(mColorBlendAttachments.size()),
-        .pAttachments    = mColorBlendAttachments.data(),
+        .attachmentCount = to_vk_size(m_color_blend_attachments.size()),
+        .pAttachments    = m_color_blend_attachments.data(),
         .blendConstants  = {0.0F, 0.0F, 0.0F, 0.0F},
     };
 
-    VkPipelineDynamicStateCreateInfo const dynamicState{
+    VkPipelineDynamicStateCreateInfo const dynamic_state{
         .sType             = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
         .pNext             = nullptr,
         .flags             = 0U,
-        .dynamicStateCount = ToVkSize(mDynamicStates.size()),
-        .pDynamicStates    = mDynamicStates.data(),
+        .dynamicStateCount = to_vk_size(m_dynamic_states.size()),
+        .pDynamicStates    = m_dynamic_states.data(),
     };
 
-    VkPipelineLayoutCreateInfo const layoutInfo{
+    VkPipelineLayoutCreateInfo const layout_info{
         .sType                  = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
         .pNext                  = nullptr,
         .flags                  = 0U,
-        .setLayoutCount         = ToVkSize(mDescriptorSetLayouts.size()),
-        .pSetLayouts            = mDescriptorSetLayouts.data(),
-        .pushConstantRangeCount = ToVkSize(mPushConstantRanges.size()),
-        .pPushConstantRanges    = mPushConstantRanges.data(),
+        .setLayoutCount         = to_vk_size(m_descriptor_set_layouts.size()),
+        .pSetLayouts            = m_descriptor_set_layouts.data(),
+        .pushConstantRangeCount = to_vk_size(m_push_constant_ranges.size()),
+        .pPushConstantRanges    = m_push_constant_ranges.data(),
     };
 
-    VkDevice       device = VulkanDevice::Get().logiDevice;
-    VulkanPipeline result;
+    VkDevice        device = vulkan_device::get().logi_device;
+    vulkan_pipeline result;
 
-    if (vkCreatePipelineLayout(device, &layoutInfo, nullptr, &result.layout) != VK_SUCCESS)
+    if (vkCreatePipelineLayout(device, &layout_info, nullptr, &result.layout) != VK_SUCCESS)
     {
-        LogError("Failed to create a pipeline layout for pipeline {}.", mName);
+        LogError("Failed to create a pipeline layout for pipeline {}.", m_name);
         return {};
     }
 
-    VkGraphicsPipelineCreateInfo const pipelineInfo{
+    VkGraphicsPipelineCreateInfo const pipeline_info{
         .sType               = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
         .pNext               = nullptr,
         .flags               = 0U,
-        .stageCount          = ToVkSize(shaderStages.size()),
-        .pStages             = shaderStages.data(),
-        .pVertexInputState   = &vertexInput,
-        .pInputAssemblyState = &inputAssembly,
+        .stageCount          = to_vk_size(shader_stages.size()),
+        .pStages             = shader_stages.data(),
+        .pVertexInputState   = &vertex_input,
+        .pInputAssemblyState = &input_assembly,
         .pTessellationState  = nullptr,
-        .pViewportState      = &viewportState,
+        .pViewportState      = &viewport_state,
         .pRasterizationState = &rasterizer,
         .pMultisampleState   = &multisampling,
-        .pDepthStencilState  = &depthStencil,
-        .pColorBlendState    = &colorBlend,
-        .pDynamicState       = &dynamicState,
+        .pDepthStencilState  = &depth_stencil,
+        .pColorBlendState    = &color_blend,
+        .pDynamicState       = &dynamic_state,
         .layout              = result.layout,
-        .renderPass          = mRenderPass,
-        .subpass             = mSubpass,
+        .renderPass          = m_render_pass,
+        .subpass             = m_subpass,
         .basePipelineHandle  = VK_NULL_HANDLE,
         .basePipelineIndex   = 0U,
     };
 
-    if (vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1U, &pipelineInfo, nullptr, &result.pipeline) != VK_SUCCESS)
+    if (vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1U, &pipeline_info, nullptr, &result.pipeline) != VK_SUCCESS)
     {
-        LogError("Failed to create graphics pipeline {}.", mName);
-        VulkanPipeline::Reset(result);
+        LogError("Failed to create graphics pipeline {}.", m_name);
+        vulkan_pipeline::reset(result);
         return {};
     }
 
     return result;
 }
 
-}
+}// namespace polos::rendering

@@ -3,17 +3,17 @@
 // Permission is hereby granted under the MIT License - see LICENSE for details.
 //
 
-#include "polos/rendering/common.hpp"
 #include "polos/rendering/vk/vulkan_context.hpp"
 
 #include "polos/logging/log_macros.hpp"
 #include "polos/platform/glfw_window_surface.hpp"
+#include "polos/rendering/common.hpp"
 #include "polos/rendering/rendering_error_domain.hpp"
 #include "polos/rendering/settings.hpp"
 #include "polos/rendering/vk/vulkan_utils.hpp"
 
-#include <cstring>
 #include <algorithm>
+#include <cstring>
 #include <string>
 
 namespace polos::rendering
@@ -24,14 +24,14 @@ namespace
 
 constexpr char const* kValidationLayerName = "VK_LAYER_KHRONOS_validation";
 
-VKAPI_ATTR VkBool32 VKAPI_CALL DebugCallback(
-    VkDebugUtilsMessageSeverityFlagBitsEXT      tMessageSeverity,
-    VkDebugUtilsMessageTypeFlagsEXT             tMessageType,
-    VkDebugUtilsMessengerCallbackDataEXT const* tCallbackData,
-    void* /*tUserData*/)
+VKAPI_ATTR VkBool32 VKAPI_CALL debug_callback(
+    VkDebugUtilsMessageSeverityFlagBitsEXT      t_message_severity,
+    VkDebugUtilsMessageTypeFlagsEXT             t_message_type,
+    VkDebugUtilsMessengerCallbackDataEXT const* t_callback_data,
+    void* /*t_user_data*/)
 {
     std::string const message_type_str = [&]() {
-        switch (tMessageType)
+        switch (t_message_type)
         {
             case VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT: return "GENERAL";
             case VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT: return "VALIDATION";
@@ -40,21 +40,17 @@ VKAPI_ATTR VkBool32 VKAPI_CALL DebugCallback(
         }
     }();
 
-    switch (tMessageSeverity)
+    switch (t_message_severity)
     {
-        case VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT:
-            LogWarn("Vulkan {}: {}", message_type_str, tCallbackData->pMessage);
-            break;
-        case VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT:
-            LogError("Vulkan {}: {}", message_type_str, tCallbackData->pMessage);
-            break;
+        case VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT: LogWarn("Vulkan {}: {}", message_type_str, t_callback_data->pMessage); break;
+        case VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT: LogError("Vulkan {}: {}", message_type_str, t_callback_data->pMessage); break;
         default: break;
     }
 
     return VK_FALSE;
 }
 
-auto CreateDebugMessengerCreateInfo() -> VkDebugUtilsMessengerCreateInfoEXT
+auto create_debug_messenger_create_info() -> VkDebugUtilsMessengerCreateInfoEXT
 {
     // clang-format off
     return VkDebugUtilsMessengerCreateInfoEXT{
@@ -66,13 +62,13 @@ auto CreateDebugMessengerCreateInfo() -> VkDebugUtilsMessengerCreateInfoEXT
         .messageType     = static_cast<VkDebugUtilsMessageTypeFlagsEXT>(VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT) |
                            static_cast<VkDebugUtilsMessageTypeFlagsEXT>(VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT) |
                            static_cast<VkDebugUtilsMessageTypeFlagsEXT>(VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT),
-        .pfnUserCallback = DebugCallback,
+        .pfnUserCallback = debug_callback,
         .pUserData       = nullptr,
     };
     // clang-format on
 }
 
-bool IsValidationLayersAvailable()
+bool is_validation_layers_available()
 {
     std::uint32_t layer_count{0U};
     vkEnumerateInstanceLayerProperties(&layer_count, nullptr);
@@ -80,36 +76,36 @@ bool IsValidationLayersAvailable()
     std::vector<VkLayerProperties> available_layers{layer_count};
     vkEnumerateInstanceLayerProperties(&layer_count, available_layers.data());
 
-    std::ranges::for_each(available_layers, [](VkLayerProperties const& tLayer) {
-        LogDebug("Available Layer: {}", tLayer.layerName);
+    std::ranges::for_each(available_layers, [](VkLayerProperties const& t_layer) {
+        LogDebug("Available Layer: {}", t_layer.layerName);
     });
 
-    return std::ranges::any_of(available_layers, [](VkLayerProperties const& tLayer) {
-        std::span<char const> const layer_name(tLayer.layerName);
+    return std::ranges::any_of(available_layers, [](VkLayerProperties const& t_layer) {
+        std::span<char const> const layer_name(t_layer.layerName);
         return std::strcmp(kValidationLayerName, layer_name.data()) == 0;
     });
 }
 
 }// namespace
 
-VulkanContext* VulkanContext::sInstance{nullptr};
+vulkan_context* vulkan_context::s_instance{nullptr};
 
-auto VulkanContext::Get() -> VulkanContext&
+auto vulkan_context::get() -> vulkan_context&
 {
-    return *sInstance;
+    return *s_instance;
 }
 
-VulkanContext::VulkanContext()
+vulkan_context::vulkan_context()
 {
-    sInstance = this;
+    s_instance = this;
 }
 
-VulkanContext::~VulkanContext()
+vulkan_context::~vulkan_context()
 {
-    sInstance = nullptr;
+    s_instance = nullptr;
 }
 
-auto VulkanContext::Create(CreationDetails const& tDetails) -> Result<void>
+auto vulkan_context::create(creation_details const& t_details) -> result<void>
 {
     VkApplicationInfo const app{
         .sType              = VK_STRUCTURE_TYPE_APPLICATION_INFO,
@@ -121,42 +117,42 @@ auto VulkanContext::Create(CreationDetails const& tDetails) -> Result<void>
         .apiVersion         = kVulkanApiVersion,
     };
 
-    mLayers.clear();
-    mExtensions = tDetails.windowSurface->RequiredInstanceExtensions();
+    m_layers.clear();
+    m_extensions = t_details.window_surface->required_instance_extensions();
 
     VkDebugUtilsMessengerCreateInfoEXT debug_info{};
-    if (Settings::kEnableValidationLayers)
+    if (settings::kEnableValidationLayers)
     {
         LogDebug("Creating Vulkan Instance with Debug Messenger");
-        enableValidationLayers();
+        enable_validation_layers_();
         LogDebug("Enabled validation layers.");
 
-        debug_info = CreateDebugMessengerCreateInfo();
+        debug_info = create_debug_messenger_create_info();
     }
     VkInstanceCreateInfo const instance_info{
         .sType                   = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
-        .pNext                   = Settings::kEnableValidationLayers ? &debug_info : nullptr,
+        .pNext                   = settings::kEnableValidationLayers ? &debug_info : nullptr,
         .flags                   = 0U,
         .pApplicationInfo        = &app,
-        .enabledLayerCount       = ToVkSize(mLayers.size()),
-        .ppEnabledLayerNames     = mLayers.data(),
-        .enabledExtensionCount   = ToVkSize(mExtensions.size()),
-        .ppEnabledExtensionNames = mExtensions.data(),// provides VK_KHR_swapchain
+        .enabledLayerCount       = to_vk_size(m_layers.size()),
+        .ppEnabledLayerNames     = m_layers.data(),
+        .enabledExtensionCount   = to_vk_size(m_extensions.size()),
+        .ppEnabledExtensionNames = m_extensions.data(),// provides VK_KHR_swapchain
     };
 
-    if (VK_SUCCESS != vkCreateInstance(&instance_info, nullptr, &mInstance))
+    if (VK_SUCCESS != vkCreateInstance(&instance_info, nullptr, &m_instance))
     {
-        return ErrorType{RenderingErrc::kFailedCreateInstance};
+        return error_type{rendering_errc::kFailedCreateInstance};
     }
 
-    if (Settings::kEnableValidationLayers)
+    if (settings::kEnableValidationLayers)
     {
-        VkDebugUtilsMessengerCreateInfoEXT const debug_info_2 = CreateDebugMessengerCreateInfo();
-        auto const                               func = reinterpret_cast<PFN_vkCreateDebugUtilsMessengerEXT>(//NOLINT
-            vkGetInstanceProcAddr(mInstance, "vkCreateDebugUtilsMessengerEXT"));
+        VkDebugUtilsMessengerCreateInfoEXT const debug_info_2 = create_debug_messenger_create_info();
+        auto const                               func         = reinterpret_cast<PFN_vkCreateDebugUtilsMessengerEXT>(//NOLINT
+            vkGetInstanceProcAddr(m_instance, "vkCreateDebugUtilsMessengerEXT"));
         if (nullptr != func)
         {
-            func(mInstance, &debug_info_2, nullptr, &mDbgMessenger);
+            func(m_instance, &debug_info_2, nullptr, &m_dbg_messenger);
         }
         else
         {
@@ -164,58 +160,58 @@ auto VulkanContext::Create(CreationDetails const& tDetails) -> Result<void>
         }
     }
 
-    surface = tDetails.windowSurface->CreateSurface(mInstance);
+    surface = t_details.window_surface->create_surface(m_instance);
     if (surface == VK_NULL_HANDLE)
     {
-        return ErrorType{RenderingErrc::kNoAdequateSurface};
+        return error_type{rendering_errc::kNoAdequateSurface};
     }
 
     return {};
 }
 
-auto VulkanContext::Destroy() -> void
+auto vulkan_context::destroy() -> void
 {
-    if (mInstance == VK_NULL_HANDLE)
+    if (m_instance == VK_NULL_HANDLE)
     {
         return;
     }
 
-    if (mDbgMessenger != VK_NULL_HANDLE)
+    if (m_dbg_messenger != VK_NULL_HANDLE)
     {
         auto const func = reinterpret_cast<PFN_vkDestroyDebugUtilsMessengerEXT>(// NOLINT
-            vkGetInstanceProcAddr(mInstance, "vkDestroyDebugUtilsMessengerEXT"));
+            vkGetInstanceProcAddr(m_instance, "vkDestroyDebugUtilsMessengerEXT"));
 
-        if (func != nullptr && mDbgMessenger != VK_NULL_HANDLE)
+        if (func != nullptr && m_dbg_messenger != VK_NULL_HANDLE)
         {
-            func(mInstance, mDbgMessenger, nullptr);
+            func(m_instance, m_dbg_messenger, nullptr);
         }
     }
-    vkDestroyInstance(mInstance, nullptr);
+    vkDestroyInstance(m_instance, nullptr);
 
-    mDbgMessenger = VK_NULL_HANDLE;
-    mInstance     = VK_NULL_HANDLE;
-    mLayers.clear();
-    mExtensions.clear();
+    m_dbg_messenger = VK_NULL_HANDLE;
+    m_instance      = VK_NULL_HANDLE;
+    m_layers.clear();
+    m_extensions.clear();
 
     LogInfo("Destroyed VulkanContext and DebugMessenger");
 }
 
-auto VulkanContext::HasValidationLayers() const -> bool
+auto vulkan_context::has_validation_layers() const -> bool
 {
-    return !mLayers.empty();
+    return !m_layers.empty();
 }
 
-auto VulkanContext::enableValidationLayers() -> void
+auto vulkan_context::enable_validation_layers_() -> void
 {
     // No need for enabling debug utils extension if validation layers are not available anyways.
-    if (!IsValidationLayersAvailable())
+    if (!is_validation_layers_available())
     {
         LogWarn("Validation layers are not available at this time.");
         return;
     }
 
-    mExtensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
-    mLayers.push_back("VK_LAYER_KHRONOS_validation");
+    m_extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+    m_layers.push_back("VK_LAYER_KHRONOS_validation");
 }
 
 }// namespace polos::rendering

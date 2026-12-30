@@ -17,7 +17,7 @@
 
 namespace polos::scene
 {
-class Scene;
+class scene;
 }// namespace polos::scene
 
 namespace ctc
@@ -36,19 +36,19 @@ enum class PieceType : std::uint8_t
 
 struct Tetromino
 {
-    PieceType                                type{PieceType::kHero};
-    glm::vec2                                center{0.0F};
-    std::array<glm::vec2, 4U>                offsets{};
-    std::array<polos::ecs::EntityHandle, 4U> entities{};
+    PieceType                                 type{PieceType::kHero};
+    glm::vec2                                 center{0.0F};
+    std::array<glm::vec2, 4U>                 offsets{};
+    std::array<polos::ecs::entity_handle, 4U> entities{};
 };
 
 struct TetrominoDefinition
 {
-    PieceType                    type;
-    glm::vec2                    center;
-    std::array<glm::vec2, 4U>    offsets;
-    polos::rendering::ResourceId material;
-    std::string_view             name;
+    PieceType                     type;
+    glm::vec2                     center;
+    std::array<glm::vec2, 4U>     offsets;
+    polos::rendering::resource_id material;
+    std::string_view              name;
 };
 
 using PieceFactory = TetrominoDefinition (*)(glm::vec2);

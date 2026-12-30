@@ -13,12 +13,12 @@
 namespace polos::rendering
 {
 
-struct POLOS_API VulkanPipeline
+struct POLOS_API vulkan_pipeline
 {
     VkPipeline       pipeline{VK_NULL_HANDLE};
     VkPipelineLayout layout{VK_NULL_HANDLE};
 
-    static void Reset(VulkanPipeline& tPipeline);
+    static void reset(vulkan_pipeline& t_pipeline);
 };
 
 }// namespace polos::rendering

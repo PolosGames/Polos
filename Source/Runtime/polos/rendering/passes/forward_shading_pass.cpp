@@ -38,193 +38,192 @@ constexpr std::size_t kIndirectBarrierIndex{0U};
 constexpr std::size_t kInstanceBarrierIndex{1U};
 constexpr std::size_t kMeshBoundsBarrierIndex{2U};
 
-struct DescriptorBinding
+struct descriptor_binding
 {
     VkDescriptorType type{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER};
     uint32_t         set{0U};
     uint32_t         binding{0U};
-    uint32_t         countPerFrame{1U};
+    uint32_t         count_per_frame{1U};
 };
 
 // Set0
 constexpr uint32_t const kSet0{0U};
 
-constexpr DescriptorBinding const kBinding_Ubo_Camera{
+constexpr descriptor_binding const kBindingUboCamera{
     .type    = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
     .set     = 0U,
     .binding = 0U,
 };
-constexpr DescriptorBinding const kBinding_Ssbo_LightInstances{.set = 0U, .binding = 1U};
+constexpr descriptor_binding const kBindingSsboLightInstances{.set = 0U, .binding = 1U};
 
 // Set 1
 constexpr uint32_t const kSet1{1U};
 constexpr size_t const   kSet1BindingCount{3U};
 
-constexpr DescriptorBinding const kBinding_Ssbo_MeshInstance{.set = 1U, .binding = 0U};
-constexpr DescriptorBinding const kBinding_Ssbo_IndirectCommands{.set = 1U, .binding = 1U};
-constexpr DescriptorBinding const kBinding_Ssbo_MeshBounds{.set = 1U, .binding = 2U};
+constexpr descriptor_binding const kBindingSsboMeshInstance{.set = 1U, .binding = 0U};
+constexpr descriptor_binding const kBindingSsboIndirectCommands{.set = 1U, .binding = 1U};
+constexpr descriptor_binding const kBindingSsboMeshBounds{.set = 1U, .binding = 2U};
 
 
 // Set 2
 constexpr uint32_t const kSet2{2U};
 constexpr size_t const   kSet2BindingCount{2U};
 
-constexpr DescriptorBinding const kBinding_Ssbo_VisibleMatrixIndices{.set = 2U, .binding = 0U};
-constexpr DescriptorBinding const kBinding_Ssbo_WorldMatrices{.set = 2U, .binding = 1U};
+constexpr descriptor_binding const kBindingSsboVisibleMatrixIndices{.set = 2U, .binding = 0U};
+constexpr descriptor_binding const kBindingSsboWorldMatrices{.set = 2U, .binding = 1U};
 
 
-auto CreateRenderPass() -> VulkanRenderPass
+auto create_render_pass() -> vulkan_render_pass
 {
-    constexpr auto stages = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT |
-                            VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT;
-    constexpr auto writes = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-    constexpr auto depthRead = VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
+    constexpr auto kStages =
+        VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT;
+    constexpr auto kWrites    = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+    constexpr auto kDepthRead = VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
 
-    RenderPassBuilder builder;
+    render_pass_builder builder;
     builder
-        .AddAttachment({
-            .format      = kSceneColorFormat,
-            .samples     = kSceneSampleCount,
-            .loadOp      = VK_ATTACHMENT_LOAD_OP_CLEAR,
-            .storeOp     = VK_ATTACHMENT_STORE_OP_STORE,
-            .finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+        .add_attachment({
+            .format       = kSceneColorFormat,
+            .samples      = kSceneSampleCount,
+            .load_op      = VK_ATTACHMENT_LOAD_OP_CLEAR,
+            .store_op     = VK_ATTACHMENT_STORE_OP_STORE,
+            .final_layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
         })
-        .AddAttachment({
-            .format      = kSceneDepthFormat,
-            .samples     = kSceneSampleCount,
-            .loadOp      = VK_ATTACHMENT_LOAD_OP_CLEAR,
-            .storeOp     = VK_ATTACHMENT_STORE_OP_STORE,
-            .finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+        .add_attachment({
+            .format       = kSceneDepthFormat,
+            .samples      = kSceneSampleCount,
+            .load_op      = VK_ATTACHMENT_LOAD_OP_CLEAR,
+            .store_op     = VK_ATTACHMENT_STORE_OP_STORE,
+            .final_layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
         });
 
-    builder.AddSubpass()
-        .AddColorReference({
+    builder.add_subpass()
+        .add_color_reference({
             .attachment = 0U,
             .layout     = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
         })
-        .AddDepthReference({
+        .add_depth_reference({
             .attachment = 1U,
             .layout     = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
         })
-        .AddDependency({
-            .srcSubpass    = VK_SUBPASS_EXTERNAL,
-            .dstSubpass    = 0U,
-            .srcStageMask  = stages,
-            .srcAccessMask = writes,
-            .dstStageMask  = stages,
-            .dstAccessMask = writes | depthRead,
+        .add_dependency({
+            .src_subpass     = VK_SUBPASS_EXTERNAL,
+            .dst_subpass     = 0U,
+            .src_stage_mask  = kStages,
+            .src_access_mask = kWrites,
+            .dst_stage_mask  = kStages,
+            .dst_access_mask = kWrites | kDepthRead,
         })
-        .AddDependency({
-            .srcSubpass    = 0U,
-            .dstSubpass    = VK_SUBPASS_EXTERNAL,
-            .srcStageMask  = stages,
-            .srcAccessMask = writes,
-            .dstStageMask  = stages,
-            .dstAccessMask = writes | depthRead | VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT,
+        .add_dependency({
+            .src_subpass     = 0U,
+            .dst_subpass     = VK_SUBPASS_EXTERNAL,
+            .src_stage_mask  = kStages,
+            .src_access_mask = kWrites,
+            .dst_stage_mask  = kStages,
+            .dst_access_mask = kWrites | kDepthRead | VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT,
         });
 
-    auto pass = builder.Finalize();
-    PL_ASSERT(pass.GetHandle() != VK_NULL_HANDLE, "Failed to create render pass for ForwardShadingPass");
+    auto pass = builder.finalize();
+    PL_ASSERT(pass.get_handle() != VK_NULL_HANDLE, "Failed to create render pass for ForwardShadingPass");
     return pass;
 }
 
-auto BuildDescriptorPool(DescriptorPool& tPool)
+auto build_descriptor_pool(descriptor_pool& t_pool)
 {
-    DescriptorPoolBuilder builder;
-    builder.AddPoolSize(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, Settings::kMaxFramesInFlight);
-    builder.AddPoolSize(
-        VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, (1U + kSet1BindingCount + kSet2BindingCount) * Settings::kMaxFramesInFlight);
+    descriptor_pool_builder builder;
+    builder.add_pool_size(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, settings::kMaxFramesInFlight);
+    builder.add_pool_size(VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, (1U + kSet1BindingCount + kSet2BindingCount) * settings::kMaxFramesInFlight);
 
-    builder.AddSet(Settings::kMaxFramesInFlight)
-        .AddBinding({
-            .binding            = kBinding_Ubo_Camera.binding,
-            .descriptorType     = kBinding_Ubo_Camera.type,
+    builder.add_set(settings::kMaxFramesInFlight)
+        .add_binding({
+            .binding            = kBindingUboCamera.binding,
+            .descriptorType     = kBindingUboCamera.type,
             .descriptorCount    = 1U,
             .stageFlags         = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_COMPUTE_BIT,
             .pImmutableSamplers = nullptr,
         })
-        .AddBinding({
-            .binding            = kBinding_Ssbo_LightInstances.binding,
-            .descriptorType     = kBinding_Ssbo_LightInstances.type,
+        .add_binding({
+            .binding            = kBindingSsboLightInstances.binding,
+            .descriptorType     = kBindingSsboLightInstances.type,
             .descriptorCount    = 1U,
             .stageFlags         = VK_SHADER_STAGE_FRAGMENT_BIT,
             .pImmutableSamplers = nullptr,
         });
 
-    builder.AddSet(Settings::kMaxFramesInFlight)
-        .AddBinding({
-            .binding            = kBinding_Ssbo_MeshInstance.binding,
-            .descriptorType     = kBinding_Ssbo_MeshInstance.type,
+    builder.add_set(settings::kMaxFramesInFlight)
+        .add_binding({
+            .binding            = kBindingSsboMeshInstance.binding,
+            .descriptorType     = kBindingSsboMeshInstance.type,
             .descriptorCount    = 1U,
             .stageFlags         = VK_SHADER_STAGE_COMPUTE_BIT | VK_SHADER_STAGE_VERTEX_BIT,
             .pImmutableSamplers = nullptr,
         })
-        .AddBinding({
-            .binding            = kBinding_Ssbo_IndirectCommands.binding,
-            .descriptorType     = kBinding_Ssbo_IndirectCommands.type,
+        .add_binding({
+            .binding            = kBindingSsboIndirectCommands.binding,
+            .descriptorType     = kBindingSsboIndirectCommands.type,
             .descriptorCount    = 1U,
             .stageFlags         = VK_SHADER_STAGE_COMPUTE_BIT,
             .pImmutableSamplers = nullptr,
         })
-        .AddBinding({
-            .binding            = kBinding_Ssbo_MeshBounds.binding,
-            .descriptorType     = kBinding_Ssbo_MeshBounds.type,
+        .add_binding({
+            .binding            = kBindingSsboMeshBounds.binding,
+            .descriptorType     = kBindingSsboMeshBounds.type,
             .descriptorCount    = 1U,
             .stageFlags         = VK_SHADER_STAGE_COMPUTE_BIT,
             .pImmutableSamplers = nullptr,
         });
 
-    builder.AddSet(Settings::kMaxFramesInFlight)
-        .AddBinding({
-            .binding            = kBinding_Ssbo_VisibleMatrixIndices.binding,
-            .descriptorType     = kBinding_Ssbo_VisibleMatrixIndices.type,
+    builder.add_set(settings::kMaxFramesInFlight)
+        .add_binding({
+            .binding            = kBindingSsboVisibleMatrixIndices.binding,
+            .descriptorType     = kBindingSsboVisibleMatrixIndices.type,
             .descriptorCount    = 1U,
             .stageFlags         = VK_SHADER_STAGE_COMPUTE_BIT | VK_SHADER_STAGE_VERTEX_BIT,
             .pImmutableSamplers = nullptr,
         })
-        .AddBinding({
-            .binding            = kBinding_Ssbo_WorldMatrices.binding,
-            .descriptorType     = kBinding_Ssbo_WorldMatrices.type,
+        .add_binding({
+            .binding            = kBindingSsboWorldMatrices.binding,
+            .descriptorType     = kBindingSsboWorldMatrices.type,
             .descriptorCount    = 1U,
             .stageFlags         = VK_SHADER_STAGE_COMPUTE_BIT | VK_SHADER_STAGE_VERTEX_BIT,
             .pImmutableSamplers = nullptr,
         });
 
-    tPool = builder.Finalize();
+    t_pool = builder.finalize();
 }
 
 }// namespace
 
-ForwardShadingPass::ForwardShadingPass(
-    std::shared_ptr<Shader const> tVertexShader,
-    std::shared_ptr<Shader const> tFragmentShader,
-    std::shared_ptr<Shader const> tMainCompShader,
-    std::span<Buffer*>            tCameraUniforms)
-    : mRenderPass(CreateRenderPass())
+forward_shading_pass::forward_shading_pass(
+    std::shared_ptr<shader const> t_vertex_shader,
+    std::shared_ptr<shader const> t_fragment_shader,
+    std::shared_ptr<shader const> t_main_comp_shader,
+    std::span<buffer*>            t_camera_uniforms)
+    : m_render_pass(create_render_pass())
 {
-    PL_ASSERT(tCameraUniforms.size() == Settings::kMaxFramesInFlight, "Expected one camera buffer per frame slot");
-    BuildDescriptorPool(mDescPool);
+    PL_ASSERT(t_camera_uniforms.size() == settings::kMaxFramesInFlight, "Expected one camera buffer per frame slot");
+    build_descriptor_pool(m_desc_pool);
 
-    std::array<VkDescriptorSetLayout, 4U> graphicsSetLayouts{
-        mDescPool.GetSetLayoutAtIndex(kSet0),
-        mDescPool.GetSetLayoutAtIndex(kSet1),
-        mDescPool.GetSetLayoutAtIndex(kSet2),
-        TextureCache::Get().GetBindlessSetLayout(),
+    std::array<VkDescriptorSetLayout, 4U> graphics_set_layouts{
+        m_desc_pool.get_set_layout_at_index(kSet0),
+        m_desc_pool.get_set_layout_at_index(kSet1),
+        m_desc_pool.get_set_layout_at_index(kSet2),
+        texture_cache::get().get_bindless_set_layout(),
     };
 
     {
-        GraphicsPipelineBuilder builder;
+        graphics_pipeline_builder builder;
 
-        builder.SetName("pipeline.cube"_sid);
-        builder.AddShader(std::move(tVertexShader));
-        builder.AddShader(std::move(tFragmentShader));
+        builder.set_name("pipeline.cube"_sid);
+        builder.add_shader(std::move(t_vertex_shader));
+        builder.add_shader(std::move(t_fragment_shader));
 
-        builder.SetVertexInput(MeshVertex::CreateVertexInputDescription());
-        builder.SetRasterization(VK_POLYGON_MODE_FILL, VK_CULL_MODE_NONE, VK_FRONT_FACE_COUNTER_CLOCKWISE);
-        builder.SetMultisampling(kSceneSampleCount);
+        builder.set_vertex_input(mesh_vertex::create_vertex_input_description());
+        builder.set_rasterization(VK_POLYGON_MODE_FILL, VK_CULL_MODE_NONE, VK_FRONT_FACE_COUNTER_CLOCKWISE);
+        builder.set_multisampling(kSceneSampleCount);
 
-        builder.SetRenderPass(mRenderPass.GetHandle());
-        builder.AddColorAttachment({
+        builder.set_render_pass(m_render_pass.get_handle());
+        builder.add_color_attachment({
             .blendEnable         = VK_FALSE,
             .srcColorBlendFactor = VK_BLEND_FACTOR_SRC_COLOR,
             .dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_COLOR,
@@ -232,280 +231,276 @@ ForwardShadingPass::ForwardShadingPass(
             .srcAlphaBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA,
             .dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
             .alphaBlendOp        = VK_BLEND_OP_ADD,
-            .colorWriteMask      = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT |
-                                   VK_COLOR_COMPONENT_A_BIT,
+            .colorWriteMask      = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT,
         });
-        builder.AddPushConstantRange(
+        builder.add_push_constant_range(
             VkPushConstantRange{
                 .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
                 .offset     = 0U,
-                .size       = sizeof(SceneLightInfo),
+                .size       = sizeof(scene_light_info),
             });
 
-        for (auto* const layout : graphicsSetLayouts)
+        for (auto* const layout : graphics_set_layouts)
         {
-            builder.AddDescriptorSetLayout(layout);
+            builder.add_descriptor_set_layout(layout);
         }
 
-        mPbrPipeline = builder.Finalize();
-        PL_ASSERT(mPbrPipeline.pipeline != VK_NULL_HANDLE, "Failed to finalize the forward graphics pipeline");
+        m_pbr_pipeline = builder.finalize();
+        PL_ASSERT(m_pbr_pipeline.pipeline != VK_NULL_HANDLE, "Failed to finalize the forward graphics pipeline");
     }
 
     {
-        ComputePipelineBuilder builder;
+        compute_pipeline_builder builder;
 
-        builder.SetShader(std::move(tMainCompShader));
-        builder.SetFlags(VK_PIPELINE_CREATE_DISPATCH_BASE_BIT);
+        builder.set_shader(std::move(t_main_comp_shader));
+        builder.set_flags(VK_PIPELINE_CREATE_DISPATCH_BASE_BIT);
 
-        for (auto* const layout : std::span{graphicsSetLayouts}.first<3U>())
+        for (auto* const layout : std::span{graphics_set_layouts}.first<3U>())
         {
-            builder.AddDescriptorSetLayout(layout);
+            builder.add_descriptor_set_layout(layout);
         }
 
-        builder.AddPushConstantRange({
+        builder.add_push_constant_range({
             .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT,
             .offset     = 0U,
-            .size       = sizeof(ComputeCullPc),
+            .size       = sizeof(compute_cull_pc),
         });
 
-        constexpr std::array specializationEntries{
+        constexpr std::array kSpecializationEntries{
             VkSpecializationMapEntry{
                 .constantID = 0U,
                 .offset     = 0U,
                 .size       = sizeof(kComputeWorkgroupSize),
             },
         };
-        builder.SetSpecializationConstants(specializationEntries, std::as_bytes(std::span{&kComputeWorkgroupSize, 1U}));
+        builder.set_specialization_constants(kSpecializationEntries, std::as_bytes(std::span{&kComputeWorkgroupSize, 1U}));
 
-        mComputeMainPipeline = builder.Finalize();
-        PL_ASSERT(mComputeMainPipeline.pipeline != VK_NULL_HANDLE, "Failed to finalize the culling compute pipeline");
+        m_compute_main_pipeline = builder.finalize();
+        PL_ASSERT(m_compute_main_pipeline.pipeline != VK_NULL_HANDLE, "Failed to finalize the culling compute pipeline");
     }
 
-    mVisibleMatrixIndicesBuffer = Buffer::Create(
-        BufferDescription{
-            .size               = ecs::Settings::kMaxEntities * sizeof(uint32_t),// ~4 MB
-            .usage              = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-            .residence          = MemoryResidence::kDevice,
-            .hostAccess         = HostAccessFlags::kNone,
-            .persistentlyMapped = false,
-            .resizable          = false,
+    m_visible_matrix_indices_buffer = buffer::create(
+        buffer_description{
+            .size                = ecs::settings::kMaxEntities * sizeof(uint32_t),// ~4 MB
+            .usage               = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+            .residence           = memory_residence::kDevice,
+            .host_access         = host_access_flags::kNone,
+            .persistently_mapped = false,
+            .resizable           = false,
         });
-    PL_ASSERT(nullptr != mVisibleMatrixIndicesBuffer, "Failed to create VisibleMatrixIndices buffer");
+    PL_ASSERT(nullptr != m_visible_matrix_indices_buffer, "Failed to create VisibleMatrixIndices buffer");
 
-    mWorldMatrices = Buffer::Create(
-        BufferDescription{
-            .size               = ecs::Settings::kMaxEntities * sizeof(glm::mat4),// ~64 MB
-            .usage              = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-            .residence          = MemoryResidence::kDevice,
-            .hostAccess         = HostAccessFlags::kNone,
-            .persistentlyMapped = false,
-            .resizable          = false,
+    m_world_matrices = buffer::create(
+        buffer_description{
+            .size                = ecs::settings::kMaxEntities * sizeof(glm::mat4),// ~64 MB
+            .usage               = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+            .residence           = memory_residence::kDevice,
+            .host_access         = host_access_flags::kNone,
+            .persistently_mapped = false,
+            .resizable           = false,
         });
-    PL_ASSERT(nullptr != mWorldMatrices, "Failed to create WorldMatrices buffer");
+    PL_ASSERT(nullptr != m_world_matrices, "Failed to create WorldMatrices buffer");
 
-    for (uint32_t i{0U}; i < Settings::kMaxFramesInFlight; ++i)
+    for (uint32_t i{0U}; i < settings::kMaxFramesInFlight; ++i)
     {
-        mDescPool.UpdateBuffers(
+        m_desc_pool.update_buffers(
             kSet0, i,
             {
-                {.binding = kBinding_Ubo_Camera.binding, .buffer = tCameraUniforms[i]->buffer},
+                {.binding = kBindingUboCamera.binding, .buffer = t_camera_uniforms[i]->buf},
             });
 
-        mDescPool.UpdateBuffers(
+        m_desc_pool.update_buffers(
             kSet2, i,
             {
-                {.binding = kBinding_Ssbo_VisibleMatrixIndices.binding, .buffer = mVisibleMatrixIndicesBuffer->buffer},
-                {.binding = kBinding_Ssbo_WorldMatrices.binding, .buffer = mWorldMatrices->buffer},
+                {.binding = kBindingSsboVisibleMatrixIndices.binding, .buffer = m_visible_matrix_indices_buffer->buf},
+                {.binding = kBindingSsboWorldMatrices.binding, .buffer = m_world_matrices->buf},
             });
     }
 
-    using Scope = DependencyInfoBuilder::Scope;
-    constexpr Scope hostWrite{
+    using scope = dependency_info_builder::scope;
+    constexpr scope kHostWrite{
         .stages = VK_PIPELINE_STAGE_2_HOST_BIT,
         .access = VK_ACCESS_2_HOST_WRITE_BIT,
     };
-    constexpr Scope priorVertexRead{
+    constexpr scope kPriorVertexRead{
         .stages = VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT,
         .access = VK_ACCESS_2_NONE,
     };
-    constexpr Scope computeRead{
+    constexpr scope kComputeRead{
         .stages = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
         .access = VK_ACCESS_2_SHADER_STORAGE_READ_BIT,
     };
-    constexpr Scope computeWrite{
+    constexpr scope kComputeWrite{
         .stages = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
         .access = VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT,
     };
-    constexpr Scope indirectRead{
+    constexpr scope kIndirectRead{
         .stages = VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT,
         .access = VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT,
     };
-    constexpr Scope vertexRead{
+    constexpr scope kVertexRead{
         .stages = VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT,
         .access = VK_ACCESS_2_SHADER_STORAGE_READ_BIT,
     };
 
-    DependencyInfoBuilder beforeDispatch;
-    beforeDispatch
-        .AddBufferBarrier(
-            VK_NULL_HANDLE, Scope{.stages = hostWrite.stages | indirectRead.stages, .access = hostWrite.access},
-            Scope{.stages = computeRead.stages, .access = computeRead.access | computeWrite.access})
-        .AddBufferBarrier(VK_NULL_HANDLE, hostWrite, computeRead)
-        .AddBufferBarrier(VK_NULL_HANDLE, hostWrite, computeRead)
-        .AddBufferBarrier(mVisibleMatrixIndicesBuffer->buffer, priorVertexRead, computeWrite)
-        .AddBufferBarrier(mWorldMatrices->buffer, priorVertexRead, computeWrite);
+    dependency_info_builder before_dispatch;
+    before_dispatch
+        .add_buffer_barrier(
+            VK_NULL_HANDLE, scope{.stages = kHostWrite.stages | kIndirectRead.stages, .access = kHostWrite.access},
+            scope{.stages = kComputeRead.stages, .access = kComputeRead.access | kComputeWrite.access})
+        .add_buffer_barrier(VK_NULL_HANDLE, kHostWrite, kComputeRead)
+        .add_buffer_barrier(VK_NULL_HANDLE, kHostWrite, kComputeRead)
+        .add_buffer_barrier(m_visible_matrix_indices_buffer->buf, kPriorVertexRead, kComputeWrite)
+        .add_buffer_barrier(m_world_matrices->buf, kPriorVertexRead, kComputeWrite);
 
-    DependencyInfoBuilder afterDispatch;
-    afterDispatch.AddBufferBarrier(VK_NULL_HANDLE, computeWrite, indirectRead)
-        .AddBufferBarrier(mVisibleMatrixIndicesBuffer->buffer, computeWrite, vertexRead)
-        .AddBufferBarrier(mWorldMatrices->buffer, computeWrite, vertexRead);
+    dependency_info_builder after_dispatch;
+    after_dispatch.add_buffer_barrier(VK_NULL_HANDLE, kComputeWrite, kIndirectRead)
+        .add_buffer_barrier(m_visible_matrix_indices_buffer->buf, kComputeWrite, kVertexRead)
+        .add_buffer_barrier(m_world_matrices->buf, kComputeWrite, kVertexRead);
 
-    ComputeDependencies const dependencies{
-        .beforeDispatch = std::move(beforeDispatch).Finalize(),
-        .afterDispatch  = std::move(afterDispatch).Finalize(),
+    compute_dependencies const dependencies{
+        .before_dispatch = std::move(before_dispatch).finalize(),
+        .after_dispatch  = std::move(after_dispatch).finalize(),
     };
-    mComputeDependencies.fill(dependencies);
+    m_compute_dependencies.fill(dependencies);
 }
 
-ForwardShadingPass::~ForwardShadingPass()
+forward_shading_pass::~forward_shading_pass()
 {
-    ReleaseFramebuffers();
-    VulkanPipeline::Reset(mPbrPipeline);
-    VulkanPipeline::Reset(mComputeMainPipeline);
+    release_framebuffers();
+    vulkan_pipeline::reset(m_pbr_pipeline);
+    vulkan_pipeline::reset(m_compute_main_pipeline);
 }
 
-auto ForwardShadingPass::CreateFramebuffers(std::span<FrameTargets const> tTargets, VkExtent2D const& tScExtent) -> void
+auto forward_shading_pass::create_framebuffers(std::span<frame_targets const> t_targets, VkExtent2D const& t_sc_extent) -> void
 {
-    for (std::size_t i{0U}; i < tTargets.size(); ++i)
+    for (std::size_t i{0U}; i < t_targets.size(); ++i)
     {
-        std::array attachments{tTargets[i].colorImgView, tTargets[i].depthImgView};
+        std::array attachments{t_targets[i].color_img_view, t_targets[i].depth_img_view};
 
-        mFramebuffers[i] = util::CreateFramebuffer(mRenderPass.GetHandle(), attachments, tScExtent);
+        m_framebuffers[i] = util::create_framebuffer(m_render_pass.get_handle(), attachments, t_sc_extent);
     }
 }
 
-auto ForwardShadingPass::ReleaseFramebuffers() -> void
+auto forward_shading_pass::release_framebuffers() -> void
 {
-    auto* const device = VulkanDevice::Get().logiDevice;
-    for (auto& framebuffer : mFramebuffers)
+    auto* const device = vulkan_device::get().logi_device;
+    for (auto& framebuffer : m_framebuffers)
     {
         vkDestroyFramebuffer(device, std::exchange(framebuffer, VK_NULL_HANDLE), nullptr);
     }
 }
 
-auto ForwardShadingPass::Prepare(uint32_t const tFrameSlot, VkBuffer tInstanceBuffer, VkBuffer tLightBuffer) -> void
+auto forward_shading_pass::prepare(uint32_t const t_frame_slot, VkBuffer t_instance_buffer, VkBuffer t_light_buffer) -> void
 {
-    auto& meshCache        = MeshCache::Get();
-    auto* indirectBuffer   = meshCache.GetIndirectCommandBufferByFrameSlot(tFrameSlot);
-    auto* meshBoundsBuffer = meshCache.GetMeshBoundsBuffer();
+    auto& mesh_cache         = mesh_cache::get();
+    auto* indirect_buffer    = mesh_cache.get_indirect_command_buffer_by_frame_slot(t_frame_slot);
+    auto* mesh_bounds_buffer = mesh_cache.get_mesh_bounds_buffer();
 
-    mDescPool.UpdateBuffers(
-        kSet0, tFrameSlot, {{.binding = kBinding_Ssbo_LightInstances.binding, .buffer = tLightBuffer}});
+    m_desc_pool.update_buffers(kSet0, t_frame_slot, {{.binding = kBindingSsboLightInstances.binding, .buffer = t_light_buffer}});
 
-    mDescPool.UpdateBuffers(
-        kSet1, tFrameSlot,
+    m_desc_pool.update_buffers(
+        kSet1, t_frame_slot,
         {
             {
-                .binding = kBinding_Ssbo_MeshInstance.binding,
-                .buffer  = tInstanceBuffer,
+                .binding = kBindingSsboMeshInstance.binding,
+                .buffer  = t_instance_buffer,
             },
             {
-                .binding = kBinding_Ssbo_IndirectCommands.binding,
-                .buffer  = indirectBuffer,
+                .binding = kBindingSsboIndirectCommands.binding,
+                .buffer  = indirect_buffer,
             },
             {
-                .binding = kBinding_Ssbo_MeshBounds.binding,
-                .buffer  = meshBoundsBuffer,
-                .range   = meshCache.GetMeshBoundsBufferSize(),
+                .binding = kBindingSsboMeshBounds.binding,
+                .buffer  = mesh_bounds_buffer,
+                .range   = mesh_cache.get_mesh_bounds_buffer_size(),
             },
         });
 
-    auto& dependencies = mComputeDependencies[tFrameSlot];
-    dependencies.beforeDispatch.UpdateBuffer(kIndirectBarrierIndex, indirectBuffer);
-    dependencies.beforeDispatch.UpdateBuffer(kInstanceBarrierIndex, tInstanceBuffer);
-    dependencies.beforeDispatch.UpdateBuffer(kMeshBoundsBarrierIndex, meshBoundsBuffer);
-    dependencies.afterDispatch.UpdateBuffer(kIndirectBarrierIndex, indirectBuffer);
+    auto& dependencies = m_compute_dependencies[t_frame_slot];
+    dependencies.before_dispatch.update_buffer(kIndirectBarrierIndex, indirect_buffer);
+    dependencies.before_dispatch.update_buffer(kInstanceBarrierIndex, t_instance_buffer);
+    dependencies.before_dispatch.update_buffer(kMeshBoundsBarrierIndex, mesh_bounds_buffer);
+    dependencies.after_dispatch.update_buffer(kIndirectBarrierIndex, indirect_buffer);
 }
 
-auto ForwardShadingPass::Record(Inputs const& tInputs) -> int32_t
+auto forward_shading_pass::record(inputs const& t_inputs) -> int32_t
 {
     POLOS_PROFILE_ZONE("Record forward shading");
-    VkFramebuffer fbuf = mFramebuffers[tInputs.frameSlot];
+    VkFramebuffer fbuf = m_framebuffers[t_inputs.frame_slot];
 
-    std::array<VkDescriptorSet, 4U> const graphicsSets{
-        mDescPool.GetSetHandle(kSet0, tInputs.frameSlot),
-        mDescPool.GetSetHandle(kSet1, tInputs.frameSlot),
-        mDescPool.GetSetHandle(kSet2, tInputs.frameSlot),
-        TextureCache::Get().GetBindlessDescriptorSet(),
+    std::array<VkDescriptorSet, 4U> const graphics_sets{
+        m_desc_pool.get_set_handle(kSet0, t_inputs.frame_slot),
+        m_desc_pool.get_set_handle(kSet1, t_inputs.frame_slot),
+        m_desc_pool.get_set_handle(kSet2, t_inputs.frame_slot),
+        texture_cache::get().get_bindless_descriptor_set(),
     };
-    auto const computeSets = std::span{graphicsSets}.first<3U>();
+    auto const compute_sets = std::span{graphics_sets}.first<3U>();
 
-    MeshCache::Get().FlushMeshUses(tInputs.frameSlot);
+    mesh_cache::get().flush_mesh_uses(t_inputs.frame_slot);
 
-    VkBuffer       indirectBuffer = MeshCache::Get().GetIndirectCommandBufferByFrameSlot(tInputs.frameSlot);
-    uint32_t const meshCount      = MeshCache::Get().GetMeshCount();
-    bool const     hasWork        = meshCount > 0U && tInputs.slotCount > 1U;
+    VkBuffer       indirect_buffer = mesh_cache::get().get_indirect_command_buffer_by_frame_slot(t_inputs.frame_slot);
+    uint32_t const mesh_count      = mesh_cache::get().get_mesh_count();
+    bool const     has_work        = mesh_count > 0U && t_inputs.slot_count > 1U;
 
-    auto& cmdBuf = tInputs.cmdBuf;
+    auto& cmd_buf = t_inputs.cmd_buf;
 
-    POLOS_PROFILE_PLOT("Compute entity slots", static_cast<std::int64_t>(tInputs.slotCount));
-    POLOS_PROFILE_PLOT("Indirect draw commands", static_cast<std::int64_t>(meshCount));
-    if (hasWork)
+    POLOS_PROFILE_PLOT("Compute entity slots", static_cast<std::int64_t>(t_inputs.slot_count));
+    POLOS_PROFILE_PLOT("Indirect draw commands", static_cast<std::int64_t>(mesh_count));
+    if (has_work)
     {
         POLOS_PROFILE_ZONE("Record compute dispatch");
-        POLOS_PROFILE_GPU_ZONE(cmdBuf.GetHandle(), "GPU instance transform compute");
-        auto const& dependencies = mComputeDependencies[tInputs.frameSlot];
-        cmdBuf.PipelineBarrier2(dependencies.beforeDispatch);
+        POLOS_PROFILE_GPU_ZONE(cmd_buf.get_handle(), "GPU instance transform compute");
+        auto const& dependencies = m_compute_dependencies[t_inputs.frame_slot];
+        cmd_buf.pipeline_barrier2(dependencies.before_dispatch);
 
-        cmdBuf.BindPipeline(VK_PIPELINE_BIND_POINT_COMPUTE, mComputeMainPipeline.pipeline);
-        cmdBuf.BindDescriptorSets(VK_PIPELINE_BIND_POINT_COMPUTE, mComputeMainPipeline.layout, 0U, computeSets);
+        cmd_buf.bind_pipeline(VK_PIPELINE_BIND_POINT_COMPUTE, m_compute_main_pipeline.pipeline);
+        cmd_buf.bind_descriptor_sets(VK_PIPELINE_BIND_POINT_COMPUTE, m_compute_main_pipeline.layout, 0U, compute_sets);
 
         // NOLINTNEXTLINE
-        ComputeCullPc const pc{.data = {.slotCount = tInputs.slotCount}};
-        cmdBuf.PushConstants(
-            mComputeMainPipeline.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0U, std::as_bytes(std::span{&pc, 1U}));
+        compute_cull_pc const pc{.data = {.slot_count = t_inputs.slot_count}};
+        cmd_buf.push_constants(m_compute_main_pipeline.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0U, std::as_bytes(std::span{&pc, 1U}));
 
-        uint32_t const groupCountX = (tInputs.slotCount + kComputeWorkgroupSize - 1U) / kComputeWorkgroupSize;
-        cmdBuf.Dispatch(groupCountX, 1U, 1U);
+        uint32_t const group_count_x = (t_inputs.slot_count + kComputeWorkgroupSize - 1U) / kComputeWorkgroupSize;
+        cmd_buf.dispatch(group_count_x, 1U, 1U);
 
-        cmdBuf.PipelineBarrier2(dependencies.afterDispatch);
+        cmd_buf.pipeline_barrier2(dependencies.after_dispatch);
     }
 
-    std::array<VkClearValue, 2U> const clearValues{
+    std::array<VkClearValue, 2U> const clear_values{
         common::kClearValue,
         VkClearValue{
             .depthStencil = {.depth = 1.0F, .stencil = 0U},
         },
     };
 
-    int32_t drawCalls{0};
+    int32_t draw_calls{0};
 
     POLOS_PROFILE_ZONE("Record indexed indirect draw pass");
-    POLOS_PROFILE_GPU_ZONE(cmdBuf.GetHandle(), "GPU indexed indirect draw pass");
+    POLOS_PROFILE_GPU_ZONE(cmd_buf.get_handle(), "GPU indexed indirect draw pass");
 
-    cmdBuf.BeginRenderPass(mRenderPass, fbuf, tInputs.renderArea, clearValues);
-    cmdBuf.SetScissor(tInputs.scissor);
-    cmdBuf.SetViewport(tInputs.viewport);
+    cmd_buf.begin_render_pass(m_render_pass, fbuf, t_inputs.render_area, clear_values);
+    cmd_buf.set_scissor(t_inputs.scissor);
+    cmd_buf.set_viewport(t_inputs.viewport);
 
-    if (hasWork)
+    if (has_work)
     {
-        cmdBuf.BindPipeline(VK_PIPELINE_BIND_POINT_GRAPHICS, mPbrPipeline.pipeline);
+        cmd_buf.bind_pipeline(VK_PIPELINE_BIND_POINT_GRAPHICS, m_pbr_pipeline.pipeline);
 
-        cmdBuf.PushConstants(
-            mPbrPipeline.layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0U, std::as_bytes(std::span{&tInputs.lightInfo, 1U}));
-        cmdBuf.BindDescriptorSets(VK_PIPELINE_BIND_POINT_GRAPHICS, mPbrPipeline.layout, 0U, graphicsSets);
+        cmd_buf.push_constants(m_pbr_pipeline.layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0U, std::as_bytes(std::span{&t_inputs.light_info, 1U}));
+        cmd_buf.bind_descriptor_sets(VK_PIPELINE_BIND_POINT_GRAPHICS, m_pbr_pipeline.layout, 0U, graphics_sets);
 
         VkDeviceSize const offset{0U};
-        VkBuffer           vertBuf = MeshCache::Get().GetVertexBuffer();
-        VkBuffer           indBuf  = MeshCache::Get().GetIndexBuffer();
-        cmdBuf.BindVertexBuffer(vertBuf, offset);
-        cmdBuf.BindIndexBuffer(indBuf, 0ULL, VK_INDEX_TYPE_UINT32);
-        cmdBuf.DrawIndexedIndirect(indirectBuffer, offset, meshCount, sizeof(VkDrawIndexedIndirectCommand));
-        ++drawCalls;
+        VkBuffer           vert_buf = mesh_cache::get().get_vertex_buffer();
+        VkBuffer           ind_buf  = mesh_cache::get().get_index_buffer();
+        cmd_buf.bind_vertex_buffer(vert_buf, offset);
+        cmd_buf.bind_index_buffer(ind_buf, 0ULL, VK_INDEX_TYPE_UINT32);
+        cmd_buf.draw_indexed_indirect(indirect_buffer, offset, mesh_count, sizeof(VkDrawIndexedIndirectCommand));
+        ++draw_calls;
     }
 
-    cmdBuf.EndRenderPass();
+    cmd_buf.end_render_pass();
 
-    return drawCalls;
+    return draw_calls;
 }
 }// namespace polos::rendering

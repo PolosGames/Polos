@@ -11,15 +11,15 @@
 namespace polos::ecs
 {
 
-struct VisibilityComponent
+struct visibility_component
 {
-    static constexpr ComponentType kType = ComponentType::kVisibility;
+    static constexpr component_type kType = component_type::kVisibility;
 
-    bool isVisible{true};
+    bool is_visible{true};
 };
 
 }// namespace polos::ecs
 
-DEFINE_COMPONENT_LOG_FORMAT(::polos::ecs::VisibilityComponent, "Is Visible {}", tComponent.isVisible);
+DEFINE_COMPONENT_LOG_FORMAT(::polos::ecs::visibility_component, "Is Visible {}", t_component.is_visible);
 
 #endif// POLOS_ECS_VISIBILITY_COMPONENT_HPP

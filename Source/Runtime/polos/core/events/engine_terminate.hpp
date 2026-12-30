@@ -11,9 +11,9 @@
 namespace polos::core
 {
 
-struct EngineTerminate final : communication::BaseEvent
+struct engine_terminate final : communication::base_event
 {
-    DECLARE_POLOS_EVENT(EngineTerminate)
+    DECLARE_POLOS_EVENT(engine_terminate)
 };
 
 }// namespace polos::core

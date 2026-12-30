@@ -21,135 +21,135 @@ namespace
 namespace input = polos::input;
 using namespace polos::communication;
 
-class InputStateTest : public ::testing::Test
+class input_state_test : public ::testing::Test
 {
 protected:
     static void SetUpTestSuite()
     {
-        input::Initialize();
+        input::initialize();
     }
 
     void SetUp() override
     {
-        input::gInputState = {};
+        input::g_input_state = {};
     }
 };
 
-TEST_F(InputStateTest, KeyEventsRetainEdgesUntilInputIsProcessed)
+TEST_F(input_state_test, KeyEventsRetainEdgesUntilInputIsProcessed)
 {
-    DispatchNow<input::KeyPress>(GLFW_KEY_W);
+    dispatch_now<input::key_press>(GLFW_KEY_W);
 
-    EXPECT_TRUE(input::IsKeyDown(GLFW_KEY_W));
-    EXPECT_TRUE(input::IsKeyPressed(GLFW_KEY_W));
+    EXPECT_TRUE(input::is_key_down(GLFW_KEY_W));
+    EXPECT_TRUE(input::is_key_pressed(GLFW_KEY_W));
 
-    DispatchNow<input::ProcessInput>();
+    dispatch_now<input::process_input>();
 
-    EXPECT_TRUE(input::IsKeyDown(GLFW_KEY_W));
-    EXPECT_FALSE(input::IsKeyPressed(GLFW_KEY_W));
+    EXPECT_TRUE(input::is_key_down(GLFW_KEY_W));
+    EXPECT_FALSE(input::is_key_pressed(GLFW_KEY_W));
 
-    DispatchNow<input::KeyRelease>(GLFW_KEY_W);
+    dispatch_now<input::key_release>(GLFW_KEY_W);
 
-    EXPECT_FALSE(input::IsKeyDown(GLFW_KEY_W));
-    EXPECT_TRUE(input::IsKeyReleased(GLFW_KEY_W));
+    EXPECT_FALSE(input::is_key_down(GLFW_KEY_W));
+    EXPECT_TRUE(input::is_key_released(GLFW_KEY_W));
 
-    DispatchNow<input::ProcessInput>();
+    dispatch_now<input::process_input>();
 
-    EXPECT_FALSE(input::IsKeyReleased(GLFW_KEY_W));
+    EXPECT_FALSE(input::is_key_released(GLFW_KEY_W));
 }
 
-TEST_F(InputStateTest, DeferredTapReportsBothEdgesInOneFrame)
+TEST_F(input_state_test, DeferredTapReportsBothEdgesInOneFrame)
 {
-    DispatchDefer<input::KeyPress>(GLFW_KEY_RIGHT);
-    DispatchDefer<input::KeyRelease>(GLFW_KEY_RIGHT);
-    DispatchNow<input::ProcessInput>();
-    DispatchDeferredEvents();
+    dispatch_defer<input::key_press>(GLFW_KEY_RIGHT);
+    dispatch_defer<input::key_release>(GLFW_KEY_RIGHT);
+    dispatch_now<input::process_input>();
+    dispatch_deferred_events();
 
-    EXPECT_FALSE(input::IsKeyDown(GLFW_KEY_RIGHT));
-    EXPECT_TRUE(input::IsKeyPressed(GLFW_KEY_RIGHT));
-    EXPECT_TRUE(input::IsKeyReleased(GLFW_KEY_RIGHT));
+    EXPECT_FALSE(input::is_key_down(GLFW_KEY_RIGHT));
+    EXPECT_TRUE(input::is_key_pressed(GLFW_KEY_RIGHT));
+    EXPECT_TRUE(input::is_key_released(GLFW_KEY_RIGHT));
 
-    DispatchNow<input::ProcessInput>();
+    dispatch_now<input::process_input>();
 
-    EXPECT_FALSE(input::IsKeyPressed(GLFW_KEY_RIGHT));
-    EXPECT_FALSE(input::IsKeyReleased(GLFW_KEY_RIGHT));
+    EXPECT_FALSE(input::is_key_pressed(GLFW_KEY_RIGHT));
+    EXPECT_FALSE(input::is_key_released(GLFW_KEY_RIGHT));
 }
 
-TEST_F(InputStateTest, InvalidKeyCodesAreIgnored)
+TEST_F(input_state_test, InvalidKeyCodesAreIgnored)
 {
     for (auto const key : {GLFW_KEY_UNKNOWN, 512})
     {
-        DispatchNow<input::KeyPress>(key);
-        DispatchNow<input::KeyRelease>(key);
+        dispatch_now<input::key_press>(key);
+        dispatch_now<input::key_release>(key);
 
-        EXPECT_FALSE(input::IsKeyDown(key));
-        EXPECT_FALSE(input::IsKeyPressed(key));
-        EXPECT_FALSE(input::IsKeyReleased(key));
+        EXPECT_FALSE(input::is_key_down(key));
+        EXPECT_FALSE(input::is_key_pressed(key));
+        EXPECT_FALSE(input::is_key_released(key));
     }
 }
 
-TEST_F(InputStateTest, MouseEventsUpdateButtonsAndResetMovementAtEndFrame)
+TEST_F(input_state_test, MouseEventsUpdateButtonsAndResetMovementAtEndFrame)
 {
-    DispatchNow<input::MouseMove>(10.0, 20.0);
-    DispatchNow<input::MouseMove>(13.0, 18.0);
+    dispatch_now<input::mouse_move>(10.0, 20.0);
+    dispatch_now<input::mouse_move>(13.0, 18.0);
 
-    EXPECT_FLOAT_EQ(input::gInputState.mousePos.x, 13.0F);
-    EXPECT_FLOAT_EQ(input::gInputState.mousePos.y, 18.0F);
-    EXPECT_FLOAT_EQ(input::gInputState.mouseDelta.x, 3.0F);
-    EXPECT_FLOAT_EQ(input::gInputState.mouseDelta.y, -2.0F);
+    EXPECT_FLOAT_EQ(input::g_input_state.mouse_pos.x, 13.0F);
+    EXPECT_FLOAT_EQ(input::g_input_state.mouse_pos.y, 18.0F);
+    EXPECT_FLOAT_EQ(input::g_input_state.mouse_delta.x, 3.0F);
+    EXPECT_FLOAT_EQ(input::g_input_state.mouse_delta.y, -2.0F);
 
-    DispatchNow<input::MouseInput>(GLFW_MOUSE_BUTTON_RIGHT, GLFW_PRESS);
+    dispatch_now<input::mouse_input>(GLFW_MOUSE_BUTTON_RIGHT, GLFW_PRESS);
 
-    EXPECT_TRUE(input::IsKeyDown(GLFW_MOUSE_BUTTON_RIGHT));
+    EXPECT_TRUE(input::is_key_down(GLFW_MOUSE_BUTTON_RIGHT));
 
-    DispatchNow<input::MouseInput>(GLFW_MOUSE_BUTTON_RIGHT, GLFW_RELEASE);
+    dispatch_now<input::mouse_input>(GLFW_MOUSE_BUTTON_RIGHT, GLFW_RELEASE);
 
-    EXPECT_FALSE(input::IsKeyDown(GLFW_MOUSE_BUTTON_RIGHT));
+    EXPECT_FALSE(input::is_key_down(GLFW_MOUSE_BUTTON_RIGHT));
 
-    DispatchNow<polos::core::EndFrame>();
+    dispatch_now<polos::core::end_frame>();
 
-    EXPECT_FLOAT_EQ(input::gInputState.mouseDelta.x, 0.0F);
-    EXPECT_FLOAT_EQ(input::gInputState.mouseDelta.y, 0.0F);
-    EXPECT_FLOAT_EQ(input::gInputState.mousePos.x, 13.0F);
-    EXPECT_FLOAT_EQ(input::gInputState.mousePos.y, 18.0F);
+    EXPECT_FLOAT_EQ(input::g_input_state.mouse_delta.x, 0.0F);
+    EXPECT_FLOAT_EQ(input::g_input_state.mouse_delta.y, 0.0F);
+    EXPECT_FLOAT_EQ(input::g_input_state.mouse_pos.x, 13.0F);
+    EXPECT_FLOAT_EQ(input::g_input_state.mouse_pos.y, 18.0F);
 }
 
-TEST_F(InputStateTest, HeldKeyDoesNotGenerateAnotherPressUntilReleased)
+TEST_F(input_state_test, HeldKeyDoesNotGenerateAnotherPressUntilReleased)
 {
-    DispatchNow<input::KeyPress>(GLFW_KEY_A);
-    DispatchNow<input::ProcessInput>();
+    dispatch_now<input::key_press>(GLFW_KEY_A);
+    dispatch_now<input::process_input>();
 
-    DispatchNow<input::KeyPress>(GLFW_KEY_A);
+    dispatch_now<input::key_press>(GLFW_KEY_A);
 
-    EXPECT_TRUE(input::IsKeyDown(GLFW_KEY_A));
-    EXPECT_FALSE(input::IsKeyPressed(GLFW_KEY_A));
-    EXPECT_FALSE(input::IsKeyReleased(GLFW_KEY_A));
+    EXPECT_TRUE(input::is_key_down(GLFW_KEY_A));
+    EXPECT_FALSE(input::is_key_pressed(GLFW_KEY_A));
+    EXPECT_FALSE(input::is_key_released(GLFW_KEY_A));
 
-    DispatchNow<input::KeyRelease>(GLFW_KEY_A);
-    DispatchNow<input::ProcessInput>();
-    DispatchNow<input::KeyPress>(GLFW_KEY_A);
+    dispatch_now<input::key_release>(GLFW_KEY_A);
+    dispatch_now<input::process_input>();
+    dispatch_now<input::key_press>(GLFW_KEY_A);
 
-    EXPECT_TRUE(input::IsKeyPressed(GLFW_KEY_A));
-    EXPECT_FALSE(input::IsKeyReleased(GLFW_KEY_A));
+    EXPECT_TRUE(input::is_key_pressed(GLFW_KEY_A));
+    EXPECT_FALSE(input::is_key_released(GLFW_KEY_A));
 }
 
-TEST_F(InputStateTest, ReleasingOneKeyDoesNotChangeOtherKeysOrMouseButtons)
+TEST_F(input_state_test, ReleasingOneKeyDoesNotChangeOtherKeysOrMouseButtons)
 {
-    DispatchNow<input::KeyPress>(GLFW_KEY_A);
-    DispatchNow<input::KeyPress>(GLFW_KEY_D);
-    DispatchNow<input::MouseInput>(GLFW_MOUSE_BUTTON_LEFT, GLFW_PRESS);
-    DispatchNow<input::ProcessInput>();
+    dispatch_now<input::key_press>(GLFW_KEY_A);
+    dispatch_now<input::key_press>(GLFW_KEY_D);
+    dispatch_now<input::mouse_input>(GLFW_MOUSE_BUTTON_LEFT, GLFW_PRESS);
+    dispatch_now<input::process_input>();
 
-    DispatchNow<input::KeyRelease>(GLFW_KEY_A);
+    dispatch_now<input::key_release>(GLFW_KEY_A);
 
-    EXPECT_TRUE(input::IsKeyReleased(GLFW_KEY_A));
-    EXPECT_TRUE(input::IsKeyDown(GLFW_KEY_D));
-    EXPECT_FALSE(input::IsKeyPressed(GLFW_KEY_D));
-    EXPECT_TRUE(input::IsKeyDown(GLFW_MOUSE_BUTTON_LEFT));
+    EXPECT_TRUE(input::is_key_released(GLFW_KEY_A));
+    EXPECT_TRUE(input::is_key_down(GLFW_KEY_D));
+    EXPECT_FALSE(input::is_key_pressed(GLFW_KEY_D));
+    EXPECT_TRUE(input::is_key_down(GLFW_MOUSE_BUTTON_LEFT));
 
-    DispatchNow<polos::core::EndFrame>();
+    dispatch_now<polos::core::end_frame>();
 
-    EXPECT_TRUE(input::IsKeyDown(GLFW_KEY_D));
-    EXPECT_TRUE(input::IsKeyDown(GLFW_MOUSE_BUTTON_LEFT));
+    EXPECT_TRUE(input::is_key_down(GLFW_KEY_D));
+    EXPECT_TRUE(input::is_key_down(GLFW_MOUSE_BUTTON_LEFT));
 }
 
 }// namespace

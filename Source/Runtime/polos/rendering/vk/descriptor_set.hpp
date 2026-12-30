@@ -14,17 +14,17 @@
 namespace polos::rendering
 {
 
-class DescriptorSet
+class descriptor_set
 {
-    friend class DescriptorPool;
+    friend class descriptor_pool;
 
-    DescriptorSet(VkDescriptorSet tHandle, std::size_t tBindingCount)
-        : mHandle{tHandle},
-          mBufferBindings(tBindingCount)
+    descriptor_set(VkDescriptorSet t_handle, std::size_t t_binding_count)
+        : m_handle{t_handle},
+          m_buffer_bindings(t_binding_count)
     {}
 
-    VkDescriptorSet                     mHandle{VK_NULL_HANDLE};
-    std::vector<VkDescriptorBufferInfo> mBufferBindings;
+    VkDescriptorSet                     m_handle{VK_NULL_HANDLE};
+    std::vector<VkDescriptorBufferInfo> m_buffer_bindings;
 };
 
 }// namespace polos::rendering

@@ -12,102 +12,99 @@
 namespace polos::rendering
 {
 
-void DependencyInfo::UpdateBuffer(std::size_t const tBarrierIndex, VkBuffer tBuffer)
+void dependency_info::update_buffer(std::size_t const t_barrier_index, VkBuffer t_buffer)
 {
-    auto& buffer = mBufferBarriers[tBarrierIndex].buffer;
-    if (buffer != tBuffer)
+    auto& buffer = m_buffer_barriers[t_barrier_index].buffer;
+    if (buffer != t_buffer)
     {
-        buffer = tBuffer;
+        buffer = t_buffer;
     }
 }
 
-auto DependencyInfo::GetInfo() const& -> VkDependencyInfo
+auto dependency_info::get_info() const& -> VkDependencyInfo
 {
     return {
         .sType                    = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
         .pNext                    = nullptr,
-        .dependencyFlags          = mFlags,
-        .memoryBarrierCount       = ToVkSize(mMemoryBarriers.size()),
-        .pMemoryBarriers          = mMemoryBarriers.data(),
-        .bufferMemoryBarrierCount = ToVkSize(mBufferBarriers.size()),
-        .pBufferMemoryBarriers    = mBufferBarriers.data(),
-        .imageMemoryBarrierCount  = ToVkSize(mImageBarriers.size()),
-        .pImageMemoryBarriers     = mImageBarriers.data(),
+        .dependencyFlags          = m_flags,
+        .memoryBarrierCount       = to_vk_size(m_memory_barriers.size()),
+        .pMemoryBarriers          = m_memory_barriers.data(),
+        .bufferMemoryBarrierCount = to_vk_size(m_buffer_barriers.size()),
+        .pBufferMemoryBarriers    = m_buffer_barriers.data(),
+        .imageMemoryBarrierCount  = to_vk_size(m_image_barriers.size()),
+        .pImageMemoryBarriers     = m_image_barriers.data(),
     };
 }
 
-auto DependencyInfoBuilder::SetFlags(VkDependencyFlags const tFlags) -> DependencyInfoBuilder&
+auto dependency_info_builder::set_flags(VkDependencyFlags const t_flags) -> dependency_info_builder&
 {
-    mInfo.mFlags = tFlags;
+    m_info.m_flags = t_flags;
     return *this;
 }
 
-auto DependencyInfoBuilder::AddMemoryBarrier(Scope const tSource, Scope const tDestination) -> DependencyInfoBuilder&
+auto dependency_info_builder::add_memory_barrier(scope const t_source, scope const t_destination) -> dependency_info_builder&
 {
-    mInfo.mMemoryBarriers.push_back({
+    m_info.m_memory_barriers.push_back({
         .sType         = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2,
         .pNext         = nullptr,
-        .srcStageMask  = tSource.stages,
-        .srcAccessMask = tSource.access,
-        .dstStageMask  = tDestination.stages,
-        .dstAccessMask = tDestination.access,
+        .srcStageMask  = t_source.stages,
+        .srcAccessMask = t_source.access,
+        .dstStageMask  = t_destination.stages,
+        .dstAccessMask = t_destination.access,
     });
     return *this;
 }
 
-auto DependencyInfoBuilder::AddBufferBarrier(
-    VkBuffer           tBuffer,
-    Scope const        tSource,
-    Scope const        tDestination,
-    VkDeviceSize const tOffset,
-    VkDeviceSize const tSize) -> DependencyInfoBuilder&
+auto dependency_info_builder::add_buffer_barrier(
+    VkBuffer           t_buffer,
+    scope const        t_source,
+    scope const        t_destination,
+    VkDeviceSize const t_offset,
+    VkDeviceSize const t_size) -> dependency_info_builder&
 {
-    mInfo.mBufferBarriers.push_back({
+    m_info.m_buffer_barriers.push_back({
         .sType               = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2,
         .pNext               = nullptr,
-        .srcStageMask        = tSource.stages,
-        .srcAccessMask       = tSource.access,
-        .dstStageMask        = tDestination.stages,
-        .dstAccessMask       = tDestination.access,
+        .srcStageMask        = t_source.stages,
+        .srcAccessMask       = t_source.access,
+        .dstStageMask        = t_destination.stages,
+        .dstAccessMask       = t_destination.access,
         .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
         .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-        .buffer              = tBuffer,
-        .offset              = tOffset,
-        .size                = tSize,
+        .buffer              = t_buffer,
+        .offset              = t_offset,
+        .size                = t_size,
     });
     return *this;
 }
 
-auto DependencyInfoBuilder::AddImageBarrier(
-    ImageTransition const& tImage,
-    Scope const            tSource,
-    Scope const            tDestination) -> DependencyInfoBuilder&
+auto dependency_info_builder::add_image_barrier(image_transition const& t_image, scope const t_source, scope const t_destination) -> dependency_info_builder&
 {
-    mInfo.mImageBarriers.push_back({
+    m_info.m_image_barriers.push_back({
         .sType               = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
         .pNext               = nullptr,
-        .srcStageMask        = tSource.stages,
-        .srcAccessMask       = tSource.access,
-        .dstStageMask        = tDestination.stages,
-        .dstAccessMask       = tDestination.access,
-        .oldLayout           = tImage.oldLayout,
-        .newLayout           = tImage.newLayout,
+        .srcStageMask        = t_source.stages,
+        .srcAccessMask       = t_source.access,
+        .dstStageMask        = t_destination.stages,
+        .dstAccessMask       = t_destination.access,
+        .oldLayout           = t_image.old_layout,
+        .newLayout           = t_image.new_layout,
         .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
         .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-        .image               = tImage.image,
-        .subresourceRange    = tImage.range,
+        .image               = t_image.image,
+        .subresourceRange    = t_image.range,
     });
     return *this;
 }
 
-auto DependencyInfoBuilder::Finalize() const& -> DependencyInfo
+auto dependency_info_builder::finalize() const& -> dependency_info
 {
-    return mInfo;
+    return m_info;
 }
 
-auto DependencyInfoBuilder::Finalize() && -> DependencyInfo
+auto dependency_info_builder::finalize() && -> dependency_info
 {
-    return std::move(mInfo);
+    return std::move(m_info);
 }
 
 }// namespace polos::rendering

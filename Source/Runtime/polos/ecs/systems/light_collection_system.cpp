@@ -14,35 +14,35 @@
 namespace polos::ecs
 {
 
-void LightCollectionSystem::Update(scene::Scene* tScene)
+void light_collection_system::update(scene::scene* t_scene)
 {
-    if (tScene == nullptr)
+    if (t_scene == nullptr)
     {
         return;
     }
 
-    auto& renderData = tScene->mRenderData;
-    auto& lightInfo  = renderData.lightInfo;
-    lightInfo        = {};
+    auto& render_data = t_scene->m_render_data;
+    auto& light_info  = render_data.light_info;
+    light_info        = {};
 
-    for (auto [entity, transform, light] : View<EntityHandle, Read<TransformComponent, LightComponent>>{tScene})
+    for (auto [entity, transform, light] : view<entity_handle, read<transform_component, light_component>>{t_scene})
     {
-        if (lightInfo.lightCount == Settings::kMaxLights)
+        if (light_info.light_count == settings::kMaxLights)
         {
             continue;
         }
 
-        if (light->isSky)
+        if (light->is_sky)
         {
-            lightInfo.color         = light->color;
-            lightInfo.ambientFactor = light->ambientFactor;
+            light_info.color          = light->color;
+            light_info.ambient_factor = light->ambient_factor;
         }
 
-        renderData.lightInstances[lightInfo.lightCount++] = {
-            .position       = transform->position,
-            .ambientFactor  = light->ambientFactor,
-            .color          = light->color,
-            .specularFactor = light->specularFactor,
+        render_data.light_instances[light_info.light_count++] = {
+            .position        = transform->position,
+            .ambient_factor  = light->ambient_factor,
+            .color           = light->color,
+            .specular_factor = light->specular_factor,
         };
     }
 }

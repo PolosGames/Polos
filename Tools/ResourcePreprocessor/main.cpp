@@ -105,14 +105,14 @@ auto FindManualMaterials() -> bool
             std::println(stderr, "Could not open resource catalog: {}", catalogPath.string());
             return false;
         }
-        auto const tree    = yaml::Parse(catalog);
-        auto const entries = yaml::Find(tree.crootref(), "resources");
+        auto const tree    = yaml::parse(catalog);
+        auto const entries = yaml::find(tree.crootref(), "resources");
         if (entries.readable() && entries.is_seq())
         {
             for (auto entry : entries.children())
             {
-                auto const id   = yaml::Scalar(yaml::Find(entry, "id"));
-                auto const path = yaml::Scalar(yaml::Find(entry, "path"));
+                auto const id   = yaml::scalar(yaml::find(entry, "id"));
+                auto const path = yaml::scalar(yaml::find(entry, "path"));
                 if (!id.starts_with("material.") || path.empty())
                 {
                     continue;
@@ -154,8 +154,8 @@ auto FindManualMaterials() -> bool
         }
         if (ids.empty())
         {
-            auto const tree = yaml::Parse(material);
-            auto const id   = yaml::Scalar(yaml::Find(tree.crootref(), "id"));
+            auto const tree = yaml::parse(material);
+            auto const id   = yaml::scalar(yaml::find(tree.crootref(), "id"));
             if (!id.empty() && !id.starts_with("material."))
             {
                 std::println(stderr, "Material ID '{}' in {} must start with 'material.'", id, materialPath.string());

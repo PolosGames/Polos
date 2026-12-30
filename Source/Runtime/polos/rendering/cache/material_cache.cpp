@@ -10,38 +10,38 @@
 namespace polos::rendering
 {
 
-MaterialCache* MaterialCache::sInstance = nullptr;
+material_cache* material_cache::s_instance = nullptr;
 
-auto MaterialCache::Get() -> MaterialCache&
+auto material_cache::get() -> material_cache&
 {
-    return *sInstance;
+    return *s_instance;
 }
 
-MaterialCache::MaterialCache()
+material_cache::material_cache()
 {
-    sInstance = this;
+    s_instance = this;
 }
 
-MaterialCache::~MaterialCache()
+material_cache::~material_cache()
 {
-    sInstance = nullptr;
+    s_instance = nullptr;
 }
 
-auto MaterialCache::Create(CreationDetails const& /*tDetails*/) -> Result<void>
+auto material_cache::create(creation_details const& /*t_details*/) -> result<void>
 {
-    mMaterials.try_emplace(kDefaultMaterial, Material{});
+    m_materials.try_emplace(kDefaultMaterial, material{});
 
     return {};
 }
 
-auto MaterialCache::Destroy() -> void
+auto material_cache::destroy() -> void
 {
-    mMaterials.clear();
+    m_materials.clear();
 }
 
-auto MaterialCache::AddMaterial(ResourceId tId, Material const& tMat) -> ResourceId
+auto material_cache::add_material(resource_id t_id, material const& t_mat) -> resource_id
 {
-    auto const [itr, success] = mMaterials.try_emplace(tId, tMat);
+    auto const [itr, success] = m_materials.try_emplace(t_id, t_mat);
 
     if (!success)
     {
@@ -51,10 +51,10 @@ auto MaterialCache::AddMaterial(ResourceId tId, Material const& tMat) -> Resourc
     return itr->first;
 }
 
-auto MaterialCache::GetMaterial(ResourceId const tId) const -> Material const*
+auto material_cache::get_material(resource_id const t_id) const -> material const*
 {
-    auto const found = mMaterials.find(tId);
-    return found != mMaterials.end() ? &found->second : nullptr;
+    auto const found = m_materials.find(t_id);
+    return found != m_materials.end() ? &found->second : nullptr;
 }
 
 }// namespace polos::rendering

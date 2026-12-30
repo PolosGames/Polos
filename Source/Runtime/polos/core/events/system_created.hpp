@@ -11,38 +11,36 @@
 namespace polos::core
 {
 
-enum class SystemType : std::uint8_t
+enum class system_type : std::uint8_t
 {
     kWindowing,
     kRendering,
     kSystemTypeMax,
 };
 
-constexpr std::string_view SystemTypeToString(SystemType tType)
+constexpr std::string_view system_type_to_string(system_type t_type)
 {
-    switch (tType)
+    switch (t_type)
     {
-        case SystemType::kWindowing: return "Windowing";
-        case SystemType::kRendering: return "Rendering";
+        case system_type::kWindowing: return "Windowing";
+        case system_type::kRendering: return "Rendering";
         default: return "Unknown";
     }
 }
 
-struct SystemCreated final : communication::BaseEvent
+struct system_created final : communication::base_event
 {
-    DECLARE_POLOS_EVENT(SystemCreated)
+    DECLARE_POLOS_EVENT(system_created)
 
-    explicit SystemCreated(SystemType tSystemType)
-        : systemType{tSystemType}
+    explicit system_created(system_type t_system_type)
+        : system_type{t_system_type}
     {}
 
-    SystemType systemType;
+    system_type system_type;
 };
 
 }// namespace polos::core
 
-DEFINE_EVENT_LOG_FORMAT(::polos::core::SystemCreated,
-                        "System Created: {}",
-                        ::polos::core::SystemTypeToString(tEvent.systemType));
+DEFINE_EVENT_LOG_FORMAT(::polos::core::system_created, "System Created: {}", ::polos::core::system_type_to_string(t_event.system_type));
 
 #endif// POLOS_CORE_EVENTS_SYSTEM_CREATED_HPP

@@ -15,23 +15,23 @@ TEST(AssertTest, EvaluatesSuccessfulConditionExactlyOnce)
 
 TEST(AssertTest, DoesNotEvaluateFormatArgumentsOnSuccess)
 {
-    int reasonEvaluations = 0;
-    PL_ASSERT(true, "Unnecessary failure reason: {}", ++reasonEvaluations);
+    int reason_evaluations = 0;
+    PL_ASSERT(true, "Unnecessary failure reason: {}", ++reason_evaluations);
 
-    EXPECT_EQ(reasonEvaluations, 0);
+    EXPECT_EQ(reason_evaluations, 0);
 }
 
 TEST(AssertTest, CanBeUsedAsOneStatement)
 {
-    bool reachedElse = false;
+    bool reached_else = false;
     // clang-format off
     if (true)
         PL_ASSERT(true, "Successful branch.");
     else
-        reachedElse = true;
+        reached_else = true;
     // clang-format on
 
-    EXPECT_FALSE(reachedElse);
+    EXPECT_FALSE(reached_else);
 }
 
 TEST(AssertTest, FailingConditionAborts)
@@ -66,9 +66,7 @@ TEST(AssertTest, ReleaseFormatsMultipleArgumentsAndFormatSpecifiers)
 {
     std::string const resource = "texture.tux";
 
-    EXPECT_DEATH(
-        PL_ASSERT(false, "Resource {} failed with code 0x{:04x}", resource, 42),
-        "Reason: Resource texture.tux failed with code 0x002a");
+    EXPECT_DEATH(PL_ASSERT(false, "Resource {} failed with code 0x{:04x}", resource, 42), "Reason: Resource texture.tux failed with code 0x002a");
 }
 
 TEST(AssertTest, ReleaseEvaluatesFailureArgumentsExactlyOnce)

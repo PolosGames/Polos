@@ -14,7 +14,7 @@
 namespace polos::ecs
 {
 
-enum class ComponentType : std::uint8_t
+enum class component_type : std::uint8_t
 {
     kInfo,
     kVisibility,
@@ -28,22 +28,22 @@ enum class ComponentType : std::uint8_t
 };
 
 template<typename T>
-concept Component = requires {
-    { T::kType } -> std::convertible_to<ComponentType>;
+concept component = requires {
+    { T::kType } -> std::convertible_to<component_type>;
 };
 
-inline constexpr std::uint8_t kMaxComponents = static_cast<std::uint8_t>(ComponentType::kMaxComponents);
+inline constexpr std::uint8_t kMaxComponents = static_cast<std::uint8_t>(component_type::kMaxComponents);
 
 }// namespace polos::ecs
 
-#define DEFINE_COMPONENT_LOG_FORMAT(ComponentName, Fmt, ...)                                      \
-    template<>                                                                                    \
-    struct std::formatter<ComponentName> : std::formatter<std::string_view>                       \
-    {                                                                                             \
-        auto format(ComponentName const& tComponent, std::format_context& tCtx) const             \
-        {                                                                                         \
-            return std::formatter<std::string_view>::format(std::format(Fmt, __VA_ARGS__), tCtx); \
-        }                                                                                         \
+#define DEFINE_COMPONENT_LOG_FORMAT(ComponentName, Fmt, ...)                                       \
+    template<>                                                                                     \
+    struct std::formatter<ComponentName> : std::formatter<std::string_view>                        \
+    {                                                                                              \
+        auto format(ComponentName const& t_component, std::format_context& t_ctx) const            \
+        {                                                                                          \
+            return std::formatter<std::string_view>::format(std::format(Fmt, __VA_ARGS__), t_ctx); \
+        }                                                                                          \
     }
 
 #endif// POLOS_ECS_COMPONENT_HPP

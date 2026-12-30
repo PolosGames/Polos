@@ -16,24 +16,24 @@
 namespace polos::input
 {
 
-struct InputState
+struct input_state
 {
-    std::bitset<512> keysDown;
-    std::bitset<512> keysPressed;
-    std::bitset<512> keysReleased;
+    std::bitset<512> keys_down;
+    std::bitset<512> keys_pressed;
+    std::bitset<512> keys_released;
 
-    glm::vec2 mousePos;
-    glm::vec2 mouseDelta;
+    glm::vec2 mouse_pos;
+    glm::vec2 mouse_delta;
 };
 
-extern POLOS_API InputState gInputState;
+extern POLOS_API input_state g_input_state;
 
 /// Register input event handlers during engine startup.
-POLOS_API auto Initialize() -> void;
+POLOS_API auto initialize() -> void;
 
-[[nodiscard]] auto POLOS_API IsKeyDown(std::int32_t tKey) -> bool;
-[[nodiscard]] auto POLOS_API IsKeyPressed(std::int32_t tKey) -> bool;
-[[nodiscard]] auto POLOS_API IsKeyReleased(std::int32_t tKey) -> bool;
+[[nodiscard]] auto POLOS_API is_key_down(std::int32_t t_key) -> bool;
+[[nodiscard]] auto POLOS_API is_key_pressed(std::int32_t t_key) -> bool;
+[[nodiscard]] auto POLOS_API is_key_released(std::int32_t t_key) -> bool;
 
 }// namespace polos::input
 

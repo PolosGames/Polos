@@ -23,54 +23,60 @@ inline constexpr std::uint8_t const kSceneErrorDomainId{0x08U};
 /// This class also controls creation of error-codes that are related to a domain's (Engine component) error enums.
 /// This class also must be inherited for each domain that is intended to be created. Each domain has a pre-defined
 /// domain-id which should be consumed when initializing this base class.
-class ErrorDomain
+class error_domain
 {
 public:
     /// @brief Domain specific id type.
-    using IdType = std::uint8_t;
+    using id_type = std::uint8_t;
 
     /// @brief Underlying type for all error codes belonging to a domain
-    using CodeType = std::uint8_t;
+    using code_type = std::uint8_t;
 
-    ErrorDomain(ErrorDomain const&) = delete;
-    ErrorDomain(ErrorDomain&&)      = delete;
+    error_domain(error_domain const&) = delete;
+    error_domain(error_domain&&)      = delete;
 
-    ErrorDomain& operator=(ErrorDomain const&) = delete;
-    ErrorDomain& operator=(ErrorDomain&&)      = delete;
+    error_domain& operator=(error_domain const&) = delete;
+    error_domain& operator=(error_domain&&)      = delete;
 
     ///
     /// @brief Returns the name of the error domain
     /// @return Name of error domain in a null-terminated string.
     ///
-    [[nodiscard]] virtual auto Name() const -> std::string_view = 0;
+    [[nodiscard]] virtual auto name() const -> std::string_view = 0;
 
     ///
     /// @brief Determines and returns the message that is corresponding to the error-code given.
     /// @return Name of error domain in a null-terminated string.
     ///
-    [[nodiscard]] virtual auto Message(CodeType tCode) const -> std::string_view = 0;
+    [[nodiscard]] virtual auto message(code_type t_code) const -> std::string_view = 0;
 
     ///
     /// @brief Returns the pre-determined id for this domain
     /// @return Id for this domain
     ///
-    [[nodiscard]] constexpr IdType Id() const
-    { return mId; }
+    [[nodiscard]] constexpr id_type id() const
+    {
+        return m_id;
+    }
 protected:
-    constexpr explicit ErrorDomain(IdType tId)
-        : mId{tId}
+    constexpr explicit error_domain(id_type t_id)
+        : m_id{t_id}
     {}
 
-    ~ErrorDomain() = default;
+    ~error_domain() = default;
 private:
-    IdType const mId;
+    id_type const m_id;
 };
 
-constexpr auto operator==(ErrorDomain const& tLhs, ErrorDomain const& tRhs) -> bool
-{ return tLhs.Id() == tRhs.Id(); }
+constexpr auto operator==(error_domain const& t_lhs, error_domain const& t_rhs) -> bool
+{
+    return t_lhs.id() == t_rhs.id();
+}
 
-constexpr auto operator!=(ErrorDomain const& tLhs, ErrorDomain const& tRhs) -> bool
-{ return !operator==(tLhs, tRhs); }
+constexpr auto operator!=(error_domain const& t_lhs, error_domain const& t_rhs) -> bool
+{
+    return !operator==(t_lhs, t_rhs);
+}
 
 }// namespace polos::utils
 

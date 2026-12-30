@@ -26,52 +26,52 @@ namespace polos::ecs
 namespace polos::rendering
 {
 
-struct FrameData;
-struct Shader;
-class RenderContext;
-class Buffer;
+struct frame_data;
+struct shader;
+class render_context;
+class buffer;
 
-class RenderCompositor
+class render_compositor
 {
 public:
-    struct CreationDetails
+    struct creation_details
     {
     };
 
-    RenderCompositor()  = default;
-    ~RenderCompositor() = default;
+    render_compositor()  = default;
+    ~render_compositor() = default;
 
-    RenderCompositor(RenderCompositor const&);
-    RenderCompositor(RenderCompositor&&);
-    RenderCompositor& operator=(RenderCompositor const&);
-    RenderCompositor& operator=(RenderCompositor&&);
+    render_compositor(render_compositor const&);
+    render_compositor(render_compositor&&);
+    render_compositor& operator=(render_compositor const&);
+    render_compositor& operator=(render_compositor&&);
 
-    auto Create(CreationDetails const& tDetails) -> Result<void>;
-    auto Destroy() -> void;
-    auto RecreateTargets() -> Result<void>;
+    auto create(creation_details const& t_details) -> result<void>;
+    auto destroy() -> void;
+    auto recreate_targets() -> result<void>;
 
-    auto Prepare(FrameData const& tFrameData) -> void;
-    auto Record(FrameData& tFrameData) -> int32_t;
+    auto prepare(frame_data const& t_frame_data) -> void;
+    auto record(frame_data& t_frame_data) -> int32_t;
 private:
-    auto createTargets() -> Result<void>;
-    auto releaseTargets() -> void;
-    auto createColorTarget() -> bool;
-    auto createDepthTarget() -> bool;
+    auto create_targets_() -> result<void>;
+    auto release_targets_() -> void;
+    auto create_color_target_() -> bool;
+    auto create_depth_target_() -> bool;
 
-    std::array<FrameTargets, Settings::kMaxFramesInFlight> mFrameTargets;
-    std::shared_ptr<Shader const>                          mForwardVertexShader;
-    std::shared_ptr<Shader const>                          mForwardFragmentShader;
-    std::shared_ptr<Shader const>                          mMainComputeShader;
-    std::shared_ptr<Shader const>                          mDebugVertexShader;
-    std::shared_ptr<Shader const>                          mDebugFragmentShader;
+    std::array<frame_targets, settings::kMaxFramesInFlight> m_frame_targets;
+    std::shared_ptr<shader const>                           m_forward_vertex_shader;
+    std::shared_ptr<shader const>                           m_forward_fragment_shader;
+    std::shared_ptr<shader const>                           m_main_compute_shader;
+    std::shared_ptr<shader const>                           m_debug_vertex_shader;
+    std::shared_ptr<shader const>                           m_debug_fragment_shader;
 
-    std::array<std::unique_ptr<Buffer>, Settings::kMaxFramesInFlight> mCameraUniforms;
-    std::unique_ptr<Buffer>                                           mInstanceBuffer;
-    std::array<std::unique_ptr<Buffer>, Settings::kMaxFramesInFlight> mLightInstances;
+    std::array<std::unique_ptr<buffer>, settings::kMaxFramesInFlight> m_camera_uniforms;
+    std::unique_ptr<buffer>                                           m_instance_buffer;
+    std::array<std::unique_ptr<buffer>, settings::kMaxFramesInFlight> m_light_instances;
 
-    std::unique_ptr<ForwardShadingPass> mForwardShadingPass;
-    std::unique_ptr<DebugRenderPass>    mDebugRenderPass;
-    std::unique_ptr<UiRenderPass>       mUiRenderPass;
+    std::unique_ptr<forward_shading_pass> m_forward_shading_pass;
+    std::unique_ptr<debug_render_pass>    m_debug_render_pass;
+    std::unique_ptr<ui_render_pass>       m_ui_render_pass;
 };
 
 }// namespace polos::rendering

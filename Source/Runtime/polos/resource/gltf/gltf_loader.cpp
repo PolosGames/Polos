@@ -34,117 +34,117 @@ namespace polos::resource::model
 namespace
 {
 // Reuse the parser across loads on the same worker. Its parse state is thread-local.
-thread_local fastgltf::Parser gParser;
+thread_local fastgltf::Parser g_parser;
 
 using fastgltf::AccessorType;
 using fastgltf::ComponentType;
-using rendering::AABB;
-using rendering::Mesh;
-using rendering::MeshPrimitiveData;
-using rendering::MeshVertex;
-using rendering::Node;
+using rendering::aabb;
+using rendering::mesh;
+using rendering::mesh_primitive_data;
+using rendering::mesh_vertex;
+using rendering::node;
 using namespace std::string_view_literals;
 
-auto HasAccessorData(fastgltf::Asset const& tAsset, fastgltf::Accessor const& tAccessor) -> bool
+auto has_accessor_data(fastgltf::Asset const& t_asset, fastgltf::Accessor const& t_accessor) -> bool
 {
-    if (!tAccessor.bufferViewIndex)
+    if (!t_accessor.bufferViewIndex)
     {
         return false;
     }
-    if (tAccessor.sparse)
+    if (t_accessor.sparse)
     {
         return false;
     }
-    if (fastgltf::validateAccessorBounds(tAsset, tAccessor) != fastgltf::Error::None)
+    if (fastgltf::validateAccessorBounds(t_asset, t_accessor) != fastgltf::Error::None)
     {
         return false;
     }
 
-    auto const& view = tAsset.bufferViews[*tAccessor.bufferViewIndex];
-    auto const& data = tAsset.buffers[view.bufferIndex].data;
+    auto const& view = t_asset.bufferViews[*t_accessor.bufferViewIndex];
+    auto const& data = t_asset.buffers[view.bufferIndex].data;
     return std::holds_alternative<fastgltf::sources::Array>(data) || std::holds_alternative<fastgltf::sources::Vector>(data) ||
            std::holds_alternative<fastgltf::sources::ByteView>(data);
 }
 
 template<auto Member>
-using VertexMember = std::integral_constant<decltype(Member), Member>;
+using vertex_member = std::integral_constant<decltype(Member), Member>;
 
 template<auto Member, typename Element>
-auto ReadAttribute(fastgltf::Asset const& tAsset, fastgltf::Accessor const& tAccessor, std::span<MeshVertex> tVertices) -> bool
+auto read_attribute(fastgltf::Asset const& t_asset, fastgltf::Accessor const& t_accessor, std::span<mesh_vertex> t_vertices) -> bool
 {
-    if (tAccessor.type != fastgltf::ElementTraits<Element>::type)
+    if (t_accessor.type != fastgltf::ElementTraits<Element>::type)
     {
         return false;
     }
 
-    constexpr bool isTexCoord = std::is_same_v<VertexMember<Member>, VertexMember<&MeshVertex::texCoord>>;
-    constexpr bool isColor    = std::is_same_v<VertexMember<Member>, VertexMember<&MeshVertex::color>>;
-    if (tAccessor.normalized)
+    constexpr bool kIsTexCoord = std::is_same_v<vertex_member<Member>, vertex_member<&mesh_vertex::tex_coord>>;
+    constexpr bool kIsColor    = std::is_same_v<vertex_member<Member>, vertex_member<&mesh_vertex::color>>;
+    if (t_accessor.normalized)
     {
-        constexpr bool supportsNormalized = isTexCoord || isColor;
-        if (!supportsNormalized)
+        constexpr bool kSupportsNormalized = kIsTexCoord || kIsColor;
+        if (!kSupportsNormalized)
         {
             return false;
         }
 
-        bool const isUnsigned = tAccessor.componentType == ComponentType::UnsignedByte || tAccessor.componentType == ComponentType::UnsignedShort;
-        if (!isUnsigned)
+        bool const is_unsigned = t_accessor.componentType == ComponentType::UnsignedByte || t_accessor.componentType == ComponentType::UnsignedShort;
+        if (!is_unsigned)
         {
             return false;
         }
     }
-    else if (tAccessor.componentType != ComponentType::Float)
+    else if (t_accessor.componentType != ComponentType::Float)
     {
         return false;
     }
 
-    fastgltf::iterateAccessorWithIndex<Element>(tAsset, tAccessor, [&](Element tValue, size_t tIndex) {
-        if constexpr (isTexCoord)
+    fastgltf::iterateAccessorWithIndex<Element>(t_asset, t_accessor, [&](Element t_value, size_t t_index) {
+        if constexpr (kIsTexCoord)
         {
-            tVertices[tIndex].texCoord = {tValue.x, 1.0F - tValue.y};
+            t_vertices[t_index].tex_coord = {t_value.x, 1.0F - t_value.y};
         }
-        else if constexpr (isColor && std::is_same_v<Element, glm::vec3>)
+        else if constexpr (kIsColor && std::is_same_v<Element, glm::vec3>)
         {
-            tVertices[tIndex].color = glm::vec4(tValue, 1.0F);
+            t_vertices[t_index].color = glm::vec4(t_value, 1.0F);
         }
         else
         {
-            tVertices[tIndex].*Member = tValue;
+            t_vertices[t_index].*Member = t_value;
         }
     });
     return true;
 }
 
-auto ReadColor(fastgltf::Asset const& tAsset, fastgltf::Accessor const& tAccessor, std::span<MeshVertex> tVertices) -> bool
+auto read_color(fastgltf::Asset const& t_asset, fastgltf::Accessor const& t_accessor, std::span<mesh_vertex> t_vertices) -> bool
 {
-    if (tAccessor.type == AccessorType::Vec3)
+    if (t_accessor.type == AccessorType::Vec3)
     {
-        return ReadAttribute<&MeshVertex::color, glm::vec3>(tAsset, tAccessor, tVertices);
+        return read_attribute<&mesh_vertex::color, glm::vec3>(t_asset, t_accessor, t_vertices);
     }
-    return ReadAttribute<&MeshVertex::color, glm::vec4>(tAsset, tAccessor, tVertices);
+    return read_attribute<&mesh_vertex::color, glm::vec4>(t_asset, t_accessor, t_vertices);
 }
 
-inline constexpr utils::ConstexprMap kAttribReaders(
+inline constexpr utils::constexpr_map kAttribReaders(
     std::array{
-        utils::Pair("POSITION"sv, &ReadAttribute<&MeshVertex::position, glm::vec3>),
-        utils::Pair("NORMAL"sv, &ReadAttribute<&MeshVertex::normal, glm::vec3>),
-        utils::Pair("TANGENT"sv, &ReadAttribute<&MeshVertex::tangent, glm::vec4>),
-        utils::Pair("TEXCOORD_0"sv, &ReadAttribute<&MeshVertex::texCoord, glm::vec2>),
-        utils::Pair("COLOR_0"sv, &ReadColor),
+        utils::pair("POSITION"sv, &read_attribute<&mesh_vertex::position, glm::vec3>),
+        utils::pair("NORMAL"sv, &read_attribute<&mesh_vertex::normal, glm::vec3>),
+        utils::pair("TANGENT"sv, &read_attribute<&mesh_vertex::tangent, glm::vec4>),
+        utils::pair("TEXCOORD_0"sv, &read_attribute<&mesh_vertex::tex_coord, glm::vec2>),
+        utils::pair("COLOR_0"sv, &read_color),
     });
 
-auto ReadIndices(fastgltf::Asset const& tAsset, fastgltf::Primitive const& tPrimitive, MeshPrimitiveData& tTarget) -> bool
+auto read_indices(fastgltf::Asset const& t_asset, fastgltf::Primitive const& t_primitive, mesh_primitive_data& t_target) -> bool
 {
-    if (!tPrimitive.indicesAccessor)
+    if (!t_primitive.indicesAccessor)
     {
         return false;
     }
-    if (*tPrimitive.indicesAccessor >= tAsset.accessors.size())
+    if (*t_primitive.indicesAccessor >= t_asset.accessors.size())
     {
         return false;
     }
 
-    auto const& accessor = tAsset.accessors[*tPrimitive.indicesAccessor];
+    auto const& accessor = t_asset.accessors[*t_primitive.indicesAccessor];
     if (accessor.type != AccessorType::Scalar)
     {
         return false;
@@ -158,39 +158,39 @@ auto ReadIndices(fastgltf::Asset const& tAsset, fastgltf::Primitive const& tPrim
         return false;
     }
 
-    bool const isUnsigned = accessor.componentType == ComponentType::UnsignedByte || accessor.componentType == ComponentType::UnsignedShort ||
-                            accessor.componentType == ComponentType::UnsignedInt;
-    if (!isUnsigned)
+    bool const is_unsigned = accessor.componentType == ComponentType::UnsignedByte || accessor.componentType == ComponentType::UnsignedShort ||
+                             accessor.componentType == ComponentType::UnsignedInt;
+    if (!is_unsigned)
     {
         return false;
     }
-    if (!HasAccessorData(tAsset, accessor))
+    if (!has_accessor_data(t_asset, accessor))
     {
         return false;
     }
 
-    auto const& view = tAsset.bufferViews[*accessor.bufferViewIndex];
+    auto const& view = t_asset.bufferViews[*accessor.bufferViewIndex];
     if (view.byteStride)
     {
         return false;
     }
 
-    tTarget.primitiveIndices.resize(accessor.count);
-    fastgltf::copyFromAccessor<std::uint32_t>(tAsset, accessor, tTarget.primitiveIndices.data());
-    return std::ranges::all_of(tTarget.primitiveIndices, [&](std::uint32_t tIndex) {
-        return tIndex < tTarget.primitiveVertices.size();
+    t_target.primitive_indices.resize(accessor.count);
+    fastgltf::copyFromAccessor<std::uint32_t>(t_asset, accessor, t_target.primitive_indices.data());
+    return std::ranges::all_of(t_target.primitive_indices, [&](std::uint32_t t_index) {
+        return t_index < t_target.primitive_vertices.size();
     });
 }
 
-auto ReadPositionBound(fastgltf::AccessorBoundsArray const& tBound) -> glm::vec3
+auto read_position_bound(fastgltf::AccessorBoundsArray const& t_bound) -> glm::vec3
 {
-    auto const* values = tBound.data<double>();
+    auto const* values = t_bound.data<double>();
     return glm::vec3(static_cast<float>(values[0]), static_cast<float>(values[1]), static_cast<float>(values[2]));
 }
 
-auto ToAddressMode(fastgltf::Wrap tWrap) -> VkSamplerAddressMode
+auto to_address_mode(fastgltf::Wrap t_wrap) -> VkSamplerAddressMode
 {
-    switch (tWrap)
+    switch (t_wrap)
     {
         case fastgltf::Wrap::ClampToEdge: return VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
         case fastgltf::Wrap::MirroredRepeat: return VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT;
@@ -199,85 +199,85 @@ auto ToAddressMode(fastgltf::Wrap tWrap) -> VkSamplerAddressMode
     return VK_SAMPLER_ADDRESS_MODE_REPEAT;
 }
 
-auto ReadSampler(fastgltf::Sampler const& tSampler) -> rendering::SamplerDetails
+auto read_sampler(fastgltf::Sampler const& t_sampler) -> rendering::sampler_details
 {
     using fastgltf::Filter;
-    auto const min        = tSampler.minFilter.value_or(Filter::LinearMipMapLinear);
-    bool const nearestMin = min == Filter::Nearest || min == Filter::NearestMipMapNearest || min == Filter::NearestMipMapLinear;
-    bool const nearestMip = min == Filter::NearestMipMapNearest || min == Filter::LinearMipMapNearest;
+    auto const min         = t_sampler.minFilter.value_or(Filter::LinearMipMapLinear);
+    bool const nearest_min = min == Filter::Nearest || min == Filter::NearestMipMapNearest || min == Filter::NearestMipMapLinear;
+    bool const nearest_mip = min == Filter::NearestMipMapNearest || min == Filter::LinearMipMapNearest;
 
     return {
-        .minFilter    = nearestMin ? VK_FILTER_NEAREST : VK_FILTER_LINEAR,
-        .magFilter    = tSampler.magFilter == Filter::Nearest ? VK_FILTER_NEAREST : VK_FILTER_LINEAR,
-        .mipmap       = nearestMip ? VK_SAMPLER_MIPMAP_MODE_NEAREST : VK_SAMPLER_MIPMAP_MODE_LINEAR,
-        .addressModeU = ToAddressMode(tSampler.wrapS),
-        .addressModeV = ToAddressMode(tSampler.wrapT),
+        .min_filter     = nearest_min ? VK_FILTER_NEAREST : VK_FILTER_LINEAR,
+        .mag_filter     = t_sampler.magFilter == Filter::Nearest ? VK_FILTER_NEAREST : VK_FILTER_LINEAR,
+        .mipmap         = nearest_mip ? VK_SAMPLER_MIPMAP_MODE_NEAREST : VK_SAMPLER_MIPMAP_MODE_LINEAR,
+        .address_mode_u = to_address_mode(t_sampler.wrapS),
+        .address_mode_v = to_address_mode(t_sampler.wrapT),
     };
 }
 
-auto ReadMaterialTextures(fastgltf::Asset const& tAsset, std::span<ResourceId const> tMaterials, LoadedModel& tModel) -> bool
+auto read_material_textures(fastgltf::Asset const& t_asset, std::span<resource_id const> t_materials, loaded_model& t_model) -> bool
 {
-    for (std::size_t i{0U}; i < tMaterials.size(); ++i)
+    for (std::size_t i{0U}; i < t_materials.size(); ++i)
     {
-        auto const& baseColor = tAsset.materials[i].pbrData.baseColorTexture;
-        if (!baseColor)
+        auto const& base_color = t_asset.materials[i].pbrData.baseColorTexture;
+        if (!base_color)
         {
             continue;
         }
-        if (baseColor->textureIndex >= tAsset.textures.size())
+        if (base_color->textureIndex >= t_asset.textures.size())
         {
             return false;
         }
 
-        auto const& texture = tAsset.textures[baseColor->textureIndex];
-        if ((texture.imageIndex && *texture.imageIndex >= tAsset.images.size()) || (texture.samplerIndex && *texture.samplerIndex >= tAsset.samplers.size()))
+        auto const& texture = t_asset.textures[base_color->textureIndex];
+        if ((texture.imageIndex && *texture.imageIndex >= t_asset.images.size()) || (texture.samplerIndex && *texture.samplerIndex >= t_asset.samplers.size()))
         {
             return false;
         }
 
-        LoadedModel::MaterialTexture binding{.image = 0, .sampler = rendering::SamplerDetails{}};
+        loaded_model::material_texture binding{.image = 0, .sampler = rendering::sampler_details{}};
         if (texture.imageIndex)
         {
-            auto const& image = tAsset.images[*texture.imageIndex];
+            auto const& image = t_asset.images[*texture.imageIndex];
             if (auto const* uri = std::get_if<fastgltf::sources::URI>(&image.data))
             {
                 // The preprocessor uses the image file stem for the catalog ID.
                 auto const name = std::filesystem::path(std::string_view(uri->uri->path())).stem().string();
-                binding.image   = utils::RegisterString("texture." + name);
+                binding.image   = utils::register_string("texture." + name);
             }
         }
         if (texture.samplerIndex)
         {
-            binding.sampler = ReadSampler(tAsset.samplers[*texture.samplerIndex]);
+            binding.sampler = read_sampler(t_asset.samplers[*texture.samplerIndex]);
         }
-        tModel.materialTextures.emplace(tMaterials[i], binding);
+        t_model.material_textures.emplace(t_materials[i], binding);
     }
     return true;
 }
 
-auto ProcessMesh(
-    fastgltf::Asset const&      tAsset,
-    Mesh&                       tTarget,
-    std::string_view            tMeshId,
-    LoadedModel&                tModel,
-    fastgltf::Mesh const&       tInput,
-    std::span<ResourceId const> tMaterials) -> bool
+auto process_mesh(
+    fastgltf::Asset const&       t_asset,
+    mesh&                        t_target,
+    std::string_view             t_mesh_id,
+    loaded_model&                t_model,
+    fastgltf::Mesh const&        t_input,
+    std::span<resource_id const> t_materials) -> bool
 {
-    if (tInput.primitives.empty())
+    if (t_input.primitives.empty())
     {
         return false;
     }
 
-    tTarget.primitives.reserve(tInput.primitives.size());
-    tTarget.bounds.min = glm::vec3(std::numeric_limits<float>::infinity());
-    tTarget.bounds.max = -tTarget.bounds.min;
+    t_target.primitives.reserve(t_input.primitives.size());
+    t_target.bounds.min = glm::vec3(std::numeric_limits<float>::infinity());
+    t_target.bounds.max = -t_target.bounds.min;
 
-    for (size_t i{0U}; i < tInput.primitives.size(); ++i)
+    for (size_t i{0U}; i < t_input.primitives.size(); ++i)
     {
-        MeshPrimitiveData meshPrim{
-            .name = tTarget.name + "." + std::to_string(i),
+        mesh_primitive_data mesh_prim{
+            .name = t_target.name + "." + std::to_string(i),
         };
-        fastgltf::Primitive const& primitive = tInput.primitives[i];
+        fastgltf::Primitive const& primitive = t_input.primitives[i];
 
         if (primitive.type != fastgltf::PrimitiveType::Triangles)
         {
@@ -289,33 +289,33 @@ auto ProcessMesh(
         {
             return false;
         }
-        if (position->accessorIndex >= tAsset.accessors.size())
+        if (position->accessorIndex >= t_asset.accessors.size())
         {
             return false;
         }
 
-        auto const& positions = tAsset.accessors[position->accessorIndex];
-        if (!HasAccessorData(tAsset, positions))
+        auto const& positions = t_asset.accessors[position->accessorIndex];
+        if (!has_accessor_data(t_asset, positions))
         {
             return false;
         }
         if (!positions.min || !positions.max)
         {
-            LogError("Missing POSITION bounds for {}", tTarget.name);
+            LogError("Missing POSITION bounds for {}", t_target.name);
             return false;
         }
 
         if (primitive.materialIndex)
         {
-            if (*primitive.materialIndex >= tMaterials.size())
+            if (*primitive.materialIndex >= t_materials.size())
             {
                 return false;
             }
             // The preprocessor writes the material IDs in glTF material order.
-            meshPrim.material = tMaterials[*primitive.materialIndex];
+            mesh_prim.material = t_materials[*primitive.materialIndex];
         }
 
-        meshPrim.primitiveVertices.resize(positions.count);
+        mesh_prim.primitive_vertices.resize(positions.count);
         for (auto const& attribute : primitive.attributes)
         {
             auto const reader = kAttribReaders[std::string_view(attribute.name)];
@@ -323,66 +323,66 @@ auto ProcessMesh(
             {
                 continue;
             }
-            if (attribute.accessorIndex >= tAsset.accessors.size())
+            if (attribute.accessorIndex >= t_asset.accessors.size())
             {
                 return false;
             }
 
-            auto const& accessor = tAsset.accessors[attribute.accessorIndex];
+            auto const& accessor = t_asset.accessors[attribute.accessorIndex];
             if (accessor.count != positions.count)
             {
-                LogError("{} vertex count differs from POSITION for {}", attribute.name, meshPrim.name);
+                LogError("{} vertex count differs from POSITION for {}", attribute.name, mesh_prim.name);
                 return false;
             }
-            if (!HasAccessorData(tAsset, accessor))
+            if (!has_accessor_data(t_asset, accessor))
             {
-                LogError("Invalid {} accessor data for {}", attribute.name, meshPrim.name);
+                LogError("Invalid {} accessor data for {}", attribute.name, mesh_prim.name);
                 return false;
             }
-            if (!(*reader)(tAsset, accessor, meshPrim.primitiveVertices))
+            if (!(*reader)(t_asset, accessor, mesh_prim.primitive_vertices))
             {
-                LogError("Unsupported {} accessor format for {}", attribute.name, meshPrim.name);
+                LogError("Unsupported {} accessor format for {}", attribute.name, mesh_prim.name);
                 return false;
             }
         }
 
-        if (!ReadIndices(tAsset, primitive, meshPrim))
+        if (!read_indices(t_asset, primitive, mesh_prim))
         {
-            LogError("Invalid index accessor for {}", meshPrim.name);
+            LogError("Invalid index accessor for {}", mesh_prim.name);
             return false;
         }
 
-        meshPrim.bounds = AABB{
-            .max = ReadPositionBound(*positions.max),
-            .min = ReadPositionBound(*positions.min),
+        mesh_prim.bounds = aabb{
+            .max = read_position_bound(*positions.max),
+            .min = read_position_bound(*positions.min),
         };
-        tTarget.bounds.min = glm::min(tTarget.bounds.min, meshPrim.bounds->min);
-        tTarget.bounds.max = glm::max(tTarget.bounds.max, meshPrim.bounds->max);
+        t_target.bounds.min = glm::min(t_target.bounds.min, mesh_prim.bounds->min);
+        t_target.bounds.max = glm::max(t_target.bounds.max, mesh_prim.bounds->max);
 
-        auto const id = utils::RegisterString(std::format("{}.{}", tMeshId, i));
-        tTarget.primitives.push_back(id);
-        tModel.primitives.push_back({.first = id, .second = std::move(meshPrim)});
+        auto const id = utils::register_string(std::format("{}.{}", t_mesh_id, i));
+        t_target.primitives.push_back(id);
+        t_model.primitives.push_back({.first = id, .second = std::move(mesh_prim)});
     }
 
     return true;
 }
 }// namespace
 
-auto LoadGltf(std::filesystem::path const& tPath, std::string_view tId) -> std::unique_ptr<LoadedModel>
+auto load_gltf(std::filesystem::path const& t_path, std::string_view t_id) -> std::unique_ptr<loaded_model>
 {
-    std::ifstream file(tPath);
+    std::ifstream file(t_path);
     if (!file)
     {
-        LogError("Could not open model descriptor: {}", tPath.string());
+        LogError("Could not open model descriptor: {}", t_path.string());
         return nullptr;
     }
 
-    auto const        tree      = utils::yaml::Parse(file);
-    auto const        modelYaml = tree.crootref();
-    auto const        id        = utils::yaml::Scalar(utils::yaml::Find(modelYaml, "id"));
-    std::string const modelName{id.substr(id.find('.') + 1U)};
+    auto const        tree       = utils::yaml::parse(file);
+    auto const        model_yaml = tree.crootref();
+    auto const        id         = utils::yaml::scalar(utils::yaml::find(model_yaml, "id"));
+    std::string const model_name{id.substr(id.find('.') + 1U)};
     // Model descriptors live in Resources/Models. Their paths are relative to Resources.
-    auto const path = tPath.parent_path().parent_path() / utils::yaml::Scalar(utils::yaml::Find(modelYaml, "path"));
+    auto const path = t_path.parent_path().parent_path() / utils::yaml::scalar(utils::yaml::find(model_yaml, "path"));
 
     auto data = fastgltf::GltfDataBuffer::FromPath(path);
     if (data.has_error())
@@ -391,42 +391,42 @@ auto LoadGltf(std::filesystem::path const& tPath, std::string_view tId) -> std::
         return nullptr;
     }
 
-    auto assetRes = gParser.loadGltf(
+    auto asset_res = g_parser.loadGltf(
         data.get(), path.parent_path(),
         fastgltf::Options::LoadExternalBuffers | fastgltf::Options::GenerateMeshIndices | fastgltf::Options::DecomposeNodeMatrices);
-    if (assetRes.has_error())
+    if (asset_res.has_error())
     {
-        LogError("Could not parse model file {}: {}", path.string(), fastgltf::getErrorMessage(assetRes.error()));
+        LogError("Could not parse model file {}: {}", path.string(), fastgltf::getErrorMessage(asset_res.error()));
         return nullptr;
     }
 
-    fastgltf::Asset const& asset = assetRes.get();
+    fastgltf::Asset const& asset = asset_res.get();
 
 #if !defined(NDEBUG)
     if (auto res = fastgltf::validate(asset); res != fastgltf::Error::None)
     {
-        LogError("Invalid model {}: {}", modelName, fastgltf::getErrorMessage(res));
+        LogError("Invalid model {}: {}", model_name, fastgltf::getErrorMessage(res));
         return nullptr;
     }
 #endif
 
-    std::vector<ResourceId> materials;
-    auto const              matSeq = utils::yaml::Find(modelYaml, "materials");
-    if (matSeq.readable() && matSeq.is_seq())
+    std::vector<resource_id> materials;
+    auto const               mat_seq = utils::yaml::find(model_yaml, "materials");
+    if (mat_seq.readable() && mat_seq.is_seq())
     {
-        materials.reserve(matSeq.num_children());
-        for (auto material : matSeq.children())
+        materials.reserve(mat_seq.num_children());
+        for (auto material : mat_seq.children())
         {
-            materials.push_back(utils::RegisterString(utils::yaml::Scalar(utils::yaml::Find(material, "id"))));
+            materials.push_back(utils::register_string(utils::yaml::scalar(utils::yaml::find(material, "id"))));
         }
     }
 
-    auto  loaded = std::make_unique<LoadedModel>();
+    auto  loaded = std::make_unique<loaded_model>();
     auto& model  = loaded->model;
-    model.name   = modelName;
-    if (materials.size() > asset.materials.size() || !ReadMaterialTextures(asset, materials, *loaded))
+    model.name   = model_name;
+    if (materials.size() > asset.materials.size() || !read_material_textures(asset, materials, *loaded))
     {
-        LogError("Invalid material texture references in {}", modelName);
+        LogError("Invalid material texture references in {}", model_name);
         return nullptr;
     }
     model.meshes.resize(asset.meshes.size());
@@ -435,52 +435,52 @@ auto LoadGltf(std::filesystem::path const& tPath, std::string_view tId) -> std::
     {
         auto const& input = asset.meshes[i];
         auto&       mesh  = model.meshes[i];
-        mesh.name         = input.name.empty() ? "mesh." + modelName + std::to_string(i) : "mesh." + std::string(input.name);
+        mesh.name         = input.name.empty() ? "mesh." + model_name + std::to_string(i) : "mesh." + std::string(input.name);
 
-        auto const meshId = std::format("{}.mesh.{}", tId.empty() ? std::string_view(id) : tId, i);
-        if (!ProcessMesh(asset, mesh, meshId, *loaded, input, materials))
+        auto const mesh_id = std::format("{}.mesh.{}", t_id.empty() ? std::string_view(id) : t_id, i);
+        if (!process_mesh(asset, mesh, mesh_id, *loaded, input, materials))
         {
-            LogError("Could not process mesh {} in {}", mesh.name, modelName);
+            LogError("Could not process mesh {} in {}", mesh.name, model_name);
             return nullptr;
         }
     }
 
     model.nodes.reserve(asset.nodes.size());
-    std::vector<bool> hasParent(asset.nodes.size(), false);
+    std::vector<bool> has_parent(asset.nodes.size(), false);
     for (auto const& input : asset.nodes)
     {
         auto const& trs = std::get<fastgltf::TRS>(input.transform);
-        Node        node{
-            .name      = input.name,
-            .position  = {trs.translation[0], trs.translation[1], trs.translation[2]},
-            .rotation  = {trs.rotation[3], trs.rotation[0], trs.rotation[1], trs.rotation[2]},
-            .scale     = trs.scale[0],
-            .meshIndex = std::nullopt,
-            .children  = input.children,
+        node        node_out{
+            .name       = input.name,
+            .position   = {trs.translation[0], trs.translation[1], trs.translation[2]},
+            .rotation   = {trs.rotation[3], trs.rotation[0], trs.rotation[1], trs.rotation[2]},
+            .scale      = trs.scale[0],
+            .mesh_index = std::nullopt,
+            .children   = input.children,
         };
         if (input.meshIndex)
         {
-            node.meshIndex = *input.meshIndex;
+            node_out.mesh_index = *input.meshIndex;
         }
         for (auto const child : input.children)
         {
-            hasParent[child] = true;
+            has_parent[child] = true;
         }
-        model.nodes.push_back(std::move(node));
+        model.nodes.push_back(std::move(node_out));
     }
 
     if (!asset.scenes.empty())
     {
-        auto const sceneIndex = asset.defaultScene.value_or(0U);
-        model.rootNodes       = asset.scenes[sceneIndex].nodeIndices;
+        auto const scene_index = asset.defaultScene.value_or(0U);
+        model.root_nodes       = asset.scenes[scene_index].nodeIndices;
     }
     else
     {
-        for (std::size_t i = 0U; i < hasParent.size(); ++i)
+        for (std::size_t i = 0U; i < has_parent.size(); ++i)
         {
-            if (!hasParent[i])
+            if (!has_parent[i])
             {
-                model.rootNodes.push_back(i);
+                model.root_nodes.push_back(i);
             }
         }
     }

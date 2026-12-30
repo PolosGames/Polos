@@ -14,7 +14,7 @@
 namespace polos::fs
 {
 
-enum class FilesystemErrc : utils::ErrorDomain::CodeType
+enum class filesystem_errc : utils::error_domain::code_type
 {
     kFileWasNotFound,
     kFileOpenError,
@@ -22,39 +22,45 @@ enum class FilesystemErrc : utils::ErrorDomain::CodeType
     kFilesystemErrcCount,
 };
 
-class FilesystemErrorDomain : public utils::ErrorDomain
+class filesystem_error_domain : public utils::error_domain
 {
 public:
-    using Errc = FilesystemErrc;
+    using errc = filesystem_errc;
 
-    constexpr FilesystemErrorDomain()
-        : polos::utils::ErrorDomain(polos::utils::kFilesystemErrorDomainId),
-          mMessages({
+    constexpr filesystem_error_domain()
+        : polos::utils::error_domain(polos::utils::kFilesystemErrorDomainId),
+          m_messages({
               "Could not open file.",
               "Error when opening the file!",
           })
     {}
 
-    virtual ~FilesystemErrorDomain() = default;
+    virtual ~filesystem_error_domain() = default;
 
-    [[nodiscard]] constexpr auto Name() const -> std::string_view override
-    { return "Filesystem"; }
+    [[nodiscard]] constexpr auto name() const -> std::string_view override
+    {
+        return "Filesystem";
+    }
 
-    [[nodiscard]] constexpr auto Message(CodeType tCode) const -> std::string_view override
-    { return mMessages[static_cast<std::size_t>(tCode)]; }
+    [[nodiscard]] constexpr auto message(code_type t_code) const -> std::string_view override
+    {
+        return m_messages[static_cast<std::size_t>(t_code)];
+    }
 private:
-    std::array<std::string_view const, static_cast<std::size_t>(FilesystemErrc::kFilesystemErrcCount)> const mMessages;
+    std::array<std::string_view const, static_cast<std::size_t>(filesystem_errc::kFilesystemErrcCount)> const m_messages;
 };
 
 namespace internal
 {
 
-constexpr FilesystemErrorDomain g_error_domain;
+constexpr filesystem_error_domain kErrorDomain;
 
 }// namespace internal
 
-constexpr auto MakeErrorCode(FilesystemErrorDomain::Errc tErr) -> utils::ErrorCode
-{ return utils::ErrorCode{static_cast<utils::ErrorDomain::CodeType>(tErr), internal::g_error_domain}; }
+constexpr auto make_error_code(filesystem_error_domain::errc t_err) -> utils::error_code
+{
+    return utils::error_code{static_cast<utils::error_domain::code_type>(t_err), internal::kErrorDomain};
+}
 
 }// namespace polos::fs
 

@@ -28,38 +28,38 @@ namespace
 
 #ifndef NDEBUG
 
-enum class GlfwLogLevel : std::uint8_t
+enum class glfw_log_level : std::uint8_t
 {
-    Warn,
-    Error,
-    Critical
+    kWarn,
+    kError,
+    kCritical
 };
 
-struct GlfwErrorBehavior
+struct glfw_error_behavior
 {
-    GlfwLogLevel level;
-    char const*  message;
+    glfw_log_level level;
+    char const*    message;
 };
 
-GlfwErrorBehavior GetGlfwErrorBehavior(std::int32_t tErrorCode)
+glfw_error_behavior get_glfw_error_behavior(std::int32_t t_error_code)
 {
-    switch (tErrorCode)
+    switch (t_error_code)
     {
-        case GLFW_INVALID_ENUM: return {.level = GlfwLogLevel::Warn, .message = "GLFW received an invalid enum to it's function! Desc: {0}"};
-        case GLFW_INVALID_VALUE: return {.level = GlfwLogLevel::Warn, .message = "GLFW received an invalid value to it's function! Desc: {0}"};
+        case GLFW_INVALID_ENUM: return {.level = glfw_log_level::kWarn, .message = "GLFW received an invalid enum to it's function! Desc: {0}"};
+        case GLFW_INVALID_VALUE: return {.level = glfw_log_level::kWarn, .message = "GLFW received an invalid value to it's function! Desc: {0}"};
         case GLFW_OUT_OF_MEMORY:
-            return {.level = GlfwLogLevel::Critical, .message = "A memory allocation failed within GLFW or the operating system! Desc: {0}"};
+            return {.level = glfw_log_level::kCritical, .message = "A memory allocation failed within GLFW or the operating system! Desc: {0}"};
         case GLFW_API_UNAVAILABLE:
-            return {.level = GlfwLogLevel::Error, .message = "GLFW could not find support for the requested API on the system! Desc: {0}"};
-        case GLFW_FORMAT_UNAVAILABLE: return {.level = GlfwLogLevel::Error, .message = "The requested pixel format is not supported! Desc: {0}"};
-        default: return {.level = GlfwLogLevel::Error, .message = ""};
+            return {.level = glfw_log_level::kError, .message = "GLFW could not find support for the requested API on the system! Desc: {0}"};
+        case GLFW_FORMAT_UNAVAILABLE: return {.level = glfw_log_level::kError, .message = "The requested pixel format is not supported! Desc: {0}"};
+        default: return {.level = glfw_log_level::kError, .message = ""};
     }
 }
 
 
-void GlfwErrorCallback(std::int32_t tErrorCode, const char* tDescription)
+void glfw_error_callback(std::int32_t t_error_code, const char* t_description)
 {
-    auto const behavior = GetGlfwErrorBehavior(tErrorCode);
+    auto const behavior = get_glfw_error_behavior(t_error_code);
     if (behavior.message == nullptr)
     {
         LogError("Unknown GLFW error code");
@@ -68,30 +68,30 @@ void GlfwErrorCallback(std::int32_t tErrorCode, const char* tDescription)
 
     switch (behavior.level)
     {
-        case GlfwLogLevel::Warn: LogWarn("{} {}", behavior.message, tDescription); break;
-        case GlfwLogLevel::Error: LogError("{} {}", behavior.message, tDescription); break;
-        case GlfwLogLevel::Critical: LogCritical("{} {}", behavior.message, tDescription); break;
+        case glfw_log_level::kWarn: LogWarn("{} {}", behavior.message, t_description); break;
+        case glfw_log_level::kError: LogError("{} {}", behavior.message, t_description); break;
+        case glfw_log_level::kCritical: LogCritical("{} {}", behavior.message, t_description); break;
     }
 }
 #endif
 
-void OnWindowClose()
+void on_window_close()
 {
-    communication::DispatchDefer<core::EngineTerminate>();
+    communication::dispatch_defer<core::engine_terminate>();
 }
 
 }// namespace
 
-PlatformManager* PlatformManager::sInstance{nullptr};
+platform_manager* platform_manager::s_instance{nullptr};
 
-PlatformManager::PlatformManager()
+platform_manager::platform_manager()
 {
     using namespace polos::communication;
 
-    sInstance = this;
+    s_instance = this;
 
-    Subscribe<WindowClose>([](WindowClose&) {
-        OnWindowClose();
+    subscribe<window_close>([](window_close&) {
+        on_window_close();
     });
 
 #if defined(__linux__)
@@ -112,34 +112,34 @@ PlatformManager::PlatformManager()
     glfwInitHint(GLFW_PLATFORM_WAYLAND, GLFW_TRUE);
 
     PL_ASSERT(glfwInit() == GLFW_TRUE, "Could not initialize GLFW.");// NOLINT
-    mGlfwInitialized = true;
+    m_glfw_initialized = true;
 
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 
 #ifndef NDEBUG
-    glfwSetErrorCallback(GlfwErrorCallback);
+    glfwSetErrorCallback(glfw_error_callback);
 #endif// !NDEBUG
 }
 
-PlatformManager::~PlatformManager()
+platform_manager::~platform_manager()
 {
-    mWindowSurface.reset();
-    if (mGlfwInitialized)
+    m_window_surface.reset();
+    if (m_glfw_initialized)
     {
         glfwTerminate();
     }
 
-    sInstance = nullptr;
+    s_instance = nullptr;
 }
 
-PlatformManager& PlatformManager::Get()
+platform_manager& platform_manager::get()
 {
-    return *sInstance;
+    return *s_instance;
 }
 
-bool PlatformManager::CreateNewWindow(std::int32_t tWidth, std::int32_t tHeight, std::string_view tTitle)
+bool platform_manager::create_new_window(std::int32_t t_width, std::int32_t t_height, std::string_view t_title)
 {
-    std::string const title(tTitle);
+    std::string const title(t_title);
 
 #if defined(__linux__)
     std::string const session_type(std::getenv("XDG_SESSION_TYPE"));// NOLINT
@@ -153,67 +153,68 @@ bool PlatformManager::CreateNewWindow(std::int32_t tWidth, std::int32_t tHeight,
     }
 #endif
 
-    mWindow = glfwCreateWindow(tWidth, tHeight, title.c_str(), nullptr, nullptr);
-    if (nullptr == mWindow)
+    m_window = glfwCreateWindow(t_width, t_height, title.c_str(), nullptr, nullptr);
+    if (nullptr == m_window)
     {
         LogCritical("Could not create window!");
         return false;
     }
 
-    mWindowSurface = std::make_unique<GlfwWindowSurface>(mWindow);
+    m_window_surface = std::make_unique<glfw_window_surface>(m_window);
 
-    glfwFocusWindow(mWindow);
-    glfwSetCursorPos(mWindow, static_cast<std::double_t>(tWidth) / 2.0, static_cast<std::double_t>(tHeight) / 2.0);
+    glfwFocusWindow(m_window);
+    glfwSetCursorPos(m_window, static_cast<std::double_t>(t_width) / 2.0, static_cast<std::double_t>(t_height) / 2.0);
 
     {
         using namespace polos::communication;
 
-        glfwSetWindowCloseCallback(mWindow, [](GLFWwindow* tHandle) {
-            DispatchDefer<WindowClose>(tHandle);
+        glfwSetWindowCloseCallback(m_window, [](GLFWwindow* t_handle) {
+            dispatch_defer<window_close>(t_handle);
         });
 
-        glfwSetWindowFocusCallback(mWindow, [](GLFWwindow* /**/, std::int32_t tIsFocused) {
-            DispatchDefer<WindowFocus>(tIsFocused);
+        glfwSetWindowFocusCallback(m_window, [](GLFWwindow* /**/, std::int32_t t_is_focused) {
+            dispatch_defer<window_focus>(t_is_focused);
         });
 
-        glfwSetFramebufferSizeCallback(mWindow, [](GLFWwindow* /**/, std::int32_t tNewWidth, std::int32_t tNewHeight) {
-            DispatchDefer<WindowFramebufferResize>(tNewWidth, tNewHeight);
+        glfwSetFramebufferSizeCallback(m_window, [](GLFWwindow* /**/, std::int32_t t_new_width, std::int32_t t_new_height) {
+            dispatch_defer<window_framebuffer_resize>(t_new_width, t_new_height);
         });
 
-        glfwSetWindowSizeCallback(mWindow, [](GLFWwindow* /**/, std::int32_t tNewWidth, std::int32_t tNewHeight) {
-            DispatchDefer<WindowFramebufferResize>(tNewWidth, tNewHeight);
+        glfwSetWindowSizeCallback(m_window, [](GLFWwindow* /**/, std::int32_t t_new_width, std::int32_t t_new_height) {
+            dispatch_defer<window_framebuffer_resize>(t_new_width, t_new_height);
         });
 
-        glfwSetKeyCallback(mWindow, [](GLFWwindow* /*tWindow*/, std::int32_t tKey, std::int32_t /*tScancode*/, std::int32_t tAction, std::int32_t /*tMods*/) {
-            switch (tAction)
-            {
-                case GLFW_RELEASE: DispatchDefer<input::KeyRelease>(tKey); break;
-                case GLFW_PRESS: DispatchDefer<input::KeyPress>(tKey);
-                default: break;
-            }
+        glfwSetKeyCallback(
+            m_window, [](GLFWwindow* /*t_window*/, std::int32_t t_key, std::int32_t /*t_scancode*/, std::int32_t t_action, std::int32_t /*t_mods*/) {
+                switch (t_action)
+                {
+                    case GLFW_RELEASE: dispatch_defer<input::key_release>(t_key); break;
+                    case GLFW_PRESS: dispatch_defer<input::key_press>(t_key);
+                    default: break;
+                }
+            });
+
+        glfwSetCursorPosCallback(m_window, [](GLFWwindow* /*t_window*/, double t_xpos, double t_ypos) {
+            dispatch_defer<input::mouse_move>(t_xpos, t_ypos);
         });
 
-        glfwSetCursorPosCallback(mWindow, [](GLFWwindow* /*tWindow*/, double tXpos, double tYpos) {
-            DispatchDefer<input::MouseMove>(tXpos, tYpos);
-        });
-
-        glfwSetMouseButtonCallback(mWindow, [](GLFWwindow* /*tWindow*/, std::int32_t tButton, std::int32_t tAction, std::int32_t /*tMods*/) {
-            DispatchDefer<input::MouseInput>(tButton, tAction);
+        glfwSetMouseButtonCallback(m_window, [](GLFWwindow* /*t_window*/, std::int32_t t_button, std::int32_t t_action, std::int32_t /*t_mods*/) {
+            dispatch_defer<input::mouse_input>(t_button, t_action);
         });
     }
 
     return true;
 }
 
-void PlatformManager::ChangeWindowTitle(std::string_view const tTitle)
+void platform_manager::change_window_title(std::string_view const t_title)
 {
-    std::string const title(tTitle);
-    glfwSetWindowTitle(mWindow, title.c_str());
+    std::string const title(t_title);
+    glfwSetWindowTitle(m_window, title.c_str());
 }
 
-void PlatformManager::ProcessWindowEvents(bool tWait)
+void platform_manager::process_window_events(bool t_wait)
 {
-    if (tWait)
+    if (t_wait)
     {
         glfwWaitEventsTimeout(0.016);
     }
@@ -223,14 +224,14 @@ void PlatformManager::ProcessWindowEvents(bool tWait)
     }
 }
 
-GLFWwindow* PlatformManager::GetMainWindow() const
+GLFWwindow* platform_manager::get_main_window() const
 {
-    return mWindow;
+    return m_window;
 }
 
-auto PlatformManager::GetWindowSurface() const -> IWindowSurface&
+auto platform_manager::get_window_surface() const -> i_window_surface&
 {
-    return *mWindowSurface;
+    return *m_window_surface;
 }
 
 }// namespace polos::platform

@@ -16,7 +16,7 @@
 namespace polos::rendering
 {
 
-enum class ShaderStage : std::uint8_t
+enum class shader_stage : std::uint8_t
 {
     kVertex      = VK_SHADER_STAGE_VERTEX_BIT,
     kFragment    = VK_SHADER_STAGE_FRAGMENT_BIT,
@@ -26,11 +26,11 @@ enum class ShaderStage : std::uint8_t
     kTessEval    = VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT,
 };
 
-struct Shader
+struct shader
 {
-    [[nodiscard]] static auto Create(std::span<std::byte const> tData, ShaderStage tStage) -> std::shared_ptr<Shader>;
+    [[nodiscard]] static auto create(std::span<std::byte const> t_data, shader_stage t_stage) -> std::shared_ptr<shader>;
 
-    ShaderStage    stage;
+    shader_stage   stage;
     VkShaderModule module{VK_NULL_HANDLE};
 };
 

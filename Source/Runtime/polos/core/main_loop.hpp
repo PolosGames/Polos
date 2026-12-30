@@ -10,22 +10,22 @@
 
 namespace polos::rendering
 {
-class IRenderSystem;
+class i_render_system;
 }// namespace polos::rendering
 
 namespace polos::core
 {
-class MainLoop
+class main_loop
 {
 public:
-    MainLoop();
+    main_loop();
 
-    void Run() const;
+    void run() const;
 private:
-    void on_window_close();
-    void on_engine_terminate();
+    void on_window_close_();
+    void on_engine_terminate_();
 
-    bool mIsRunning{true};
+    bool m_is_running{true};
 };
 }// namespace polos::core
 

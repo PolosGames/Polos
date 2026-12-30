@@ -13,7 +13,7 @@
 namespace polos::rendering
 {
 /// @brief A struct to hold the generated Vulkan descriptions.
-struct VertexInputDescription
+struct vertex_input_description
 {
     std::vector<VkVertexInputBindingDescription>   bindings;
     std::vector<VkVertexInputAttributeDescription> attributes;

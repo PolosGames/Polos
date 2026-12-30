@@ -11,15 +11,15 @@
 namespace polos::platform
 {
 
-struct WindowClose final : communication::BaseEvent
+struct window_close final : communication::base_event
 {
-    DECLARE_POLOS_EVENT(WindowClose);
+    DECLARE_POLOS_EVENT(window_close);
 
-    explicit WindowClose(void* tHandle)
-        : windowHandle{tHandle}
+    explicit window_close(void* t_handle)
+        : window_handle{t_handle}
     {}
 
-    void* windowHandle{nullptr};
+    void* window_handle{nullptr};
 };
 
 }// namespace polos::platform

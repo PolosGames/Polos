@@ -8,15 +8,15 @@
 namespace polos::rendering
 {
 
-auto MeshVertex::CreateVertexInputDescription() -> VertexInputDescription
+auto mesh_vertex::create_vertex_input_description() -> vertex_input_description
 {
-    VertexInputDescription description;
+    vertex_input_description description;
 
     description.attributes.reserve(5U);
 
     VkVertexInputBindingDescription const main_binding{
         .binding   = 0U,
-        .stride    = sizeof(MeshVertex),
+        .stride    = sizeof(mesh_vertex),
         .inputRate = VK_VERTEX_INPUT_RATE_VERTEX,
     };
     description.bindings.push_back(main_binding);
@@ -26,7 +26,7 @@ auto MeshVertex::CreateVertexInputDescription() -> VertexInputDescription
             .location = 0U,
             .binding  = 0U,
             .format   = VK_FORMAT_R32G32B32_SFLOAT,
-            .offset   = offsetof(MeshVertex, position),
+            .offset   = offsetof(mesh_vertex, position),
         };
         description.attributes.push_back(attr);
     }
@@ -36,7 +36,7 @@ auto MeshVertex::CreateVertexInputDescription() -> VertexInputDescription
             .location = 1U,
             .binding  = 0U,
             .format   = VK_FORMAT_R32G32B32_SFLOAT,
-            .offset   = offsetof(MeshVertex, normal),
+            .offset   = offsetof(mesh_vertex, normal),
         };
         description.attributes.push_back(attr);
     }
@@ -46,7 +46,7 @@ auto MeshVertex::CreateVertexInputDescription() -> VertexInputDescription
             .location = 2U,
             .binding  = 0U,
             .format   = VK_FORMAT_R32G32B32A32_SFLOAT,
-            .offset   = offsetof(MeshVertex, tangent),
+            .offset   = offsetof(mesh_vertex, tangent),
         };
         description.attributes.push_back(attr);
     }
@@ -56,7 +56,7 @@ auto MeshVertex::CreateVertexInputDescription() -> VertexInputDescription
             .location = 3U,
             .binding  = 0U,
             .format   = VK_FORMAT_R32G32_SFLOAT,
-            .offset   = offsetof(MeshVertex, texCoord),
+            .offset   = offsetof(mesh_vertex, tex_coord),
         };
         description.attributes.push_back(attr);
     }
@@ -66,7 +66,7 @@ auto MeshVertex::CreateVertexInputDescription() -> VertexInputDescription
             .location = 4U,
             .binding  = 0U,
             .format   = VK_FORMAT_R32G32B32A32_SFLOAT,
-            .offset   = offsetof(MeshVertex, color),
+            .offset   = offsetof(mesh_vertex, color),
         };
         description.attributes.push_back(attr);
     }

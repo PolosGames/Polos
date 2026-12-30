@@ -23,17 +23,17 @@ namespace
 
 constexpr VkDeviceSize const kGrowthAmount{64ULL * 1024ULL * 1024ULL};
 
-struct alignas(16) GpuMeshBounds
+struct alignas(16) gpu_mesh_bounds
 {
     glm::vec4 min;
     glm::vec4 max;
 };
 
-auto ComputeBounds(std::span<MeshVertex const> tVertices) -> AABB
+auto compute_bounds(std::span<mesh_vertex const> t_vertices) -> aabb
 {
-    auto const initial = tVertices.front().position;
-    AABB       bounds{.max = initial, .min = initial};
-    for (auto const& vertex : tVertices.subspan(1))
+    auto const initial = t_vertices.front().position;
+    aabb       bounds{.max = initial, .min = initial};
+    for (auto const& vertex : t_vertices.subspan(1))
     {
         bounds.max = glm::max(bounds.max, vertex.position);
         bounds.min = glm::min(bounds.min, vertex.position);
@@ -43,284 +43,284 @@ auto ComputeBounds(std::span<MeshVertex const> tVertices) -> AABB
 
 }// namespace
 
-MeshCache* MeshCache::sInstance = nullptr;
+mesh_cache* mesh_cache::s_instance = nullptr;
 
-auto MeshCache::Get() -> MeshCache&
+auto mesh_cache::get() -> mesh_cache&
 {
-    return *sInstance;
+    return *s_instance;
 }
 
-MeshCache::MeshCache()
+mesh_cache::mesh_cache()
 {
-    sInstance = this;
+    s_instance = this;
 }
 
-MeshCache::~MeshCache()
+mesh_cache::~mesh_cache()
 {
-    sInstance = nullptr;
+    s_instance = nullptr;
 }
 
-auto MeshCache::Create(CreationDetails const&) -> Result<void>
+auto mesh_cache::create(creation_details const&) -> result<void>
 {
-    mVertexBuffer = Buffer::Create(
-        BufferDescription{
-            .size               = static_cast<VkDeviceSize>(128U * 1024U * 1024U),// Initial 128MB
-            .usage              = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-            .residence          = MemoryResidence::kDevice,
-            .hostAccess         = HostAccessFlags::kNone,
-            .persistentlyMapped = false,
+    m_vertex_buffer = buffer::create(
+        buffer_description{
+            .size                = static_cast<VkDeviceSize>(128U * 1024U * 1024U),// Initial 128MB
+            .usage               = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+            .residence           = memory_residence::kDevice,
+            .host_access         = host_access_flags::kNone,
+            .persistently_mapped = false,
         });
 
-    PL_ASSERT(nullptr != mVertexBuffer, "Vertex mega buffer was not created");
+    PL_ASSERT(nullptr != m_vertex_buffer, "Vertex mega buffer was not created");
 
-    mIndexBuffer = Buffer::Create(
-        BufferDescription{
-            .size               = static_cast<VkDeviceSize>(64U * 1024U * 1024U),// Initial 64MB
-            .usage              = VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-            .residence          = MemoryResidence::kDevice,
-            .hostAccess         = HostAccessFlags::kNone,
-            .persistentlyMapped = false,
+    m_index_buffer = buffer::create(
+        buffer_description{
+            .size                = static_cast<VkDeviceSize>(64U * 1024U * 1024U),// Initial 64MB
+            .usage               = VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+            .residence           = memory_residence::kDevice,
+            .host_access         = host_access_flags::kNone,
+            .persistently_mapped = false,
         });
 
-    PL_ASSERT(nullptr != mIndexBuffer, "Index mega buffer was not created");
+    PL_ASSERT(nullptr != m_index_buffer, "Index mega buffer was not created");
 
-    mMeshBoundsBuffer = Buffer::Create(
-        BufferDescription{
-            .size               = 4096ULL * sizeof(GpuMeshBounds),
-            .usage              = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-            .residence          = MemoryResidence::kDevice,
-            .hostAccess         = HostAccessFlags::kSeqWrite,
-            .persistentlyMapped = true,
+    m_mesh_bounds_buffer = buffer::create(
+        buffer_description{
+            .size                = 4096ULL * sizeof(gpu_mesh_bounds),
+            .usage               = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+            .residence           = memory_residence::kDevice,
+            .host_access         = host_access_flags::kSeqWrite,
+            .persistently_mapped = true,
         });
 
-    PL_ASSERT(nullptr != mMeshBoundsBuffer, "Mesh bounds buffer was not created");
+    PL_ASSERT(nullptr != m_mesh_bounds_buffer, "Mesh bounds buffer was not created");
 
-    for (size_t i{0U}; i < Settings::kMaxFramesInFlight; ++i)
+    for (size_t i{0U}; i < settings::kMaxFramesInFlight; ++i)
     {
-        mMeshInfoBuffer[i] = Buffer::Create(
-            BufferDescription{
-                .size               = 4096ULL * sizeof(VkDrawIndexedIndirectCommand),
-                .usage              = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT,
-                .residence          = MemoryResidence::kDevice,
-                .hostAccess         = HostAccessFlags::kSeqWrite,
-                .persistentlyMapped = true,
+        m_mesh_info_buffer[i] = buffer::create(
+            buffer_description{
+                .size                = 4096ULL * sizeof(VkDrawIndexedIndirectCommand),
+                .usage               = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT,
+                .residence           = memory_residence::kDevice,
+                .host_access         = host_access_flags::kSeqWrite,
+                .persistently_mapped = true,
             });
 
-        PL_ASSERT(nullptr != mMeshInfoBuffer[i], "Mesh Info buffer was not created");
+        PL_ASSERT(nullptr != m_mesh_info_buffer[i], "Mesh Info buffer was not created");
     }
 
     return {};
 }
 
-auto MeshCache::Destroy() -> void
+auto mesh_cache::destroy() -> void
 {
-    mVertexBuffer.reset();
-    mIndexBuffer.reset();
-    mMeshBoundsBuffer.reset();
-    for (auto& infoBuffer : mMeshInfoBuffer)
+    m_vertex_buffer.reset();
+    m_index_buffer.reset();
+    m_mesh_bounds_buffer.reset();
+    for (auto& info_buffer : m_mesh_info_buffer)
     {
-        infoBuffer.reset();
+        info_buffer.reset();
     }
-    mMeshInstances.clear();
-    mMeshInfos.clear();
-    mMeshUses.clear();
-    mMeshes.clear();
-    mMeshAliases.clear();
-    mVertexHead = 0U;
-    mIndexHead  = 0U;
-    mMeshCount  = 0U;
+    m_mesh_instances.clear();
+    m_mesh_infos.clear();
+    m_mesh_uses.clear();
+    m_meshes.clear();
+    m_mesh_aliases.clear();
+    m_vertex_head = 0U;
+    m_index_head  = 0U;
+    m_mesh_count  = 0U;
 }
 
-auto MeshCache::AddMesh(ResourceId const tId, MeshPrimitiveData const& tMesh) -> ResourceId
+auto mesh_cache::add_mesh(resource_id const t_id, mesh_primitive_data const& t_mesh) -> resource_id
 {
-    if (mMeshes.contains(tId))
+    if (m_meshes.contains(t_id))
     {
-        return tId;
+        return t_id;
     }
 
-    LogDebug("Adding to mesh cache: {}", tMesh.name);
+    LogDebug("Adding to mesh cache: {}", t_mesh.name);
 
-    auto const vertData = std::span(tMesh.primitiveVertices);
-    auto const indData  = std::span(tMesh.primitiveIndices);
-    PL_ASSERT(!vertData.empty() && !indData.empty(), "MeshPrimitive must contain non-empty vertices and indices");
+    auto const vert_data = std::span(t_mesh.primitive_vertices);
+    auto const ind_data  = std::span(t_mesh.primitive_indices);
+    PL_ASSERT(!vert_data.empty() && !ind_data.empty(), "MeshPrimitive must contain non-empty vertices and indices");
 
-    while (mVertexHead + vertData.size_bytes() > mVertexBuffer->size)
+    while (m_vertex_head + vert_data.size_bytes() > m_vertex_buffer->size)
     {
-        PL_ASSERT(mVertexBuffer->Resize(mVertexBuffer->size + kGrowthAmount), "Unable to resize mesh vertices");
+        PL_ASSERT(m_vertex_buffer->resize(m_vertex_buffer->size + kGrowthAmount), "Unable to resize mesh vertices");
     }
 
-    while (mIndexHead + indData.size_bytes() > mIndexBuffer->size)
+    while (m_index_head + ind_data.size_bytes() > m_index_buffer->size)
     {
-        PL_ASSERT(mIndexBuffer->Resize(mIndexBuffer->size + kGrowthAmount), "Unable to resize mesh indices");
+        PL_ASSERT(m_index_buffer->resize(m_index_buffer->size + kGrowthAmount), "Unable to resize mesh indices");
     }
 
-    PL_ASSERT(mVertexBuffer->Upload(std::as_bytes(vertData), mVertexHead), "Unable to upload mesh vertices to mega buffer");
-    PL_ASSERT(mIndexBuffer->Upload(std::as_bytes(indData), mIndexHead), "Unable to upload mesh indices to mega buffer");
+    PL_ASSERT(m_vertex_buffer->upload(std::as_bytes(vert_data), m_vertex_head), "Unable to upload mesh vertices to mega buffer");
+    PL_ASSERT(m_index_buffer->upload(std::as_bytes(ind_data), m_index_head), "Unable to upload mesh indices to mega buffer");
 
-    mMeshInfos.push_back(
+    m_mesh_infos.push_back(
         VkDrawIndexedIndirectCommand{
-            .indexCount    = ToVkSize(indData.size()),
+            .indexCount    = to_vk_size(ind_data.size()),
             .instanceCount = 0U,
-            .firstIndex    = ToVkSize(mIndexHead / sizeof(uint32_t)),
-            .vertexOffset  = static_cast<int32_t>(mVertexHead / sizeof(MeshVertex)),
+            .firstIndex    = to_vk_size(m_index_head / sizeof(uint32_t)),
+            .vertexOffset  = static_cast<int32_t>(m_vertex_head / sizeof(mesh_vertex)),
             .firstInstance = 0U,
         });
 
-    mVertexHead += vertData.size_bytes();
-    mIndexHead += indData.size_bytes();
-    mMeshInstances.push_back(0U);
+    m_vertex_head += vert_data.size_bytes();
+    m_index_head += ind_data.size_bytes();
+    m_mesh_instances.push_back(0U);
 
-    auto const          bounds = tMesh.bounds ? *tMesh.bounds : ComputeBounds(vertData);
-    GpuMeshBounds const gpuBounds{.min = glm::vec4(bounds.min, 0.0F), .max = glm::vec4(bounds.max, 0.0F)};
-    auto const          boundsOffset = mMeshCount * sizeof(GpuMeshBounds);
-    while (boundsOffset + sizeof(GpuMeshBounds) > mMeshBoundsBuffer->size)
+    auto const            bounds = t_mesh.bounds ? *t_mesh.bounds : compute_bounds(vert_data);
+    gpu_mesh_bounds const gpu_bounds{.min = glm::vec4(bounds.min, 0.0F), .max = glm::vec4(bounds.max, 0.0F)};
+    auto const            bounds_offset = m_mesh_count * sizeof(gpu_mesh_bounds);
+    while (bounds_offset + sizeof(gpu_mesh_bounds) > m_mesh_bounds_buffer->size)
     {
-        PL_ASSERT(mMeshBoundsBuffer->Resize(mMeshBoundsBuffer->size * 2ULL), "Unable to resize mesh bounds buffer");
+        PL_ASSERT(m_mesh_bounds_buffer->resize(m_mesh_bounds_buffer->size * 2ULL), "Unable to resize mesh bounds buffer");
     }
-    mMeshBoundsBuffer->Write(&gpuBounds, sizeof(GpuMeshBounds), boundsOffset);
+    m_mesh_bounds_buffer->write(&gpu_bounds, sizeof(gpu_mesh_bounds), bounds_offset);
 
-    auto const name = tMesh.name.empty() ? tId : utils::RegisterString(tMesh.name);
-    mMeshes.emplace(tId, MeshPrimitive{.name = name, .index = mMeshCount++, .material = tMesh.material, .bounds = bounds});
-    if (name != tId)
+    auto const name = t_mesh.name.empty() ? t_id : utils::register_string(t_mesh.name);
+    m_meshes.emplace(t_id, mesh_primitive{.name = name, .index = m_mesh_count++, .material = t_mesh.material, .bounds = bounds});
+    if (name != t_id)
     {
         // Existing scenes may refer to imported primitives by their unqualified names.
-        mMeshAliases.try_emplace(name, tId);
+        m_mesh_aliases.try_emplace(name, t_id);
     }
 
-    return tId;
+    return t_id;
 }
 
-auto MeshCache::GetMesh(ResourceId const tId) const -> MeshPrimitive const*
+auto mesh_cache::get_mesh(resource_id const t_id) const -> mesh_primitive const*
 {
-    auto const found = mMeshes.find(tId);
-    if (found != mMeshes.end())
+    auto const found = m_meshes.find(t_id);
+    if (found != m_meshes.end())
     {
         return &found->second;
     }
 
-    auto const previousId = mMeshAliases.find(tId);
-    return previousId != mMeshAliases.end() ? &mMeshes.at(previousId->second) : nullptr;
+    auto const previous_id = m_mesh_aliases.find(t_id);
+    return previous_id != m_mesh_aliases.end() ? &m_meshes.at(previous_id->second) : nullptr;
 }
 
-auto MeshCache::HasMesh(ResourceId const tId) const -> bool
+auto mesh_cache::has_mesh(resource_id const t_id) const -> bool
 {
-    return GetMesh(tId) != nullptr;
+    return get_mesh(t_id) != nullptr;
 }
 
-auto MeshCache::GetMeshIndex(ResourceId const tId) const -> MeshIndex
+auto mesh_cache::get_mesh_index(resource_id const t_id) const -> mesh_index
 {
-    if (auto const* mesh = GetMesh(tId))
+    if (auto const* mesh = get_mesh(t_id))
     {
         return mesh->index;
     }
 
-    LogError("Mesh doesn't exist with name {}", utils::GetStringFromID(tId));
+    LogError("Mesh doesn't exist with name {}", utils::get_string_from_id(t_id));
     return kInvalidMeshId;
 }
 
-auto MeshCache::GetVertexBuffer() -> VkBuffer
+auto mesh_cache::get_vertex_buffer() -> VkBuffer
 {
-    return mVertexBuffer->buffer;
+    return m_vertex_buffer->buf;
 }
 
-auto MeshCache::GetIndexBuffer() -> VkBuffer
+auto mesh_cache::get_index_buffer() -> VkBuffer
 {
-    return mIndexBuffer->buffer;
+    return m_index_buffer->buf;
 }
 
-auto MeshCache::GetMeshBoundsBuffer() -> VkBuffer
+auto mesh_cache::get_mesh_bounds_buffer() -> VkBuffer
 {
-    return mMeshBoundsBuffer->buffer;
+    return m_mesh_bounds_buffer->buf;
 }
 
-auto MeshCache::GetMeshBoundsBufferSize() const -> VkDeviceSize
+auto mesh_cache::get_mesh_bounds_buffer_size() const -> VkDeviceSize
 {
-    return mMeshBoundsBuffer->size;
+    return m_mesh_bounds_buffer->size;
 }
 
-auto MeshCache::GetMeshCount() -> uint32_t
+auto mesh_cache::get_mesh_count() -> uint32_t
 {
-    return mMeshCount;
+    return m_mesh_count;
 }
 
-auto MeshCache::GetIndirectCommandBufferByFrameSlot(uint32_t const tFrameSlot) -> VkBuffer
+auto mesh_cache::get_indirect_command_buffer_by_frame_slot(uint32_t const t_frame_slot) -> VkBuffer
 {
-    return mMeshInfoBuffer[tFrameSlot]->buffer;
+    return m_mesh_info_buffer[t_frame_slot]->buf;
 }
 
-auto MeshCache::IncreaseMeshUse(ResourceId const tId) -> void
+auto mesh_cache::increase_mesh_use(resource_id const t_id) -> void
 {
-    IncreaseMeshUseByIndex(GetMeshIndex(tId));
+    increase_mesh_use_by_index(get_mesh_index(t_id));
 }
 
-auto MeshCache::DecreaseMeshUse(ResourceId const tId) -> void
+auto mesh_cache::decrease_mesh_use(resource_id const t_id) -> void
 {
-    DecreaseMeshUseByIndex(GetMeshIndex(tId));
+    decrease_mesh_use_by_index(get_mesh_index(t_id));
 }
 
-auto MeshCache::IncreaseMeshUseByIndex(MeshIndex const tMeshIndex) -> void
+auto mesh_cache::increase_mesh_use_by_index(mesh_index const t_mesh_index) -> void
 {
-    if (tMeshIndex >= mMeshCount)
+    if (t_mesh_index >= m_mesh_count)
     {
         return;
     }
 
-    auto itr = std::ranges::find(mMeshUses, tMeshIndex, &utils::Pair<MeshIndex, int32_t>::first);
-    if (itr != mMeshUses.end())
+    auto itr = std::ranges::find(m_mesh_uses, t_mesh_index, &utils::pair<mesh_index, int32_t>::first);
+    if (itr != m_mesh_uses.end())
     {
         ++itr->second;
     }
     else
     {
-        mMeshUses.push_back({.first = tMeshIndex, .second = 1});
+        m_mesh_uses.push_back({.first = t_mesh_index, .second = 1});
     }
 }
 
-auto MeshCache::DecreaseMeshUseByIndex(MeshIndex const tMeshIndex) -> void
+auto mesh_cache::decrease_mesh_use_by_index(mesh_index const t_mesh_index) -> void
 {
-    if (tMeshIndex >= mMeshCount)
+    if (t_mesh_index >= m_mesh_count)
     {
         return;
     }
 
-    auto itr = std::ranges::find(mMeshUses, tMeshIndex, &utils::Pair<MeshIndex, int32_t>::first);
-    if (itr != mMeshUses.end())
+    auto itr = std::ranges::find(m_mesh_uses, t_mesh_index, &utils::pair<mesh_index, int32_t>::first);
+    if (itr != m_mesh_uses.end())
     {
         --itr->second;
     }
     else
     {
-        mMeshUses.push_back({.first = tMeshIndex, .second = -1});
+        m_mesh_uses.push_back({.first = t_mesh_index, .second = -1});
     }
 }
 
-auto MeshCache::FlushMeshUses(uint32_t const tFrameSlot) -> void
+auto mesh_cache::flush_mesh_uses(uint32_t const t_frame_slot) -> void
 {
     POLOS_PROFILE_ZONE("Update indirect draw commands");
-    if (!mMeshUses.empty())
+    if (!m_mesh_uses.empty())
     {
-        for (auto const& meshUse : mMeshUses)
+        for (auto const& mesh_use : m_mesh_uses)
         {
-            int32_t const totalUse        = std::max(static_cast<int32_t>(mMeshInstances[meshUse.first]) + meshUse.second, 0);
-            mMeshInstances[meshUse.first] = static_cast<uint32_t>(totalUse);
+            int32_t const total_use          = std::max(static_cast<int32_t>(m_mesh_instances[mesh_use.first]) + mesh_use.second, 0);
+            m_mesh_instances[mesh_use.first] = static_cast<uint32_t>(total_use);
         }
 
-        uint32_t runningOffset{0U};
-        for (size_t i{0U}; i < mMeshInfos.size(); ++i)
+        uint32_t running_offset{0U};
+        for (size_t i{0U}; i < m_mesh_infos.size(); ++i)
         {
-            mMeshInfos[i].instanceCount = 0U;
-            mMeshInfos[i].firstInstance = runningOffset;
-            runningOffset += mMeshInstances[i];
+            m_mesh_infos[i].instanceCount = 0U;
+            m_mesh_infos[i].firstInstance = running_offset;
+            running_offset += m_mesh_instances[i];
         }
 
-        mMeshUses.clear();
+        m_mesh_uses.clear();
     }
 
-    if (mMeshCount > 0U)
+    if (m_mesh_count > 0U)
     {
-        auto const requiredBytes = mMeshCount * sizeof(VkDrawIndexedIndirectCommand);
-        PL_ASSERT(requiredBytes <= mMeshInfoBuffer[tFrameSlot]->size, "Exceeded indirect command buffer capacity");
-        mMeshInfoBuffer[tFrameSlot]->Write(mMeshInfos.data(), requiredBytes);
+        auto const required_bytes = m_mesh_count * sizeof(VkDrawIndexedIndirectCommand);
+        PL_ASSERT(required_bytes <= m_mesh_info_buffer[t_frame_slot]->size, "Exceeded indirect command buffer capacity");
+        m_mesh_info_buffer[t_frame_slot]->write(m_mesh_infos.data(), required_bytes);
     }
 }
 

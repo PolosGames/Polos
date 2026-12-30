@@ -16,16 +16,16 @@
 namespace polos::rendering
 {
 
-struct QuadInstance
+struct quad_instance
 {
     glm::mat4     model{1.0F};
     glm::vec4     color{1.0F, 1.0F, 1.0F, 1.0F};
-    glm::vec2     texCoordScissor{0.0F, 0.0F};
-    std::uint32_t textureIndex{0};
-    float         tilingFactor{1.0F};
+    glm::vec2     tex_coord_scissor{0.0F, 0.0F};
+    std::uint32_t texture_index{0};
+    float         tiling_factor{1.0F};
 };
 
-auto CreateQuadInstanceStorageBuffer(std::size_t tInstanceCount) -> std::unique_ptr<Buffer>;
+auto create_quad_instance_storage_buffer(std::size_t t_instance_count) -> std::unique_ptr<buffer>;
 
 }// namespace polos::rendering
 

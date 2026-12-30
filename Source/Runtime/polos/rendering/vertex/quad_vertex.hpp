@@ -12,12 +12,12 @@
 
 namespace polos::rendering
 {
-struct QuadVertex
+struct quad_vertex
 {
     glm::vec3 position{0.0F, 0.0F, 0.0F};
-    glm::vec2 texCoord{0.0F, 0.0F};
+    glm::vec2 tex_coord{0.0F, 0.0F};
 
-    static auto CreateVertexInputDescription() -> VertexInputDescription;
+    static auto create_vertex_input_description() -> vertex_input_description;
 };
 }// namespace polos::rendering
 

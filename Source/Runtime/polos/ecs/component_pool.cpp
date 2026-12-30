@@ -10,67 +10,67 @@
 namespace polos::ecs
 {
 
-ComponentPool::~ComponentPool()
+component_pool::~component_pool()
 {
-    Destroy();
+    destroy();
 }
 
-ComponentPool::ComponentPool(ComponentPool&& tOther)
-    : type{tOther.type},
-      elemSize(tOther.elemSize),
-      mTotalComponents(tOther.mTotalComponents),
-      mData{tOther.mData},
-      mDestroy{tOther.mDestroy},
-      mInitialized{tOther.mInitialized}
+component_pool::component_pool(component_pool&& t_other)
+    : type{t_other.type},
+      elem_size(t_other.elem_size),
+      m_total_components(t_other.m_total_components),
+      m_data{t_other.m_data},
+      m_destroy{t_other.m_destroy},
+      m_initialized{t_other.m_initialized}
 {
-    tOther.mData        = nullptr;
-    tOther.mDestroy     = nullptr;
-    tOther.mInitialized = false;
+    t_other.m_data        = nullptr;
+    t_other.m_destroy     = nullptr;
+    t_other.m_initialized = false;
 }
 
-ComponentPool& ComponentPool::operator=(ComponentPool&& tOther)
+component_pool& component_pool::operator=(component_pool&& t_other)
 {
-    if (this == &tOther)
+    if (this == &t_other)
     {
         return *this;
     }
 
-    Destroy();
-    std::swap(type, tOther.type);
-    std::swap(elemSize, tOther.elemSize);
-    std::swap(mTotalComponents, tOther.mTotalComponents);
-    std::swap(mData, tOther.mData);
-    std::swap(mDestroy, tOther.mDestroy);
-    std::swap(mInitialized, tOther.mInitialized);
+    destroy();
+    std::swap(type, t_other.type);
+    std::swap(elem_size, t_other.elem_size);
+    std::swap(m_total_components, t_other.m_total_components);
+    std::swap(m_data, t_other.m_data);
+    std::swap(m_destroy, t_other.m_destroy);
+    std::swap(m_initialized, t_other.m_initialized);
 
-    tOther.mData        = nullptr;
-    tOther.mDestroy     = nullptr;
-    tOther.mInitialized = false;
+    t_other.m_data        = nullptr;
+    t_other.m_destroy     = nullptr;
+    t_other.m_initialized = false;
 
     return *this;
 }
 
-auto ComponentPool::Destroy() -> void
+auto component_pool::destroy() -> void
 {
-    if (mData != nullptr && mDestroy != nullptr)
+    if (m_data != nullptr && m_destroy != nullptr)
     {
-        mDestroy(mData);
-        mData    = nullptr;
-        mDestroy = nullptr;
+        m_destroy(m_data);
+        m_data    = nullptr;
+        m_destroy = nullptr;
     }
-    mTotalComponents = 0U;
-    elemSize         = 0U;
-    mInitialized     = false;
+    m_total_components = 0U;
+    elem_size          = 0U;
+    m_initialized      = false;
 }
 
-auto ComponentPool::IsInitialized() const -> bool
+auto component_pool::is_initialized() const -> bool
 {
-    return mInitialized;
+    return m_initialized;
 }
 
-auto ComponentPool::GetTotalComponents() const -> std::uint32_t
+auto component_pool::get_total_components() const -> std::uint32_t
 {
-    return mTotalComponents;
+    return m_total_components;
 }
 
 }// namespace polos::ecs

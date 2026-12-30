@@ -12,12 +12,12 @@
 
 namespace polos::rendering
 {
-struct LightInstance
+struct light_instance
 {
     glm::vec3 position;
-    float     ambientFactor{1.0F};
+    float     ambient_factor{1.0F};
     glm::vec3 color{1.0F};
-    float     specularFactor{1.0F};
+    float     specular_factor{1.0F};
 };
 
 }// namespace polos::rendering

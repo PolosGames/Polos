@@ -10,7 +10,7 @@
 
 namespace polos::resource
 {
-using ResourceId = utils::string_id;
+using resource_id = utils::string_id;
 }// namespace polos::resource
 
 #endif// POLOS_RESOURCE_COMMON_HPP

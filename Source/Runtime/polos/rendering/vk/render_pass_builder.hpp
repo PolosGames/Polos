@@ -17,62 +17,62 @@
 namespace polos::rendering
 {
 
-struct AttachmentDescription
+struct attachment_description
 {
     VkFormat              format{VK_FORMAT_UNDEFINED};
     VkSampleCountFlagBits samples{VK_SAMPLE_COUNT_1_BIT};
-    VkAttachmentLoadOp    loadOp{VK_ATTACHMENT_LOAD_OP_DONT_CARE};
-    VkAttachmentStoreOp   storeOp{VK_ATTACHMENT_STORE_OP_DONT_CARE};
-    VkAttachmentLoadOp    stencilLoadOp{VK_ATTACHMENT_LOAD_OP_DONT_CARE};
-    VkAttachmentStoreOp   stencilStoreOp{VK_ATTACHMENT_STORE_OP_DONT_CARE};
-    VkImageLayout         initialLayout{VK_IMAGE_LAYOUT_UNDEFINED};
-    VkImageLayout         finalLayout{VK_IMAGE_LAYOUT_UNDEFINED};
+    VkAttachmentLoadOp    load_op{VK_ATTACHMENT_LOAD_OP_DONT_CARE};
+    VkAttachmentStoreOp   store_op{VK_ATTACHMENT_STORE_OP_DONT_CARE};
+    VkAttachmentLoadOp    stencil_load_op{VK_ATTACHMENT_LOAD_OP_DONT_CARE};
+    VkAttachmentStoreOp   stencil_store_op{VK_ATTACHMENT_STORE_OP_DONT_CARE};
+    VkImageLayout         initial_layout{VK_IMAGE_LAYOUT_UNDEFINED};
+    VkImageLayout         final_layout{VK_IMAGE_LAYOUT_UNDEFINED};
 };
 
-struct AttachmentReference
+struct attachment_reference
 {
     std::uint32_t      attachment{VK_ATTACHMENT_UNUSED};
     VkImageLayout      layout{VK_IMAGE_LAYOUT_UNDEFINED};
-    VkImageAspectFlags aspectMask{0U};
+    VkImageAspectFlags aspect_mask{0U};
 };
 
-struct SubpassDependency
+struct subpass_dependency
 {
-    std::uint32_t         srcSubpass{VK_SUBPASS_EXTERNAL};
-    std::uint32_t         dstSubpass{VK_SUBPASS_EXTERNAL};
-    VkPipelineStageFlags2 srcStageMask{0U};
-    VkAccessFlags2        srcAccessMask{0U};
-    VkPipelineStageFlags2 dstStageMask{0U};
-    VkAccessFlags2        dstAccessMask{0U};
-    VkDependencyFlags     dependencyFlags{0U};
+    std::uint32_t         src_subpass{VK_SUBPASS_EXTERNAL};
+    std::uint32_t         dst_subpass{VK_SUBPASS_EXTERNAL};
+    VkPipelineStageFlags2 src_stage_mask{0U};
+    VkAccessFlags2        src_access_mask{0U};
+    VkPipelineStageFlags2 dst_stage_mask{0U};
+    VkAccessFlags2        dst_access_mask{0U};
+    VkDependencyFlags     dependency_flags{0U};
 };
 
-class POLOS_API RenderPassBuilder
+class POLOS_API render_pass_builder
 {
 public:
-    class POLOS_API SubpassDefinition
+    class POLOS_API subpass_definition
     {
     public:
-        auto AddInputReference(AttachmentReference tReference) -> SubpassDefinition&;
-        auto AddColorReference(AttachmentReference tReference) -> SubpassDefinition&;
-        auto AddDepthReference(AttachmentReference tReference) -> SubpassDefinition&;
-        auto AddDependency(SubpassDependency tDependency) -> SubpassDefinition&;
+        auto add_input_reference(attachment_reference t_reference) -> subpass_definition&;
+        auto add_color_reference(attachment_reference t_reference) -> subpass_definition&;
+        auto add_depth_reference(attachment_reference t_reference) -> subpass_definition&;
+        auto add_dependency(subpass_dependency t_dependency) -> subpass_definition&;
     private:
-        friend class RenderPassBuilder;
+        friend class render_pass_builder;
 
-        std::vector<VkAttachmentReference2>   mInputReferences;
-        std::vector<VkAttachmentReference2>   mColorReferences;
-        std::optional<VkAttachmentReference2> mDepthReference;
-        std::vector<SubpassDependency>        mDependencies;
+        std::vector<VkAttachmentReference2>   m_input_references;
+        std::vector<VkAttachmentReference2>   m_color_references;
+        std::optional<VkAttachmentReference2> m_depth_reference;
+        std::vector<subpass_dependency>       m_dependencies;
     };
 
-    auto AddAttachment(AttachmentDescription tAttachment) -> RenderPassBuilder&;
-    auto AddSubpass() -> SubpassDefinition&;
+    auto add_attachment(attachment_description t_attachment) -> render_pass_builder&;
+    auto add_subpass() -> subpass_definition&;
 
-    [[nodiscard]] auto Finalize() const -> VulkanRenderPass;
+    [[nodiscard]] auto finalize() const -> vulkan_render_pass;
 private:
-    std::vector<VkAttachmentDescription2> mAttachments;
-    std::deque<SubpassDefinition>         mSubpasses;
+    std::vector<VkAttachmentDescription2> m_attachments;
+    std::deque<subpass_definition>        m_subpasses;
 };
 
 }// namespace polos::rendering

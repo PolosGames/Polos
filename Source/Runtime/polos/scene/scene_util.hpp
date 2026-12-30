@@ -18,118 +18,119 @@
 
 namespace polos::ecs
 {
-struct CameraComponent;
-struct InfoComponent;
-struct LightComponent;
-struct MeshRendererComponent;
-struct TransformComponent;
+struct camera_component;
+struct info_component;
+struct light_component;
+struct mesh_renderer_component;
+struct transform_component;
 }// namespace polos::ecs
 
 /// Operations for current scene.
 namespace polos::scene
 {
 
-auto POLOS_API NewEntity(ecs::EntityHandle tParent = ecs::EntityHandle{.index = 0U, .version = 0U}, utils::string_id tName = "New Entity"_sid)
-    -> ecs::EntityHandle;
-auto POLOS_API RetireEntity(ecs::EntityHandle tParent) -> bool;
+auto POLOS_API new_entity(ecs::entity_handle t_parent = ecs::entity_handle{.index = 0U, .version = 0U}, utils::string_id t_name = "New Entity"_sid)
+    -> ecs::entity_handle;
+auto POLOS_API retire_entity(ecs::entity_handle t_parent) -> bool;
 
-struct QuadDetails
+struct quad_details
 {
-    std::string_view      name{"New Quad"};
-    glm::vec2             dimensions{1.0F, 1.0F};
-    glm::vec3             position{0.0F};
-    glm::vec3             rotation{0.0F};
-    float                 scale{1.0F};
-    rendering::ResourceId material{rendering::kDefaultMaterial};
-    glm::vec2             tilingFactor{1.0F};
+    std::string_view       name{"New Quad"};
+    glm::vec2              dimensions{1.0F, 1.0F};
+    glm::vec3              position{0.0F};
+    glm::vec3              rotation{0.0F};
+    float                  scale{1.0F};
+    rendering::resource_id material{rendering::kDefaultMaterial};
+    glm::vec2              tiling_factor{1.0F};
 };
-auto POLOS_API Create_TexturedQuad(QuadDetails const& tDetails = {}, ecs::EntityHandle tParent = ecs::EntityHandle{.index = 0U, .version = 0U})
-    -> ecs::EntityHandle;
+auto POLOS_API create_textured_quad(quad_details const& t_details = {}, ecs::entity_handle t_parent = ecs::entity_handle{.index = 0U, .version = 0U})
+    -> ecs::entity_handle;
 
-struct CuboidDetails
+struct cuboid_details
 {
-    std::string_view      name{"New Cuboid"};
-    glm::vec3             dimensions{1.0F, 1.0F, 1.0F};
-    glm::vec3             position{0.0F};
-    glm::vec3             rotation{0.0F};
-    float                 scale{1.0F};
-    rendering::ResourceId material{rendering::kDefaultMaterial};
-    glm::vec2             tilingFactor{1.0F};
+    std::string_view       name{"New Cuboid"};
+    glm::vec3              dimensions{1.0F, 1.0F, 1.0F};
+    glm::vec3              position{0.0F};
+    glm::vec3              rotation{0.0F};
+    float                  scale{1.0F};
+    rendering::resource_id material{rendering::kDefaultMaterial};
+    glm::vec2              tiling_factor{1.0F};
 };
-auto POLOS_API Create_TexturedCuboid(CuboidDetails const& tDetails = {}, ecs::EntityHandle tParent = ecs::EntityHandle{.index = 0U, .version = 0U})
-    -> ecs::EntityHandle;
+auto POLOS_API create_textured_cuboid(cuboid_details const& t_details = {}, ecs::entity_handle t_parent = ecs::entity_handle{.index = 0U, .version = 0U})
+    -> ecs::entity_handle;
 
-struct LightDetails
+struct light_details
 {
     std::string_view name{"New Light Source"};
     glm::vec3        position{0.0F};
     glm::vec3        rotation{0.0F};
     float            scale{1.0F};
     glm::vec3        color{1.0F};
-    float            ambientFactor{1.0F};
-    float            specularFactor{1.0F};
+    float            ambient_factor{1.0F};
+    float            specular_factor{1.0F};
 };
-auto POLOS_API Create_LightSource(LightDetails const& tDetails = {}, ecs::EntityHandle tParent = ecs::EntityHandle{.index = 0U, .version = 0U})
-    -> ecs::EntityHandle;
+auto POLOS_API create_light_source(light_details const& t_details = {}, ecs::entity_handle t_parent = ecs::entity_handle{.index = 0U, .version = 0U})
+    -> ecs::entity_handle;
 
-struct ModelDetails
+struct model_details
 {
-    std::string_view     name;
-    glm::vec3            position{0.0F};
-    glm::vec3            rotation{0.0F};
-    float                scale{1.0F};
-    resource::ResourceId modelID;
+    std::string_view      name;
+    glm::vec3             position{0.0F};
+    glm::vec3             rotation{0.0F};
+    float                 scale{1.0F};
+    resource::resource_id model_id;
 };
-auto POLOS_API Create_Model(ModelDetails const& tDetails = {}, ecs::EntityHandle tParent = ecs::EntityHandle{.index = 0U, .version = 0U}) -> ecs::EntityHandle;
+auto POLOS_API create_model(model_details const& t_details = {}, ecs::entity_handle t_parent = ecs::entity_handle{.index = 0U, .version = 0U})
+    -> ecs::entity_handle;
 
-struct CameraDetails
+struct camera_details
 {
     std::string_view name;
     glm::vec3        position{0.0F};
     glm::vec3        rotation{0.0F};
     float            scale{1.0F};
-    ecs::CameraType  cameraType{ecs::CameraType::kPerspective};
-    float            nearZ{0.1F};
-    float            farZ{1000.0F};
+    ecs::camera_type camera_type{ecs::camera_type::kPerspective};
+    float            near_z{0.1F};
+    float            far_z{1000.0F};
     float            fov{60.0F}; // perspective
     float            size{10.0F};// ortho
 };
-auto POLOS_API Create_Camera(CameraDetails const& tDetails = {}, ecs::EntityHandle tParent = ecs::EntityHandle{.index = 0U, .version = 0U})
-    -> ecs::EntityHandle;
+auto POLOS_API create_camera(camera_details const& t_details = {}, ecs::entity_handle t_parent = ecs::entity_handle{.index = 0U, .version = 0U})
+    -> ecs::entity_handle;
 
-struct SkyLightDetails
+struct sky_light_details
 {
     glm::vec3 color{1.0F};
-    float     ambientFactor{1.0F};
-    float     specularFactor{1.0F};
+    float     ambient_factor{1.0F};
+    float     specular_factor{1.0F};
 };
-auto POLOS_API Create_SkyLight(SkyLightDetails const& tDetails = {}) -> ecs::EntityHandle;
+auto POLOS_API create_sky_light(sky_light_details const& t_details = {}) -> ecs::entity_handle;
 
-auto POLOS_API AddComponent_Camera(ecs::EntityHandle tEntity) -> ecs::CameraComponent*;
-auto POLOS_API GetComponent_Camera(ecs::EntityHandle tEntity) -> ecs::CameraComponent*;
-auto POLOS_API GetConstComponent_Camera(ecs::EntityHandle tEntity) -> ecs::CameraComponent const*;
+auto POLOS_API add_component_camera(ecs::entity_handle t_entity) -> ecs::camera_component*;
+auto POLOS_API get_component_camera(ecs::entity_handle t_entity) -> ecs::camera_component*;
+auto POLOS_API get_const_component_camera(ecs::entity_handle t_entity) -> ecs::camera_component const*;
 
-auto POLOS_API AddComponent_MeshRenderer(ecs::EntityHandle tEntity) -> ecs::MeshRendererComponent*;
-auto POLOS_API GetComponent_MeshRenderer(ecs::EntityHandle tEntity) -> ecs::MeshRendererComponent*;
-auto POLOS_API GetConstComponent_MeshRenderer(ecs::EntityHandle tEntity) -> ecs::MeshRendererComponent const*;
+auto POLOS_API add_component_mesh_renderer(ecs::entity_handle t_entity) -> ecs::mesh_renderer_component*;
+auto POLOS_API get_component_mesh_renderer(ecs::entity_handle t_entity) -> ecs::mesh_renderer_component*;
+auto POLOS_API get_const_component_mesh_renderer(ecs::entity_handle t_entity) -> ecs::mesh_renderer_component const*;
 
-auto POLOS_API AddComponent_Transform(ecs::EntityHandle tEntity) -> ecs::TransformComponent*;
-auto POLOS_API GetComponent_Transform(ecs::EntityHandle tEntity) -> ecs::TransformComponent*;
-auto POLOS_API GetConstComponent_Transform(ecs::EntityHandle tEntity) -> ecs::TransformComponent const*;
+auto POLOS_API add_component_transform(ecs::entity_handle t_entity) -> ecs::transform_component*;
+auto POLOS_API get_component_transform(ecs::entity_handle t_entity) -> ecs::transform_component*;
+auto POLOS_API get_const_component_transform(ecs::entity_handle t_entity) -> ecs::transform_component const*;
 
-auto POLOS_API GetComponent_Info(ecs::EntityHandle tEntity) -> ecs::InfoComponent*;
-auto POLOS_API GetConstComponent_Info(ecs::EntityHandle tEntity) -> ecs::InfoComponent const*;
+auto POLOS_API get_component_info(ecs::entity_handle t_entity) -> ecs::info_component*;
+auto POLOS_API get_const_component_info(ecs::entity_handle t_entity) -> ecs::info_component const*;
 
-auto POLOS_API AddComponent_Light(ecs::EntityHandle tEntity) -> ecs::LightComponent*;
-auto POLOS_API GetComponent_Light(ecs::EntityHandle tEntity) -> ecs::LightComponent*;
-auto POLOS_API GetConstComponent_Light(ecs::EntityHandle tEntity) -> ecs::LightComponent const*;
+auto POLOS_API add_component_light(ecs::entity_handle t_entity) -> ecs::light_component*;
+auto POLOS_API get_component_light(ecs::entity_handle t_entity) -> ecs::light_component*;
+auto POLOS_API get_const_component_light(ecs::entity_handle t_entity) -> ecs::light_component const*;
 
-auto POLOS_API EntityAtIndex(ecs::EntityIndex tIndex) -> ecs::EntityHandle;
-auto POLOS_API EntityDataAtIndex(ecs::EntityIndex tIndex) -> ecs::Entity const*;
+auto POLOS_API entity_at_index(ecs::entity_index t_index) -> ecs::entity_handle;
+auto POLOS_API entity_data_at_index(ecs::entity_index t_index) -> ecs::entity const*;
 
 /// Draws tRoot and its descendants from the current scene in an active ImGui frame.
 /// Pass tSelectedEntity to highlight the selection and update it on click.
-auto POLOS_API DebugWalkEntityTree(ecs::EntityHandle tRoot, ecs::EntityHandle* tSelectedEntity = nullptr) -> void;
+auto POLOS_API debug_walk_entity_tree(ecs::entity_handle t_root, ecs::entity_handle* t_selected_entity = nullptr) -> void;
 }// namespace polos::scene
 
 #endif// POLOS_SCENE_SCENE_UTIL_HPP

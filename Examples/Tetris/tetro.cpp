@@ -103,8 +103,8 @@ auto CreateTetromino(TetrominoDefinition const& tPiece, float const tZ) -> Tetro
     for (std::size_t i{0}; i < tPiece.offsets.size(); ++i)
     {
         auto const position = glm::vec3{tPiece.center + tPiece.offsets[i], tZ};
-        tetro.entities[i]   = scene::Create_TexturedCuboid(
-            scene::CuboidDetails{
+        tetro.entities[i]   = scene::create_textured_cuboid(
+            scene::cuboid_details{
                 .name     = std::string{tPiece.name} + std::to_string(i),
                 .position = position,
                 .material = tPiece.material,

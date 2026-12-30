@@ -22,39 +22,39 @@ namespace polos::ecs
 {
 namespace
 {
-auto CalculateView(scene::Scene& tScene, EntityHandle tCamera) -> glm::mat4
+auto calculate_view(scene::scene& t_scene, entity_handle t_camera) -> glm::mat4
 {
     glm::vec3 position{0.0F};
     glm::quat orientation{1.0F, 0.0F, 0.0F, 0.0F};
-    for (auto entity = tCamera; entity != tScene.sceneRoot && IsEntityValid(entity); entity = tScene.GetParent(entity))
+    for (auto entity = t_camera; entity != t_scene.scene_root && is_entity_valid(entity); entity = t_scene.get_parent(entity))
     {
-        auto const&     transform = *tScene.GetComponent<TransformComponent>(entity);
+        auto const&     transform = *t_scene.get_component<transform_component>(entity);
         glm::quat const rotation{glm::radians(transform.rotation)};
 
         position    = transform.position + rotation * (transform.scale * position);
         orientation = rotation * orientation;
     }
 
-    auto const inverseRotation = glm::conjugate(glm::normalize(orientation));
-    return glm::translate(glm::mat4_cast(inverseRotation), -position);
+    auto const inverse_rotation = glm::conjugate(glm::normalize(orientation));
+    return glm::translate(glm::mat4_cast(inverse_rotation), -position);
 }
 
-auto CalculateProjection(CameraComponent const& tCamera, float const tAspect) -> glm::mat4
+auto calculate_projection(camera_component const& t_camera, float const t_aspect) -> glm::mat4
 {
-    if (tCamera.cameraType == CameraType::kOrtho)
+    if (t_camera.camera_type == camera_type::kOrtho)
     {
-        auto const halfHeight = tCamera.size * 0.5F;
-        auto const halfWidth  = halfHeight * tAspect;
-        return glm::orthoRH_ZO(-halfWidth, halfWidth, -halfHeight, halfHeight, tCamera.nearZ, tCamera.farZ);
+        auto const half_height = t_camera.size * 0.5F;
+        auto const half_width  = half_height * t_aspect;
+        return glm::orthoRH_ZO(-half_width, half_width, -half_height, half_height, t_camera.near_z, t_camera.far_z);
     }
 
-    return glm::perspectiveRH_ZO(glm::radians(tCamera.fov), tAspect, tCamera.nearZ, tCamera.farZ);
+    return glm::perspectiveRH_ZO(glm::radians(t_camera.fov), t_aspect, t_camera.near_z, t_camera.far_z);
 }
 
-auto ExtractFrustumPlanes(glm::mat4 const& tViewProj) -> std::array<glm::vec4, 6U>
+auto extract_frustum_planes(glm::mat4 const& t_view_proj) -> std::array<glm::vec4, 6U>
 {
-    auto const row = [&tViewProj](glm::length_t const tRow) -> glm::vec4 {
-        return glm::vec4{tViewProj[0][tRow], tViewProj[1][tRow], tViewProj[2][tRow], tViewProj[3][tRow]};
+    auto const row = [&t_view_proj](glm::length_t const t_row) -> glm::vec4 {
+        return glm::vec4{t_view_proj[0][t_row], t_view_proj[1][t_row], t_view_proj[2][t_row], t_view_proj[3][t_row]};
     };
 
     auto const r0 = row(0);
@@ -74,10 +74,10 @@ auto ExtractFrustumPlanes(glm::mat4 const& tViewProj) -> std::array<glm::vec4, 6
 
     for (auto& plane : planes)
     {
-        auto const normalLength = glm::length(glm::vec3{plane});
-        if (normalLength > 0.0F)
+        auto const normal_length = glm::length(glm::vec3{plane});
+        if (normal_length > 0.0F)
         {
-            plane /= normalLength;
+            plane /= normal_length;
         }
     }
 
@@ -85,9 +85,9 @@ auto ExtractFrustumPlanes(glm::mat4 const& tViewProj) -> std::array<glm::vec4, 6
 }
 }// namespace
 
-auto CameraViewProjectionSystem::Update(scene::Scene* tScene) -> void
+auto camera_view_projection_system::update(scene::scene* t_scene) -> void
 {
-    auto const& extent = rendering::VulkanSwapchain::Get().GetExtent();
+    auto const& extent = rendering::vulkan_swapchain::get().get_extent();
     POLOS_PROFILE_ZONE("Update camera view projections");
     if (extent.width == 0U || extent.height == 0U)
     {
@@ -95,13 +95,13 @@ auto CameraViewProjectionSystem::Update(scene::Scene* tScene) -> void
     }
 
     auto const aspect = static_cast<float>(extent.width) / static_cast<float>(extent.height);
-    for (auto [entity, camera] : View<EntityHandle, Write<CameraComponent>>{tScene})
+    for (auto [entity, camera] : view<entity_handle, write<camera_component>>{t_scene})
     {
-        auto projection = CalculateProjection(*camera, aspect);
+        auto projection = calculate_projection(*camera, aspect);
         projection[1][1] *= -1.0F;
 
-        camera->viewProj      = projection * CalculateView(*tScene, entity);
-        camera->frustumPlanes = ExtractFrustumPlanes(camera->viewProj);
+        camera->view_proj      = projection * calculate_view(*t_scene, entity);
+        camera->frustum_planes = extract_frustum_planes(camera->view_proj);
     }
 }
 

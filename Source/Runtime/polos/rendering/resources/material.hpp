@@ -13,11 +13,11 @@
 
 namespace polos::rendering
 {
-struct POLOS_API Material
+struct POLOS_API material
 {
-    glm::vec4  baseColorFactor{1.0F};
-    ResourceId baseColorTexture{kDefaultTexture};
-    float      tilingFactor{kDefaultTilingFactor};
+    glm::vec4   base_color_factor{1.0F};
+    resource_id base_color_texture{kDefaultTexture};
+    float       tiling_factor{kDefaultTilingFactor};
 };
 }// namespace polos::rendering
 

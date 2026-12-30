@@ -13,20 +13,20 @@
 namespace polos::input
 {
 
-struct MouseMove final : communication::BaseEvent
+struct mouse_move final : communication::base_event
 {
-    DECLARE_POLOS_EVENT(MouseMove)
+    DECLARE_POLOS_EVENT(mouse_move)
 
-    explicit MouseMove(std::double_t tMouseX, std::double_t tMouseY)
-        : mouseX{tMouseX},
-          mouseY{tMouseY}
+    explicit mouse_move(std::double_t t_mouse_x, std::double_t t_mouse_y)
+        : mouse_x{t_mouse_x},
+          mouse_y{t_mouse_y}
     {}
 
-    std::double_t mouseX{0.0};
-    std::double_t mouseY{0.0};
+    std::double_t mouse_x{0.0};
+    std::double_t mouse_y{0.0};
 };
 
 }// namespace polos::input
 
-DEFINE_EVENT_LOG_FORMAT(::polos::input::MouseMove, "Mouse x: {}, Mouse Y: {}", tEvent.mouseX, tEvent.mouseY);
+DEFINE_EVENT_LOG_FORMAT(::polos::input::mouse_move, "Mouse x: {}, Mouse Y: {}", t_event.mouse_x, t_event.mouse_y);
 #endif// POLOS_INPUT_EVENTS_MOUSE_MOVE_HPP

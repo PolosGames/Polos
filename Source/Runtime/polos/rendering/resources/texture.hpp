@@ -16,28 +16,28 @@
 namespace polos::rendering
 {
 
-struct SamplerDetails
+struct sampler_details
 {
-    VkFilter             minFilter{VK_FILTER_LINEAR};
-    VkFilter             magFilter{VK_FILTER_LINEAR};
+    VkFilter             min_filter{VK_FILTER_LINEAR};
+    VkFilter             mag_filter{VK_FILTER_LINEAR};
     VkSamplerMipmapMode  mipmap{VK_SAMPLER_MIPMAP_MODE_LINEAR};
-    VkSamplerAddressMode addressModeU{VK_SAMPLER_ADDRESS_MODE_REPEAT};
-    VkSamplerAddressMode addressModeV{VK_SAMPLER_ADDRESS_MODE_REPEAT};
+    VkSamplerAddressMode address_mode_u{VK_SAMPLER_ADDRESS_MODE_REPEAT};
+    VkSamplerAddressMode address_mode_v{VK_SAMPLER_ADDRESS_MODE_REPEAT};
 
-    auto operator==(SamplerDetails const&) const -> bool = default;
+    auto operator==(sampler_details const&) const -> bool = default;
 };
 
-struct Texture
+struct texture
 {
-    ResourceId     name;
-    SamplerDetails details;
-    TextureIndex   index{kDefaultTextureIndex};
+    resource_id     name;
+    sampler_details details;
+    texture_index   index{kDefaultTextureIndex};
 
-    std::unique_ptr<Image> image;
+    std::unique_ptr<image> image;
     VkImageView            view{VK_NULL_HANDLE};
     VkSampler              sampler{VK_NULL_HANDLE};
 
-    [[nodiscard]] static auto Create(ResourceId tName, std::unique_ptr<rendering::Image> tImg, SamplerDetails const& tDetails) -> std::unique_ptr<Texture>;
+    [[nodiscard]] static auto create(resource_id t_name, std::unique_ptr<rendering::image> t_img, sampler_details const& t_details) -> std::unique_ptr<texture>;
 };
 
 }// namespace polos::rendering

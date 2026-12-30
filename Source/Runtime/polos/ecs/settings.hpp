@@ -12,7 +12,7 @@
 
 namespace polos::ecs
 {
-struct Settings
+struct settings
 {
     static constexpr size_t kMaxEntities = POLOS_ENTITY_CAPACITY;
     static constexpr size_t kMaxCameras  = 16U;

@@ -19,35 +19,35 @@
 namespace polos::utils::yaml
 {
 
-inline auto Parse(std::istream& tInput) -> ryml::Tree
+inline auto parse(std::istream& t_input) -> ryml::Tree
 {
-    std::string const text{std::istreambuf_iterator<char>{tInput}, std::istreambuf_iterator<char>{}};
+    std::string const text{std::istreambuf_iterator<char>{t_input}, std::istreambuf_iterator<char>{}};
     return ryml::parse_in_arena({text.data(), text.size()});
 }
 
-inline auto Find(ryml::ConstNodeRef tNode, ryml::csubstr tKey) -> ryml::ConstNodeRef
+inline auto find(ryml::ConstNodeRef t_node, ryml::csubstr t_key) -> ryml::ConstNodeRef
 {
-    return tNode.readable() && tNode.is_map() ? tNode.find_child(tKey) : ryml::ConstNodeRef{};
+    return t_node.readable() && t_node.is_map() ? t_node.find_child(t_key) : ryml::ConstNodeRef{};
 }
 
-inline auto Scalar(ryml::ConstNodeRef tNode, std::string_view tDefault = {}) -> std::string_view
+inline auto scalar(ryml::ConstNodeRef t_node, std::string_view t_default = {}) -> std::string_view
 {
-    if (!tNode.readable() || !tNode.has_val() || tNode.val_is_null())
+    if (!t_node.readable() || !t_node.has_val() || t_node.val_is_null())
     {
-        return tDefault;
+        return t_default;
     }
 
-    auto const value = tNode.val();
+    auto const value = t_node.val();
     return {value.str, value.len};
 }
 
 template<typename T>
-auto Read(ryml::ConstNodeRef tNode, T tDefault = {}) -> T
+auto read(ryml::ConstNodeRef t_node, T t_default = {}) -> T
 {
-    auto value = Scalar(tNode);
+    auto value = scalar(t_node);
     if constexpr (std::is_same_v<T, std::string_view>)
     {
-        return Scalar(tNode, tDefault);
+        return scalar(t_node, t_default);
     }
     else if constexpr (std::is_same_v<T, bool>)
     {
@@ -65,8 +65,8 @@ auto Read(ryml::ConstNodeRef tNode, T tDefault = {}) -> T
         }
         if (!value.empty())
         {
-            T parsed{};
-            auto const end = value.data() + value.size();
+            T          parsed{};
+            auto const end          = value.data() + value.size();
             auto const [ptr, error] = std::from_chars(value.data(), end, parsed);
             if (error == std::errc{} && ptr == end)
             {
@@ -74,24 +74,24 @@ auto Read(ryml::ConstNodeRef tNode, T tDefault = {}) -> T
             }
         }
     }
-    return tDefault;
+    return t_default;
 }
 
 template<typename T, std::size_t N>
-auto ReadArray(ryml::ConstNodeRef tNode, std::array<T, N> tDefault = {}) -> std::array<T, N>
+auto read_array(ryml::ConstNodeRef t_node, std::array<T, N> t_default = {}) -> std::array<T, N>
 {
-    if (!tNode.readable() || !tNode.is_seq() || tNode.num_children() != N)
+    if (!t_node.readable() || !t_node.is_seq() || t_node.num_children() != N)
     {
-        return tDefault;
+        return t_default;
     }
 
     std::size_t index{};
-    for (auto child : tNode.children())
+    for (auto child : t_node.children())
     {
-        tDefault[index] = Read(child, tDefault[index]);
+        t_default[index] = read(child, t_default[index]);
         ++index;
     }
-    return tDefault;
+    return t_default;
 }
 
 }// namespace polos::utils::yaml

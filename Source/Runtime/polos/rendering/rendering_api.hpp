@@ -15,47 +15,47 @@
 
 namespace polos::core
 {
-class Engine;
+class engine;
 };// namespace polos::core
 
 namespace polos::rendering
 {
 
-class CommandBuffer;
+class command_buffer;
 
-class IRenderContext;
+class i_render_context;
 
-class POLOS_API RenderingApi
+class POLOS_API rendering_api
 {
 public:
-    [[nodiscard]] static auto Get() -> RenderingApi&;
+    [[nodiscard]] static auto get() -> rendering_api&;
 
-    explicit RenderingApi(platform::IWindowSurface& tSurface);
-    ~RenderingApi();
+    explicit rendering_api(platform::i_window_surface& t_surface);
+    ~rendering_api();
 
-    RenderingApi(RenderingApi const&)            = delete;
-    RenderingApi(RenderingApi&&)                 = delete;
-    RenderingApi& operator=(RenderingApi const&) = delete;
-    RenderingApi& operator=(RenderingApi&&)      = delete;
+    rendering_api(rendering_api const&)            = delete;
+    rendering_api(rendering_api&&)                 = delete;
+    rendering_api& operator=(rendering_api const&) = delete;
+    rendering_api& operator=(rendering_api&&)      = delete;
 
-    auto Shutdown() -> void;
+    auto shutdown() -> void;
 
-    auto BeginFrame() -> CommandBuffer*;
-    auto EndFrame() -> void;
+    auto begin_frame() -> command_buffer*;
+    auto end_frame() -> void;
 
-    auto               GetLastFrameStatistics() -> FrameStatistics const&;
-    [[nodiscard]] auto GetDebugDrawQueue() -> DebugDrawQueue&;
+    auto               get_last_frame_statistics() -> frame_statistics const&;
+    [[nodiscard]] auto get_debug_draw_queue() -> debug_draw_queue&;
 private:
-    static RenderingApi* sInstance;
+    static rendering_api* s_instance;
 
-    void createRenderContext();
-    void initVulkan();
+    void create_render_context_();
+    void init_vulkan_();
 
-    platform::IWindowSurface* mWindowSurface{nullptr};
+    platform::i_window_surface* m_window_surface{nullptr};
 
-    FrameStatistics                 lastStatistics{};
-    std::shared_ptr<IRenderContext> mRenderContext;
-    DebugDrawQueue                  mDebugDrawQueue;
+    frame_statistics                  m_last_statistics{};
+    std::shared_ptr<i_render_context> m_render_context;
+    debug_draw_queue                  m_debug_draw_queue;
 };
 
 }// namespace polos::rendering

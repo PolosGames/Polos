@@ -10,34 +10,37 @@
 namespace polos::communication
 {
 
-EventBus::EventBus() = default;
+event_bus::event_bus() = default;
 
-auto EventBus::Get() -> EventBus&
+auto event_bus::get() -> event_bus&
 {
-    static EventBus sInstance;
-    return sInstance;
+    static event_bus s_instance;
+    return s_instance;
 }
 
-EventBus::~EventBus() = default;
+event_bus::~event_bus() = default;
 
-auto EventBus::DispatchDeferredEvents() -> void
+auto event_bus::dispatch_deferred_events() -> void
 {
-    for (auto& event_ptr : mDeferredEvents)
+    for (auto& event_ptr : m_deferred_events)
     {
-        std::int64_t const event_hash = event_ptr->Hash();
-        auto const         iter       = mCallbacks.find(event_hash);
-        if (iter != mCallbacks.end())
+        std::int64_t const event_hash = event_ptr->hash();
+        auto const         iter       = m_callbacks.find(event_hash);
+        if (iter != m_callbacks.end())
         {
             auto& subscribers_callbacks = iter->second;
-            for (auto& callback : subscribers_callbacks) { callback(*event_ptr); }
+            for (auto& callback : subscribers_callbacks)
+            {
+                callback(*event_ptr);
+            }
         }
     }
-    mDeferredEvents.clear();
+    m_deferred_events.clear();
 }
 
-auto DispatchDeferredEvents() -> void
+auto dispatch_deferred_events() -> void
 {
-    EventBus::Get().DispatchDeferredEvents();
+    event_bus::get().dispatch_deferred_events();
 }
 
 }// namespace polos::communication

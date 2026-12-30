@@ -12,27 +12,27 @@
 
 namespace polos::scene
 {
-class Scene;
+class scene;
 }// namespace polos::scene
 
 namespace polos::ecs
 {
-class SystemRegistry
+class system_registry
 {
 public:
-    using SystemUpdate = std::move_only_function<void(scene::Scene*, float)>;
+    using system_update = std::move_only_function<void(scene::scene*, float)>;
 
-    SystemRegistry();
-    ~SystemRegistry();
+    system_registry();
+    ~system_registry();
 
-    [[nodiscard]] static auto Get() -> SystemRegistry&;
+    [[nodiscard]] static auto get() -> system_registry&;
 
-    void Register(SystemUpdate&& tUpdate);
-    void UpdateAll(scene::Scene* tScene, float tDeltaTime);
+    void register_system(system_update&& t_update);
+    void update_all(scene::scene* t_scene, float t_delta_time);
 private:
-    static SystemRegistry* sInstance;
+    static system_registry* s_instance;
 
-    std::vector<SystemUpdate> mSystems;
+    std::vector<system_update> m_systems;
 };
 }// namespace polos::ecs
 

@@ -15,17 +15,17 @@ namespace polos::platform
 {
 
 /// Binds the renderer to glfw without the renderer knowing glfw exists.
-class POLOS_API GlfwWindowSurface final : public IWindowSurface
+class POLOS_API glfw_window_surface final : public i_window_surface
 {
 public:
-    explicit GlfwWindowSurface(GLFWwindow* tWindow);
-    ~GlfwWindowSurface() override = default;
+    explicit glfw_window_surface(GLFWwindow* t_window);
+    ~glfw_window_surface() override = default;
 
-    [[nodiscard]] auto RequiredInstanceExtensions() const -> std::vector<char const*> override;
-    [[nodiscard]] auto CreateSurface(VkInstance tInstance) const -> VkSurfaceKHR override;
-    [[nodiscard]] auto GetFramebufferSize() const -> FramebufferSize override;
+    [[nodiscard]] auto required_instance_extensions() const -> std::vector<char const*> override;
+    [[nodiscard]] auto create_surface(VkInstance t_instance) const -> VkSurfaceKHR override;
+    [[nodiscard]] auto get_framebuffer_size() const -> framebuffer_size override;
 private:
-    GLFWwindow* mWindow{nullptr};
+    GLFWwindow* m_window{nullptr};
 };
 
 }// namespace polos::platform

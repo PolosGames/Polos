@@ -19,93 +19,93 @@
 namespace polos::rendering
 {
 
-class VulkanDevice;
-class Image;
+class vulkan_device;
+class image;
 
 
-struct alignas(32) AcquireNextImageDetails// NOLINT
+struct alignas(32) acquire_next_image_details// NOLINT
 {
     VkSemaphore   semaphore{VK_NULL_HANDLE};
     VkFence       fence{VK_NULL_HANDLE};
     std::uint64_t timeout{std::numeric_limits<std::uint64_t>::max()};
 };
 
-class VulkanSwapchain
+class vulkan_swapchain
 {
 public:
-    [[nodiscard]] static auto POLOS_API Get() -> VulkanSwapchain&;
+    [[nodiscard]] static auto POLOS_API get() -> vulkan_swapchain&;
 
-    struct alignas(128) CreationDetails// NOLINT
+    struct alignas(128) creation_details// NOLINT
     {
-        platform::FramebufferSize const& fremebufferSize;
+        platform::framebuffer_size const& fremebuffer_size;
 
-        std::vector<VkSurfaceFormatKHR> preferredSurfaceFormats;
-        std::vector<VkPresentModeKHR>   preferredPresentModes;
+        std::vector<VkSurfaceFormatKHR> preferred_surface_formats;
+        std::vector<VkPresentModeKHR>   preferred_present_modes;
 
-        VkSurfaceTransformFlagsKHR transformFlags{0U};
+        VkSurfaceTransformFlagsKHR transform_flags{0U};
     };
 
-    VulkanSwapchain();
-    ~VulkanSwapchain();
+    vulkan_swapchain();
+    ~vulkan_swapchain();
 
-    VulkanSwapchain(VulkanSwapchain const&)            = delete;
-    VulkanSwapchain(VulkanSwapchain&&)                 = delete;
-    VulkanSwapchain& operator=(VulkanSwapchain const&) = delete;
-    VulkanSwapchain& operator=(VulkanSwapchain&&)      = delete;
+    vulkan_swapchain(vulkan_swapchain const&)            = delete;
+    vulkan_swapchain(vulkan_swapchain&&)                 = delete;
+    vulkan_swapchain& operator=(vulkan_swapchain const&) = delete;
+    vulkan_swapchain& operator=(vulkan_swapchain&&)      = delete;
 
-    auto Create(CreationDetails const& tDetails) -> Result<void>;
-    auto Destroy() -> void;
+    auto create(creation_details const& t_details) -> result<void>;
+    auto destroy() -> void;
 
-    [[nodiscard]] auto GetSurfaceFormat() const -> VkSurfaceFormatKHR const&;
-    [[nodiscard]] auto GetPresentMode() const -> VkPresentModeKHR;
-    [[nodiscard]] auto GetExtent() const -> VkExtent2D const&;
-    [[nodiscard]] auto GetExtent3D() const -> VkExtent3D const&;
-    [[nodiscard]] auto GetScissor() const -> VkRect2D const&;
-    [[nodiscard]] auto GetViewport() const -> VkViewport const&;
-    [[nodiscard]] auto GetRenderArea() const -> VkRect2D const&;
+    [[nodiscard]] auto get_surface_format() const -> VkSurfaceFormatKHR const&;
+    [[nodiscard]] auto get_present_mode() const -> VkPresentModeKHR;
+    [[nodiscard]] auto get_extent() const -> VkExtent2D const&;
+    [[nodiscard]] auto get_extent_3d() const -> VkExtent3D const&;
+    [[nodiscard]] auto get_scissor() const -> VkRect2D const&;
+    [[nodiscard]] auto get_viewport() const -> VkViewport const&;
+    [[nodiscard]] auto get_render_area() const -> VkRect2D const&;
 
     /// @brief Updates the current image on VK_SUCCESS and VK_SUBOPTIMAL_KHR.
-    [[nodiscard]] auto AcquireNextImage(AcquireNextImageDetails const& tDetails) -> VkResult;
-    [[nodiscard]] auto QueuePresent(VkSemaphore tWaitSemaphore) const -> VkResult;
+    [[nodiscard]] auto acquire_next_image(acquire_next_image_details const& t_details) -> VkResult;
+    [[nodiscard]] auto queue_present(VkSemaphore t_wait_semaphore) const -> VkResult;
 
-    [[nodiscard]] auto GetCurrentImage() const -> VkImage;
-    [[nodiscard]] auto GetCurrentImageResource() const -> std::shared_ptr<Image>;
-    [[nodiscard]] auto GetCurrentImageIndex() const -> std::uint32_t;
-    [[nodiscard]] auto GetCurrentImageView() const -> VkImageView;
+    [[nodiscard]] auto get_current_image() const -> VkImage;
+    [[nodiscard]] auto get_current_image_resource() const -> std::shared_ptr<image>;
+    [[nodiscard]] auto get_current_image_index() const -> std::uint32_t;
+    [[nodiscard]] auto get_current_image_view() const -> VkImageView;
 
-    [[nodiscard]] auto GetImage(std::uint32_t tIndex) const -> VkImage;
-    [[nodiscard]] auto GetImageView(std::uint32_t tIndex) const -> VkImageView;
-    [[nodiscard]] auto GetImageCount() const -> std::uint32_t;
+    [[nodiscard]] auto get_image(std::uint32_t t_index) const -> VkImage;
+    [[nodiscard]] auto get_image_view(std::uint32_t t_index) const -> VkImageView;
+    [[nodiscard]] auto get_image_count() const -> std::uint32_t;
 private:
-    static VulkanSwapchain* sInstance;
+    static vulkan_swapchain* s_instance;
 
-    auto               setupExtentAndViewport(VkPhysicalDevice tPhysDevice, platform::FramebufferSize const& tFrameBuffer) -> void;
-    auto               selectFormatAndMode(std::vector<VkSurfaceFormatKHR> const& tFormats, std::vector<VkPresentModeKHR> const& tModes) -> bool;
-    [[nodiscard]] auto createSwapchainHandle(VkSurfaceTransformFlagsKHR tTransformFlags) -> bool;
-    auto               createImageViews() -> Result<void>;
+    auto               setup_extent_and_viewport_(VkPhysicalDevice t_phys_device, platform::framebuffer_size const& t_frame_buffer) -> void;
+    auto               select_format_and_mode_(std::vector<VkSurfaceFormatKHR> const& t_formats, std::vector<VkPresentModeKHR> const& t_modes) -> bool;
+    [[nodiscard]] auto create_swapchain_handle_(VkSurfaceTransformFlagsKHR t_transform_flags) -> bool;
+    auto               create_image_views_() -> result<void>;
 
-    VkSwapchainKHR mSwapchain{VK_NULL_HANDLE};
+    VkSwapchainKHR m_swapchain{VK_NULL_HANDLE};
 
-    VkSurfaceKHR mSurface{VK_NULL_HANDLE};
-    VkDevice     mDevice{VK_NULL_HANDLE};
-    VkQueue      mGfxQueue{VK_NULL_HANDLE};
+    VkSurfaceKHR m_surface{VK_NULL_HANDLE};
+    VkDevice     m_device{VK_NULL_HANDLE};
+    VkQueue      m_gfx_queue{VK_NULL_HANDLE};
 
-    VkSurfaceFormatKHR       mSurfaceFormat;
-    VkSurfaceCapabilitiesKHR mSurfaceCap;
-    VkPresentModeKHR         mPresentMode{};
-    VkExtent2D               mExtent{};
-    VkExtent3D               mExtent3D{};
-    VkRect2D                 mScissor{};
-    VkViewport               mViewport{};
-    VkRect2D                 mRenderArea;
+    VkSurfaceFormatKHR       m_surface_format;
+    VkSurfaceCapabilitiesKHR m_surface_cap;
+    VkPresentModeKHR         m_present_mode{};
+    VkExtent2D               m_extent{};
+    VkExtent3D               m_extent_3d{};
+    VkRect2D                 m_scissor{};
+    VkViewport               m_viewport{};
+    VkRect2D                 m_render_area;
 
-    std::uint32_t                       mCurrentImage{0U};
-    std::uint32_t                       mImgCount{0U};
-    std::vector<VkImage>                mImages;
-    std::vector<std::shared_ptr<Image>> mImageResources;
-    std::vector<VkImageView>            mImageViews;
+    std::uint32_t                       m_current_image{0U};
+    std::uint32_t                       m_img_count{0U};
+    std::vector<VkImage>                m_images;
+    std::vector<std::shared_ptr<image>> m_image_resources;
+    std::vector<VkImageView>            m_image_views;
 
-    platform::IWindowSurface const* mWindowSurface{nullptr};
+    platform::i_window_surface const* m_window_surface{nullptr};
 };
 
 }// namespace polos::rendering

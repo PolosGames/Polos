@@ -33,44 +33,44 @@ constexpr std::int32_t const kHeight{1150};
 
 }// namespace
 
-std::int32_t Engine::Run(app::ILiveLayer* tAppLayer)
+std::int32_t engine::run(app::i_live_layer* t_app_layer)
 {
-    std::string const build = utils::FormatBuildInfo(utils::GetBuildInfo());
+    std::string const build = utils::format_build_info(utils::get_build_info());
     LogInfo("Polos build {}", build);
 
-    auto platformManager = std::make_unique<platform::PlatformManager>();
+    auto platform_manager = std::make_unique<platform::platform_manager>();
 
-    PL_ASSERT(platformManager->CreateNewWindow(kWidth, kHeight, tAppLayer->Name()), "Could not create the window.");
+    PL_ASSERT(platform_manager->create_new_window(kWidth, kHeight, t_app_layer->name()), "Could not create the window.");
 
-    auto sceneManager   = std::make_unique<scene::SceneManager>();
-    auto systemRegistry = std::make_unique<ecs::SystemRegistry>();
-    auto renderingApi   = std::make_unique<rendering::RenderingApi>(platformManager->GetWindowSurface());
+    auto scene_manager   = std::make_unique<scene::scene_manager>();
+    auto system_registry = std::make_unique<ecs::system_registry>();
+    auto rendering_api   = std::make_unique<rendering::rendering_api>(platform_manager->get_window_surface());
 
-    auto& resources = resource::ResourceManager::Get();
+    auto& resources = resource::resource_manager::get();
     {
         POLOS_PROFILE_ZONE("Load resource catalog");
-        resources.LoadCatalog();
+        resources.load_catalog();
     }
 
-    std::unique_ptr<app::ILiveLayer> engineLayer{new EngineLayer{}};
-    std::unique_ptr<app::ILiveLayer> appLayer{tAppLayer};
-    engineLayer->Create();
+    std::unique_ptr<app::i_live_layer> core_layer{new engine_layer{}};
+    std::unique_ptr<app::i_live_layer> app_layer{t_app_layer};
+    core_layer->create();
     {
         POLOS_PROFILE_ZONE("Create application scene");
-        appLayer->Create();
+        app_layer->create();
     }
 
-    MainLoop{}.Run();// NOLINT
+    main_loop{}.run();// NOLINT
 
-    appLayer->Destroy();
-    engineLayer->Destroy();
+    app_layer->destroy();
+    core_layer->destroy();
 
-    renderingApi->Shutdown();
-    resources.ClearCache();
+    rendering_api->shutdown();
+    resources.clear_cache();
 
-    logging::FlushLogger(LOG_CTX_APP);
-    logging::FlushLogger(LOG_CTX_POLLY);
-    logging::FlushLogger(LOG_CTX_POLOS);
+    logging::flush_logger(LOG_CTX_APP);
+    logging::flush_logger(LOG_CTX_POLLY);
+    logging::flush_logger(LOG_CTX_POLOS);
 
     LogInfo("Polos exiting! Bye!");
 

@@ -22,59 +22,59 @@
 
 namespace polos::rendering
 {
-struct SceneLightInfo;
-struct LightInstance;
-struct FrameTargets;
-struct Shader;
+struct scene_light_info;
+struct light_instance;
+struct frame_targets;
+struct shader;
 
-class ForwardShadingPass
+class forward_shading_pass
 {
 public:
-    struct Inputs
+    struct inputs
     {
-        uint32_t       frameSlot;
-        CommandBuffer& cmdBuf;
+        uint32_t        frame_slot;
+        command_buffer& cmd_buf;
 
-        VkRect2D const&   renderArea;
+        VkRect2D const&   render_area;
         VkExtent2D const& extent;
         VkRect2D const&   scissor;
         VkViewport const& viewport;
 
-        uint32_t slotCount{0U};
+        uint32_t slot_count{0U};
 
-        SceneLightInfo const& lightInfo;
+        scene_light_info const& light_info;
     };
 
-    ForwardShadingPass(
-        std::shared_ptr<Shader const> tVertexShader,
-        std::shared_ptr<Shader const> tFragmentShader,
-        std::shared_ptr<Shader const> tMainCompShader,
-        std::span<Buffer*>            tCameraUniforms);
-    ~ForwardShadingPass();
+    forward_shading_pass(
+        std::shared_ptr<shader const> t_vertex_shader,
+        std::shared_ptr<shader const> t_fragment_shader,
+        std::shared_ptr<shader const> t_main_comp_shader,
+        std::span<buffer*>            t_camera_uniforms);
+    ~forward_shading_pass();
 
-    auto CreateFramebuffers(std::span<FrameTargets const> tTargets, VkExtent2D const& tScExtent) -> void;
-    auto ReleaseFramebuffers() -> void;
+    auto create_framebuffers(std::span<frame_targets const> t_targets, VkExtent2D const& t_sc_extent) -> void;
+    auto release_framebuffers() -> void;
 
-    auto Prepare(uint32_t tFrameSlot, VkBuffer tInstanceBuffer, VkBuffer tLightBuffer) -> void;
-    auto Record(Inputs const& tInputs) -> int32_t;
+    auto prepare(uint32_t t_frame_slot, VkBuffer t_instance_buffer, VkBuffer t_light_buffer) -> void;
+    auto record(inputs const& t_inputs) -> int32_t;
 private:
-    VulkanRenderPass                                        mRenderPass;
-    std::array<VkFramebuffer, Settings::kMaxFramesInFlight> mFramebuffers{};
-    DescriptorPool                                          mDescPool;
+    vulkan_render_pass                                      m_render_pass;
+    std::array<VkFramebuffer, settings::kMaxFramesInFlight> m_framebuffers{};
+    descriptor_pool                                         m_desc_pool;
 
-    struct ComputeDependencies
+    struct compute_dependencies
     {
-        DependencyInfo beforeDispatch;
-        DependencyInfo afterDispatch;
+        dependency_info before_dispatch;
+        dependency_info after_dispatch;
     };
 
-    std::array<ComputeDependencies, Settings::kMaxFramesInFlight> mComputeDependencies;
+    std::array<compute_dependencies, settings::kMaxFramesInFlight> m_compute_dependencies;
 
-    VulkanPipeline mComputeMainPipeline{};
-    VulkanPipeline mPbrPipeline{};
+    vulkan_pipeline m_compute_main_pipeline{};
+    vulkan_pipeline m_pbr_pipeline{};
 
-    std::unique_ptr<Buffer> mVisibleMatrixIndicesBuffer;
-    std::unique_ptr<Buffer> mWorldMatrices;
+    std::unique_ptr<buffer> m_visible_matrix_indices_buffer;
+    std::unique_ptr<buffer> m_world_matrices;
 };
 }// namespace polos::rendering
 

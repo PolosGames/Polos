@@ -12,24 +12,24 @@
 
 namespace polos::ecs
 {
-struct InfoComponent
+struct info_component
 {
-    static constexpr ComponentType kType = ComponentType::kInfo;
+    static constexpr component_type kType = component_type::kInfo;
 
-    utils::string_id debugName{0U};
-    scene::SceneGraphHandle graphHandle{0U};
-    std::uint32_t    childCount{0U};
-    bool             isTreeOpen{false};
+    utils::string_id          debug_name{0U};
+    scene::scene_graph_handle graph_handle{0U};
+    std::uint32_t             child_count{0U};
+    bool                      is_tree_open{false};
 };
 }// namespace polos::ecs
 
 DEFINE_COMPONENT_LOG_FORMAT(
-    ::polos::ecs::InfoComponent,
+    ::polos::ecs::info_component,
     "Debug Name: \"{}\" (ID: {}), Graph Handle: {}, Child Count: {}, Is Tree Open: {}",
-    ::polos::utils::GetStringFromID(tComponent.debugName),
-    tComponent.debugName,
-    tComponent.graphHandle,
-    tComponent.childCount,
-    tComponent.isTreeOpen);
+    ::polos::utils::get_string_from_id(t_component.debug_name),
+    t_component.debug_name,
+    t_component.graph_handle,
+    t_component.child_count,
+    t_component.is_tree_open);
 
 #endif// POLOS_ECS_INFO_COMPONENT_HPP

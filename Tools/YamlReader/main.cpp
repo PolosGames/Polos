@@ -35,15 +35,15 @@ auto main(int32_t const tArgc, char** tArgv) -> int32_t
     }
 
     fs::path const yamlPath = resourcesDir / "resources.yaml";
-    std::ifstream file(yamlPath);
+    std::ifstream  file(yamlPath);
     if (!file)
     {
         std::println("Could not open resource catalog: {}", yamlPath.string());
         return 1;
     }
 
-    auto const tree = polos::utils::yaml::Parse(file);
-    auto const resources = polos::utils::yaml::Find(tree.crootref(), "resources");
+    auto const tree      = polos::utils::yaml::parse(file);
+    auto const resources = polos::utils::yaml::find(tree.crootref(), "resources");
     if (!resources.readable() || !resources.is_seq())
     {
         std::println("Missing resource sequence in {}", yamlPath.string());
@@ -52,6 +52,6 @@ auto main(int32_t const tArgc, char** tArgv) -> int32_t
 
     for (auto resource : resources.children())
     {
-        std::println("{}", polos::utils::yaml::Scalar(polos::utils::yaml::Find(resource, "id")));
+        std::println("{}", polos::utils::yaml::scalar(polos::utils::yaml::find(resource, "id")));
     }
 }

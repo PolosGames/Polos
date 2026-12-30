@@ -15,74 +15,74 @@ namespace polos::rendering
 namespace
 {
 
-auto ToVulkanReference(AttachmentReference const& tReference) -> VkAttachmentReference2
+auto to_vulkan_reference(attachment_reference const& t_reference) -> VkAttachmentReference2
 {
     return {
         .sType      = VK_STRUCTURE_TYPE_ATTACHMENT_REFERENCE_2,
         .pNext      = nullptr,
-        .attachment = tReference.attachment,
-        .layout     = tReference.layout,
-        .aspectMask = tReference.aspectMask,
+        .attachment = t_reference.attachment,
+        .layout     = t_reference.layout,
+        .aspectMask = t_reference.aspect_mask,
     };
 }
 
 }// namespace
 
-auto RenderPassBuilder::SubpassDefinition::AddInputReference(AttachmentReference const tReference) -> SubpassDefinition&
+auto render_pass_builder::subpass_definition::add_input_reference(attachment_reference const t_reference) -> subpass_definition&
 {
-    mInputReferences.push_back(ToVulkanReference(tReference));
+    m_input_references.push_back(to_vulkan_reference(t_reference));
     return *this;
 }
 
-auto RenderPassBuilder::SubpassDefinition::AddColorReference(AttachmentReference const tReference) -> SubpassDefinition&
+auto render_pass_builder::subpass_definition::add_color_reference(attachment_reference const t_reference) -> subpass_definition&
 {
-    mColorReferences.push_back(ToVulkanReference(tReference));
+    m_color_references.push_back(to_vulkan_reference(t_reference));
     return *this;
 }
 
-auto RenderPassBuilder::SubpassDefinition::AddDepthReference(AttachmentReference const tReference) -> SubpassDefinition&
+auto render_pass_builder::subpass_definition::add_depth_reference(attachment_reference const t_reference) -> subpass_definition&
 {
-    mDepthReference = ToVulkanReference(tReference);
+    m_depth_reference = to_vulkan_reference(t_reference);
     return *this;
 }
 
-auto RenderPassBuilder::SubpassDefinition::AddDependency(SubpassDependency const tDependency) -> SubpassDefinition&
+auto render_pass_builder::subpass_definition::add_dependency(subpass_dependency const t_dependency) -> subpass_definition&
 {
-    mDependencies.push_back(tDependency);
+    m_dependencies.push_back(t_dependency);
     return *this;
 }
 
-auto RenderPassBuilder::AddAttachment(AttachmentDescription const tAttachment) -> RenderPassBuilder&
+auto render_pass_builder::add_attachment(attachment_description const t_attachment) -> render_pass_builder&
 {
-    mAttachments.push_back({
+    m_attachments.push_back({
         .sType          = VK_STRUCTURE_TYPE_ATTACHMENT_DESCRIPTION_2,
         .pNext          = nullptr,
         .flags          = 0U,
-        .format         = tAttachment.format,
-        .samples        = tAttachment.samples,
-        .loadOp         = tAttachment.loadOp,
-        .storeOp        = tAttachment.storeOp,
-        .stencilLoadOp  = tAttachment.stencilLoadOp,
-        .stencilStoreOp = tAttachment.stencilStoreOp,
-        .initialLayout  = tAttachment.initialLayout,
-        .finalLayout    = tAttachment.finalLayout,
+        .format         = t_attachment.format,
+        .samples        = t_attachment.samples,
+        .loadOp         = t_attachment.load_op,
+        .storeOp        = t_attachment.store_op,
+        .stencilLoadOp  = t_attachment.stencil_load_op,
+        .stencilStoreOp = t_attachment.stencil_store_op,
+        .initialLayout  = t_attachment.initial_layout,
+        .finalLayout    = t_attachment.final_layout,
     });
     return *this;
 }
 
-auto RenderPassBuilder::AddSubpass() -> SubpassDefinition&
+auto render_pass_builder::add_subpass() -> subpass_definition&
 {
-    return mSubpasses.emplace_back();
+    return m_subpasses.emplace_back();
 }
 
-auto RenderPassBuilder::Finalize() const -> VulkanRenderPass
+auto render_pass_builder::finalize() const -> vulkan_render_pass
 {
     std::deque<VkMemoryBarrier2>       barriers;
     std::vector<VkSubpassDescription2> subpasses;
     std::vector<VkSubpassDependency2>  dependencies;
-    subpasses.reserve(mSubpasses.size());
+    subpasses.reserve(m_subpasses.size());
 
-    for (auto const& subpass : mSubpasses)
+    for (auto const& subpass : m_subpasses)
     {
         subpasses.push_back({
             .sType                   = VK_STRUCTURE_TYPE_SUBPASS_DESCRIPTION_2,
@@ -90,61 +90,61 @@ auto RenderPassBuilder::Finalize() const -> VulkanRenderPass
             .flags                   = 0U,
             .pipelineBindPoint       = VK_PIPELINE_BIND_POINT_GRAPHICS,
             .viewMask                = 0U,
-            .inputAttachmentCount    = ToVkSize(subpass.mInputReferences.size()),
-            .pInputAttachments       = subpass.mInputReferences.data(),
-            .colorAttachmentCount    = ToVkSize(subpass.mColorReferences.size()),
-            .pColorAttachments       = subpass.mColorReferences.data(),
+            .inputAttachmentCount    = to_vk_size(subpass.m_input_references.size()),
+            .pInputAttachments       = subpass.m_input_references.data(),
+            .colorAttachmentCount    = to_vk_size(subpass.m_color_references.size()),
+            .pColorAttachments       = subpass.m_color_references.data(),
             .pResolveAttachments     = nullptr,
-            .pDepthStencilAttachment = subpass.mDepthReference ? &*subpass.mDepthReference : nullptr,
+            .pDepthStencilAttachment = subpass.m_depth_reference ? &*subpass.m_depth_reference : nullptr,
             .preserveAttachmentCount = 0U,
             .pPreserveAttachments    = nullptr,
         });
 
-        for (auto const& dependency : subpass.mDependencies)
+        for (auto const& dependency : subpass.m_dependencies)
         {
             auto& barrier = barriers.emplace_back(
                 VkMemoryBarrier2{
                     .sType         = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2,
                     .pNext         = nullptr,
-                    .srcStageMask  = dependency.srcStageMask,
-                    .srcAccessMask = dependency.srcAccessMask,
-                    .dstStageMask  = dependency.dstStageMask,
-                    .dstAccessMask = dependency.dstAccessMask,
+                    .srcStageMask  = dependency.src_stage_mask,
+                    .srcAccessMask = dependency.src_access_mask,
+                    .dstStageMask  = dependency.dst_stage_mask,
+                    .dstAccessMask = dependency.dst_access_mask,
                 });
 
             dependencies.push_back({
                 .sType           = VK_STRUCTURE_TYPE_SUBPASS_DEPENDENCY_2,
                 .pNext           = &barrier,
-                .srcSubpass      = dependency.srcSubpass,
-                .dstSubpass      = dependency.dstSubpass,
+                .srcSubpass      = dependency.src_subpass,
+                .dstSubpass      = dependency.dst_subpass,
                 .srcStageMask    = 0U,
                 .dstStageMask    = 0U,
                 .srcAccessMask   = 0U,
                 .dstAccessMask   = 0U,
-                .dependencyFlags = dependency.dependencyFlags,
+                .dependencyFlags = dependency.dependency_flags,
                 .viewOffset      = 0,
             });
         }
     }
 
-    VkRenderPassCreateInfo2 const createInfo{
+    VkRenderPassCreateInfo2 const create_info{
         .sType                   = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO_2,
         .pNext                   = nullptr,
         .flags                   = 0U,
-        .attachmentCount         = ToVkSize(mAttachments.size()),
-        .pAttachments            = mAttachments.data(),
-        .subpassCount            = ToVkSize(subpasses.size()),
+        .attachmentCount         = to_vk_size(m_attachments.size()),
+        .pAttachments            = m_attachments.data(),
+        .subpassCount            = to_vk_size(subpasses.size()),
         .pSubpasses              = subpasses.data(),
-        .dependencyCount         = ToVkSize(dependencies.size()),
+        .dependencyCount         = to_vk_size(dependencies.size()),
         .pDependencies           = dependencies.data(),
         .correlatedViewMaskCount = 0U,
         .pCorrelatedViewMasks    = nullptr,
     };
 
-    VkDevice     device = VulkanDevice::Get().logiDevice;
+    VkDevice     device = vulkan_device::get().logi_device;
     VkRenderPass handle{VK_NULL_HANDLE};
 
-    if (vkCreateRenderPass2(device, &createInfo, nullptr, &handle) != VK_SUCCESS)
+    if (vkCreateRenderPass2(device, &create_info, nullptr, &handle) != VK_SUCCESS)
     {
         LogError("Failed to create render pass.");
         return {};

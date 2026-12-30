@@ -16,7 +16,7 @@ namespace polos::utils
 
 using string_id = std::int64_t;
 
-constexpr auto StrHash64(std::string_view const tStr) -> string_id
+constexpr auto str_hash64(std::string_view const t_str) -> string_id
 {
     // FNV-1a 64-bit hash
     // This algorithm provides good distribution and fast updates for string data
@@ -28,7 +28,7 @@ constexpr auto StrHash64(std::string_view const tStr) -> string_id
 
     unsigned char cur_chr{0U};
 
-    for (char const chr : tStr)
+    for (char const chr : t_str)
     {
         cur_chr = static_cast<unsigned char>(chr);
         hash ^= cur_chr;  // XOR the low 8 bits
@@ -40,13 +40,13 @@ constexpr auto StrHash64(std::string_view const tStr) -> string_id
 }
 
 /// @brief Register an owned copy of the string and return its StrHash64 ID.
-[[nodiscard]] POLOS_API auto StrHash64Runtime(std::string_view tString) -> string_id;
+[[nodiscard]] POLOS_API auto str_hash64_runtime(std::string_view t_string) -> string_id;
 
 }// namespace polos::utils
 
-consteval auto operator""_sid(char const* tStr, std::size_t tSize) -> polos::utils::string_id
+consteval auto operator""_sid(char const* t_str, std::size_t t_size) -> polos::utils::string_id
 {
-    return polos::utils::StrHash64(std::string_view{tStr, tSize});
+    return polos::utils::str_hash64(std::string_view{t_str, t_size});
 }
 
 #endif// POLOS_UTILS_STRING_ID_HPP

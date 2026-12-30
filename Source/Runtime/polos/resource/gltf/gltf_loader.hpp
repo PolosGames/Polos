@@ -20,21 +20,21 @@
 namespace polos::resource::model
 {
 
-struct LoadedModel
+struct loaded_model
 {
-    struct MaterialTexture
+    struct material_texture
     {
-        ResourceId                image{0};
-        rendering::SamplerDetails sampler{};
+        resource_id                image{0};
+        rendering::sampler_details sampler{};
     };
 
-    rendering::Model                                                   model;
-    std::vector<utils::Pair<ResourceId, rendering::MeshPrimitiveData>> primitives;
-    std::unordered_map<ResourceId, MaterialTexture>                    materialTextures;
+    rendering::model                                                      model;
+    std::vector<utils::pair<resource_id, rendering::mesh_primitive_data>> primitives;
+    std::unordered_map<resource_id, material_texture>                     material_textures;
 };
 
 /// @return The model hierarchy and upload data, or nullptr if parsing or validation fails.
-[[nodiscard]] auto LoadGltf(std::filesystem::path const& tPath, std::string_view tId = {}) -> std::unique_ptr<LoadedModel>;
+[[nodiscard]] auto load_gltf(std::filesystem::path const& t_path, std::string_view t_id = {}) -> std::unique_ptr<loaded_model>;
 
 }// namespace polos::resource::model
 

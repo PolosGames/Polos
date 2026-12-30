@@ -13,28 +13,28 @@ namespace polos::utils
 {
 
 template<typename F, typename S, typename T>
-struct Triplet
+struct triplet
 {
     F first;
     S second;
     T third;
 
-    auto operator<=>(Triplet const&) const = default;
+    auto operator<=>(triplet const&) const = default;
 };
 
 template<typename F, typename S, typename T>
-Triplet(F, S, T) -> Triplet<F, S, T>;
+triplet(F, S, T) -> triplet<F, S, T>;
 
 template<typename F, typename S, typename T>
-constexpr auto MakeTriplet(F& tFirst, S& tSecond, T& tThird) -> Triplet<F, S, T>
+constexpr auto make_triplet(F& t_first, S& t_second, T& t_third) -> triplet<F, S, T>
 {
-    return Triplet<F, S, T>{.first = tFirst, .second = tSecond, .third = tThird};
+    return triplet<F, S, T>{.first = t_first, .second = t_second, .third = t_third};
 }
 
 template<typename F, typename S, typename T>
-constexpr auto MakeTriplet(F&& tFirst, S&& tSecond, T&& tThird) -> Triplet<F, S, T>
+constexpr auto make_triplet(F&& t_first, S&& t_second, T&& t_third) -> triplet<F, S, T>
 {
-    return Triplet<F, S, T>{.first = std::forward<F>(tFirst), .second = std::forward<S>(tSecond), .third = std::forward<T>(tThird)};
+    return triplet<F, S, T>{.first = std::forward<F>(t_first), .second = std::forward<S>(t_second), .third = std::forward<T>(t_third)};
 }
 
 

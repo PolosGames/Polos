@@ -15,14 +15,14 @@
 namespace polos::logging
 {
 
-enum class LogContext : std::uint8_t
+enum class log_context : std::uint8_t
 {
     kPolos,
     kPolly,
     kApp,
 };
 
-enum class LogLevel : std::uint8_t
+enum class log_level : std::uint8_t
 {
     kTrace,
     kDebug,
@@ -32,15 +32,12 @@ enum class LogLevel : std::uint8_t
     kCritical,
 };
 
-[[nodiscard]] POLOS_API auto GetConsoleSinkName() -> std::string_view;
-[[nodiscard]] POLOS_API auto ShouldLog(LogContext tContext, LogLevel tLevel) -> bool;
-POLOS_API void               WriteLog(
-    LogContext           tContext,
-    LogLevel             tLevel,
-    std::string_view     tMessage,
-    std::source_location tLocation = std::source_location::current());
-POLOS_API void FlushLogger(LogContext tContext);
-POLOS_API void Shutdown() noexcept;
+[[nodiscard]] POLOS_API auto get_console_sink_name() -> std::string_view;
+[[nodiscard]] POLOS_API auto should_log(log_context t_context, log_level t_level) -> bool;
+POLOS_API void
+write_log(log_context t_context, log_level t_level, std::string_view t_message, std::source_location t_location = std::source_location::current());
+POLOS_API void flush_logger(log_context t_context);
+POLOS_API void shutdown() noexcept;
 
 }// namespace polos::logging
 

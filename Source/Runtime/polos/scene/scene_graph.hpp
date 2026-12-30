@@ -14,77 +14,77 @@
 
 namespace polos::scene
 {
-using SceneGraphHandle = std::uint64_t;
+using scene_graph_handle = std::uint64_t;
 
-inline constexpr SceneGraphHandle kInvalidSceneGraphHandle = std::numeric_limits<SceneGraphHandle>::max();
+inline constexpr scene_graph_handle kInvalidSceneGraphHandle = std::numeric_limits<scene_graph_handle>::max();
 
-[[nodiscard]] inline constexpr auto PackSceneGraphHandle(std::uint32_t const tIndex, std::uint32_t const tGeneration) noexcept -> SceneGraphHandle
+[[nodiscard]] inline constexpr auto pack_scene_graph_handle(std::uint32_t const t_index, std::uint32_t const t_generation) noexcept -> scene_graph_handle
 {
-    return (static_cast<SceneGraphHandle>(tGeneration) << 32U) | tIndex;
+    return (static_cast<scene_graph_handle>(t_generation) << 32U) | t_index;
 }
 
-[[nodiscard]] inline constexpr auto GetSceneGraphIndex(SceneGraphHandle const tHandle) noexcept -> std::uint32_t
+[[nodiscard]] inline constexpr auto get_scene_graph_index(scene_graph_handle const t_handle) noexcept -> std::uint32_t
 {
-    return static_cast<std::uint32_t>(tHandle);
+    return static_cast<std::uint32_t>(t_handle);
 }
 
-[[nodiscard]] inline constexpr auto GetSceneGraphGeneration(SceneGraphHandle const tHandle) noexcept -> std::uint32_t
+[[nodiscard]] inline constexpr auto get_scene_graph_generation(scene_graph_handle const t_handle) noexcept -> std::uint32_t
 {
-    return static_cast<std::uint32_t>(tHandle >> 32U);
+    return static_cast<std::uint32_t>(t_handle >> 32U);
 }
 
-class POLOS_API SceneGraph
+class POLOS_API scene_graph
 {
 public:
-    explicit SceneGraph(ecs::EntityHandle tRoot = ecs::EntityHandle{.index = 0U, .version = 0U});
-    ~SceneGraph() = default;
+    explicit scene_graph(ecs::entity_handle t_root = ecs::entity_handle{.index = 0U, .version = 0U});
+    ~scene_graph() = default;
 
     /// @brief Prepends a child
     /// @note sibling traversal visits newest children first
-    [[nodiscard]] auto AddChild(SceneGraphHandle tParent, ecs::EntityHandle tEntity) -> SceneGraphHandle;
+    [[nodiscard]] auto add_child(scene_graph_handle t_parent, ecs::entity_handle t_entity) -> scene_graph_handle;
 
-    [[nodiscard]] auto GetParent(SceneGraphHandle tChild) const -> ecs::EntityHandle;
+    [[nodiscard]] auto get_parent(scene_graph_handle t_child) const -> ecs::entity_handle;
 
     /// @brief Returns the first child.
     /// @note Follow GetNextSibling to visit the remaining children.
-    [[nodiscard]] auto GetChild(SceneGraphHandle tParent) const -> ecs::EntityHandle;
-    [[nodiscard]] auto GetNextSibling(SceneGraphHandle tChild) const -> ecs::EntityHandle;
+    [[nodiscard]] auto get_child(scene_graph_handle t_parent) const -> ecs::entity_handle;
+    [[nodiscard]] auto get_next_sibling(scene_graph_handle t_child) const -> ecs::entity_handle;
 
     /// @brief Removes a subtree; Scene must retire its entities too. The root cannot be retired.
-    auto RetireNode(SceneGraphHandle tHandle) -> std::uint32_t;
+    auto retire_node(scene_graph_handle t_handle) -> std::uint32_t;
 
     /// @brief Removes the first child's subtree, if present.
-    auto RetireChild(SceneGraphHandle tParent) -> bool;
+    auto retire_child(scene_graph_handle t_parent) -> bool;
 
     /// @brief Removes all descendant nodes, retaining the parent. Returns the number removed.
-    auto RetireAllChildren(SceneGraphHandle tParent) -> std::uint32_t;
+    auto retire_all_children(scene_graph_handle t_parent) -> std::uint32_t;
 private:
-    friend class Scene;
-    friend class SceneManager;
+    friend class scene;
+    friend class scene_manager;
 
-    using Index                          = std::uint32_t;
-    static constexpr Index kInvalidIndex = ecs::kInvalidEntityIndex;
+    using index                          = std::uint32_t;
+    static constexpr index kInvalidIndex = ecs::kInvalidEntityIndex;
 
-    struct alignas(32) Node
+    struct alignas(32) node
     {
-        ecs::EntityHandle entity;
-        Index             parent{kInvalidIndex};
-        Index             leftChild{kInvalidIndex};
-        Index             rightSibling{kInvalidIndex};
-        Index             previousSibling{kInvalidIndex};
-        std::uint32_t     generation{0U};
-        int32_t           layer{-1};// sceneRoot is an invalid layer
+        ecs::entity_handle entity;
+        index              parent{kInvalidIndex};
+        index              left_child{kInvalidIndex};
+        index              right_sibling{kInvalidIndex};
+        index              previous_sibling{kInvalidIndex};
+        std::uint32_t      generation{0U};
+        int32_t            layer{-1};// sceneRoot is an invalid layer
     };
 
-    [[nodiscard]] auto isValid(SceneGraphHandle tHandle) const -> bool;
-    auto               detach(Index tIndex) -> void;
-    auto               retireSubtree(Index tIndex) -> std::uint32_t;
+    [[nodiscard]] auto is_valid_(scene_graph_handle t_handle) const -> bool;
+    auto               detach_(index t_index) -> void;
+    auto               retire_subtree_(index t_index) -> std::uint32_t;
 
     // Retired nodes reuse parent as the free-list link.
-    Index             mFreeHead{kInvalidIndex};
-    std::vector<Node> mNodes;
+    index             m_free_head{kInvalidIndex};
+    std::vector<node> m_nodes;
 
-    std::vector<uint32_t> mObjectCountByLayer;
+    std::vector<uint32_t> m_object_count_by_layer;
 };
 }// namespace polos::scene
 

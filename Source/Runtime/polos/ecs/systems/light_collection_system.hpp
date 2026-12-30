@@ -10,15 +10,15 @@
 
 namespace polos::scene
 {
-class Scene;
+class scene;
 }// namespace polos::scene
 
 namespace polos::ecs
 {
-class POLOS_API LightCollectionSystem
+class POLOS_API light_collection_system
 {
 public:
-    void Update(scene::Scene* tScene);
+    void update(scene::scene* t_scene);
 };
 }// namespace polos::ecs
 

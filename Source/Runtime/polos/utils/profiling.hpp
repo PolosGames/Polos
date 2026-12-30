@@ -11,7 +11,7 @@
 #if defined(ENABLE_PROFILING)
 #    include <tracy/Tracy.hpp>
 
-#    define POLOS_PROFILE_ZONE(Name)        ZoneNamedN(TracyConcat(polosCpuZone, __LINE__), Name, true)
+#    define POLOS_PROFILE_ZONE(Name)        ZoneNamedN(TracyConcat(polos_cpu_zone, __LINE__), Name, true)
 #    define POLOS_PROFILE_FRAME()           FrameMark
 #    define POLOS_PROFILE_PLOT(Name, Value) TracyPlot(Name, Value)
 #else

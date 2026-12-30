@@ -21,46 +21,46 @@ namespace polos::rendering
 {
 
 
-class VulkanDevice final : public IDevice
+class vulkan_device final : public i_device
 {
 public:
-    [[nodiscard]] static auto POLOS_API Get() -> VulkanDevice&;
+    [[nodiscard]] static auto POLOS_API get() -> vulkan_device&;
 
-    struct CreationDetails// NOLINT
+    struct creation_details// NOLINT
     {
-        std::vector<char const*> enabledExtensions;
+        std::vector<char const*> enabled_extensions;
     };
 
-    VulkanDevice();
-    ~VulkanDevice() override;
+    vulkan_device();
+    ~vulkan_device() override;
 
-    VulkanDevice(VulkanDevice&&)            = delete;
-    VulkanDevice(VulkanDevice&)             = delete;
-    VulkanDevice& operator=(VulkanDevice&&) = delete;
-    VulkanDevice& operator=(VulkanDevice&)  = delete;
+    vulkan_device(vulkan_device&&)            = delete;
+    vulkan_device(vulkan_device&)             = delete;
+    vulkan_device& operator=(vulkan_device&&) = delete;
+    vulkan_device& operator=(vulkan_device&)  = delete;
 
-    auto Create(CreationDetails const& tInfo) -> Result<void>;
-    auto Destroy() -> void;
+    auto create(creation_details const& t_info) -> result<void>;
+    auto destroy() -> void;
 
-    [[nodiscard]] auto GetLogicalDevice() const -> VkDevice override;
-    [[nodiscard]] auto GetPhysicalDevice() const -> VkPhysicalDevice override;
-    [[nodiscard]] auto GetGraphicsQueueFamily() const -> std::uint32_t;
-    [[nodiscard]] auto GetAllocator() const -> VmaAllocator override;
+    [[nodiscard]] auto get_logical_device() const -> VkDevice override;
+    [[nodiscard]] auto get_physical_device() const -> VkPhysicalDevice override;
+    [[nodiscard]] auto get_graphics_queue_family() const -> std::uint32_t;
+    [[nodiscard]] auto get_allocator() const -> VmaAllocator override;
 
-    [[nodiscard]] auto CheckSurfaceFormatSupport(VkSurfaceFormatKHR const& tRequiredFormat) const -> bool override;
-    [[nodiscard]] auto CheckPresentModeSupport(VkPresentModeKHR tRequiredMode) const -> bool override;
+    [[nodiscard]] auto check_surface_format_support(VkSurfaceFormatKHR const& t_required_format) const -> bool override;
+    [[nodiscard]] auto check_present_mode_support(VkPresentModeKHR t_required_mode) const -> bool override;
 
-    VkDevice         logiDevice{VK_NULL_HANDLE};
-    VkPhysicalDevice physDevice{VK_NULL_HANDLE};
+    VkDevice         logi_device{VK_NULL_HANDLE};
+    VkPhysicalDevice phys_device{VK_NULL_HANDLE};
     VmaAllocator     allocator{VK_NULL_HANDLE};
-    VkCommandPool    commandPool{VK_NULL_HANDLE};
-    VkQueue          gfxQueue{VK_NULL_HANDLE};
+    VkCommandPool    command_pool{VK_NULL_HANDLE};
+    VkQueue          gfx_queue{VK_NULL_HANDLE};
 private:
-    static VulkanDevice* sInstance;
+    static vulkan_device* s_instance;
 
-    VkInstance         mInstance{VK_NULL_HANDLE};
-    VkSurfaceKHR       mSurface{VK_NULL_HANDLE};
-    QueueFamilyIndices mQueueIndices;
+    VkInstance           m_instance{VK_NULL_HANDLE};
+    VkSurfaceKHR         m_surface{VK_NULL_HANDLE};
+    queue_family_indices m_queue_indices;
 };
 
 }// namespace polos::rendering

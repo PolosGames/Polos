@@ -15,22 +15,22 @@
 namespace polos::platform
 {
 
-class IWindowSurface
+class i_window_surface
 {
 public:
-    virtual ~IWindowSurface() = default;
+    virtual ~i_window_surface() = default;
 
-    IWindowSurface(IWindowSurface const&)            = delete;
-    IWindowSurface(IWindowSurface&&)                 = delete;
-    IWindowSurface& operator=(IWindowSurface const&) = delete;
-    IWindowSurface& operator=(IWindowSurface&&)      = delete;
+    i_window_surface(i_window_surface const&)            = delete;
+    i_window_surface(i_window_surface&&)                 = delete;
+    i_window_surface& operator=(i_window_surface const&) = delete;
+    i_window_surface& operator=(i_window_surface&&)      = delete;
 
-    [[nodiscard]] virtual auto RequiredInstanceExtensions() const -> std::vector<char const*>    = 0;
+    [[nodiscard]] virtual auto required_instance_extensions() const -> std::vector<char const*> = 0;
     /// @return The created surface, or VK_NULL_HANDLE on failure.
-    [[nodiscard]] virtual auto CreateSurface(VkInstance tInstance) const -> VkSurfaceKHR         = 0;
-    [[nodiscard]] virtual auto GetFramebufferSize() const -> FramebufferSize                     = 0;
+    [[nodiscard]] virtual auto create_surface(VkInstance t_instance) const -> VkSurfaceKHR = 0;
+    [[nodiscard]] virtual auto get_framebuffer_size() const -> framebuffer_size            = 0;
 protected:
-    IWindowSurface() = default;
+    i_window_surface() = default;
 };
 
 }// namespace polos::platform

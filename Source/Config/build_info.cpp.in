@@ -10,11 +10,11 @@
 namespace polos::utils
 {
 
-auto GetBuildInfo() -> BuildInfo const&
+auto get_build_info() -> build_info const&
 {
-    static constexpr BuildInfo kInfo{
-        .commitCount = @POLOS_COMMIT_COUNT@U,
-        .buildNumber = @POLOS_BUILD_NUMBER@U,
+    static constexpr build_info kInfo{
+        .commit_count = @POLOS_COMMIT_COUNT@U,
+        .build_number = @POLOS_BUILD_NUMBER@U,
         .commit       = "@POLOS_COMMIT@",
         .timestamp    = "@POLOS_BUILD_TIMESTAMP@",
         .version      = "@POLOS_VERSION@",

@@ -11,24 +11,24 @@
 namespace polos::rendering
 {
 
-auto Texture::Create(ResourceId const tName, std::unique_ptr<rendering::Image> tImg, SamplerDetails const& tDetails) -> std::unique_ptr<Texture>
+auto texture::create(resource_id const t_name, std::unique_ptr<rendering::image> t_img, sampler_details const& t_details) -> std::unique_ptr<texture>
 {
     // VkPhysicalDeviceProperties phys_dev_props{};
     // vkGetPhysicalDeviceProperties(VulkanDevice::Get().physDevice, &phys_dev_props);
 
-    VkImageViewCreateInfo const viewInfo{
+    VkImageViewCreateInfo const view_info{
         .sType            = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
         .pNext            = nullptr,
         .flags            = 0U,
-        .image            = tImg->img,
+        .image            = t_img->img,
         .viewType         = VK_IMAGE_VIEW_TYPE_2D,
-        .format           = tImg->format,
+        .format           = t_img->format,
         .components       = {},
-        .subresourceRange = tImg->subresourceRange,
+        .subresourceRange = t_img->subresource_range,
     };
 
     VkImageView view{VK_NULL_HANDLE};
-    if (VK_SUCCESS != vkCreateImageView(VulkanDevice::Get().logiDevice, &viewInfo, nullptr, &view))
+    if (VK_SUCCESS != vkCreateImageView(vulkan_device::get().logi_device, &view_info, nullptr, &view))
     {
         LogError("Could not create a image view for the texture.");
         return nullptr;
@@ -38,11 +38,11 @@ auto Texture::Create(ResourceId const tName, std::unique_ptr<rendering::Image> t
         .sType                   = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
         .pNext                   = nullptr,
         .flags                   = 0U,
-        .magFilter               = tDetails.magFilter,
-        .minFilter               = tDetails.minFilter,
-        .mipmapMode              = tDetails.mipmap,
-        .addressModeU            = tDetails.addressModeU,
-        .addressModeV            = tDetails.addressModeV,
+        .magFilter               = t_details.mag_filter,
+        .minFilter               = t_details.min_filter,
+        .mipmapMode              = t_details.mipmap,
+        .addressModeU            = t_details.address_mode_u,
+        .addressModeV            = t_details.address_mode_v,
         .addressModeW            = VK_SAMPLER_ADDRESS_MODE_REPEAT,
         .mipLodBias              = 0.0F,
         .anisotropyEnable        = VK_FALSE,
@@ -50,23 +50,23 @@ auto Texture::Create(ResourceId const tName, std::unique_ptr<rendering::Image> t
         .compareEnable           = VK_FALSE,
         .compareOp               = VK_COMPARE_OP_ALWAYS,
         .minLod                  = 0.0F,
-        .maxLod                  = static_cast<float>(tImg->subresourceRange.levelCount - 1U),
+        .maxLod                  = static_cast<float>(t_img->subresource_range.levelCount - 1U),
         .borderColor             = VK_BORDER_COLOR_INT_OPAQUE_BLACK,
         .unnormalizedCoordinates = VK_FALSE,
     };
 
     VkSampler sampler{VK_NULL_HANDLE};
-    if (VK_SUCCESS != vkCreateSampler(VulkanDevice::Get().logiDevice, &sampler_info, nullptr, &sampler))
+    if (VK_SUCCESS != vkCreateSampler(vulkan_device::get().logi_device, &sampler_info, nullptr, &sampler))
     {
         LogError("Could not create a sampler for the texture");
-        vkDestroyImageView(VulkanDevice::Get().logiDevice, view, nullptr);
+        vkDestroyImageView(vulkan_device::get().logi_device, view, nullptr);
         return nullptr;
     }
 
-    return std::make_unique<Texture>(Texture{
-        .name    = tName,
-        .details = tDetails,
-        .image   = std::move(tImg),
+    return std::make_unique<texture>(texture{
+        .name    = t_name,
+        .details = t_details,
+        .image   = std::move(t_img),
         .view    = view,
         .sampler = sampler,
     });

@@ -22,48 +22,48 @@
 namespace polos::rendering
 {
 
-VulkanSwapchain* VulkanSwapchain::sInstance{nullptr};
+vulkan_swapchain* vulkan_swapchain::s_instance{nullptr};
 
-auto VulkanSwapchain::Get() -> VulkanSwapchain&
+auto vulkan_swapchain::get() -> vulkan_swapchain&
 {
-    return *sInstance;
+    return *s_instance;
 }
 
-VulkanSwapchain::VulkanSwapchain()
+vulkan_swapchain::vulkan_swapchain()
 {
-    sInstance = this;
+    s_instance = this;
 }
 
-VulkanSwapchain::~VulkanSwapchain()
+vulkan_swapchain::~vulkan_swapchain()
 {
-    sInstance = nullptr;
+    s_instance = nullptr;
 }
 
-auto VulkanSwapchain::Create(CreationDetails const& tDetails) -> Result<void>
+auto vulkan_swapchain::create(creation_details const& t_details) -> result<void>
 {
-    mSurface  = VulkanContext::Get().surface;
-    mGfxQueue = VulkanDevice::Get().gfxQueue;
-    mDevice   = VulkanDevice::Get().logiDevice;
+    m_surface   = vulkan_context::get().surface;
+    m_gfx_queue = vulkan_device::get().gfx_queue;
+    m_device    = vulkan_device::get().logi_device;
 
-    setupExtentAndViewport(VulkanDevice::Get().physDevice, tDetails.fremebufferSize);
+    setup_extent_and_viewport_(vulkan_device::get().phys_device, t_details.fremebuffer_size);
 
-    if (!selectFormatAndMode(tDetails.preferredSurfaceFormats, tDetails.preferredPresentModes))
+    if (!select_format_and_mode_(t_details.preferred_surface_formats, t_details.preferred_present_modes))
     {
-        return ErrorType{RenderingErrc::kNoAdequateSurface};
+        return error_type{rendering_errc::kNoAdequateSurface};
     }
 
-    if (!createSwapchainHandle(tDetails.transformFlags))
+    if (!create_swapchain_handle_(t_details.transform_flags))
     {
         LogError("Failed to create the swapchain.");
-        return ErrorType{RenderingErrc::kGenericError};
+        return error_type{rendering_errc::kGenericError};
     }
 
     LogTrace("Swapchain object created, receiving images for it...");
 
-    if (auto res = createImageViews(); !res.has_value())
+    if (auto res = create_image_views_(); !res.has_value())
     {
-        Destroy();
-        return ErrorType{res.error()};
+        destroy();
+        return error_type{res.error()};
     }
 
     LogTrace("Swapchain creation done!");
@@ -71,119 +71,119 @@ auto VulkanSwapchain::Create(CreationDetails const& tDetails) -> Result<void>
     return {};
 }
 
-auto VulkanSwapchain::setupExtentAndViewport(VkPhysicalDevice tPhysDevice, platform::FramebufferSize const& tFrameBuffer) -> void
+auto vulkan_swapchain::setup_extent_and_viewport_(VkPhysicalDevice t_phys_device, platform::framebuffer_size const& t_frame_buffer) -> void
 {
-    vkGetPhysicalDeviceSurfaceCapabilitiesKHR(tPhysDevice, mSurface, &mSurfaceCap);
+    vkGetPhysicalDeviceSurfaceCapabilitiesKHR(t_phys_device, m_surface, &m_surface_cap);
 
-    mExtent.width = mExtent3D.width = std::clamp(tFrameBuffer.width, mSurfaceCap.minImageExtent.width, mSurfaceCap.maxImageExtent.width);
-    mExtent.height = mExtent3D.height = std::clamp(tFrameBuffer.height, mSurfaceCap.minImageExtent.height, mSurfaceCap.maxImageExtent.height);
-    mExtent3D.depth                   = 1U;
+    m_extent.width = m_extent_3d.width = std::clamp(t_frame_buffer.width, m_surface_cap.minImageExtent.width, m_surface_cap.maxImageExtent.width);
+    m_extent.height = m_extent_3d.height = std::clamp(t_frame_buffer.height, m_surface_cap.minImageExtent.height, m_surface_cap.maxImageExtent.height);
+    m_extent_3d.depth                    = 1U;
 
-    mRenderArea.offset.x = 0;
-    mRenderArea.offset.y = 0;
-    mRenderArea.extent   = mExtent;
+    m_render_area.offset.x = 0;
+    m_render_area.offset.y = 0;
+    m_render_area.extent   = m_extent;
 
-    mScissor.offset.x = 0;
-    mScissor.offset.y = 0;
-    mScissor.extent   = mExtent;
+    m_scissor.offset.x = 0;
+    m_scissor.offset.y = 0;
+    m_scissor.extent   = m_extent;
 
-    mViewport.x        = 0.0F;
-    mViewport.y        = 0.0F;
-    mViewport.width    = static_cast<float>(mExtent.width);
-    mViewport.height   = static_cast<float>(mExtent.height);
-    mViewport.minDepth = 0.0F;
-    mViewport.maxDepth = 1.0F;
+    m_viewport.x        = 0.0F;
+    m_viewport.y        = 0.0F;
+    m_viewport.width    = static_cast<float>(m_extent.width);
+    m_viewport.height   = static_cast<float>(m_extent.height);
+    m_viewport.minDepth = 0.0F;
+    m_viewport.maxDepth = 1.0F;
 
-    mImgCount = mSurfaceCap.minImageCount + 1U;
-    if (mSurfaceCap.maxImageCount > 0U && mImgCount > mSurfaceCap.maxImageCount)
+    m_img_count = m_surface_cap.minImageCount + 1U;
+    if (m_surface_cap.maxImageCount > 0U && m_img_count > m_surface_cap.maxImageCount)
     {
-        mImgCount = mSurfaceCap.maxImageCount;
+        m_img_count = m_surface_cap.maxImageCount;
     }
 }
 
-auto VulkanSwapchain::selectFormatAndMode(std::vector<VkSurfaceFormatKHR> const& tFormats, std::vector<VkPresentModeKHR> const& tModes) -> bool
+auto vulkan_swapchain::select_format_and_mode_(std::vector<VkSurfaceFormatKHR> const& t_formats, std::vector<VkPresentModeKHR> const& t_modes) -> bool
 {
-    auto const format = std::ranges::find_if(tFormats, [](VkSurfaceFormatKHR const& tFormat) {
-        return VulkanDevice::Get().CheckSurfaceFormatSupport(tFormat);
+    auto const format = std::ranges::find_if(t_formats, [](VkSurfaceFormatKHR const& t_format) {
+        return vulkan_device::get().check_surface_format_support(t_format);
     });
 
-    auto const mode = std::ranges::find_if(tModes, [](VkPresentModeKHR tMode) {
-        return VulkanDevice::Get().CheckPresentModeSupport(tMode);
+    auto const mode = std::ranges::find_if(t_modes, [](VkPresentModeKHR t_mode) {
+        return vulkan_device::get().check_present_mode_support(t_mode);
     });
 
-    if (format == tFormats.end() || mode == tModes.end())
+    if (format == t_formats.end() || mode == t_modes.end())
     {
         return false;
     }
-    mSurfaceFormat = *format;
-    mPresentMode   = *mode;
+    m_surface_format = *format;
+    m_present_mode   = *mode;
     return true;
 }
 
-auto VulkanSwapchain::createSwapchainHandle(VkSurfaceTransformFlagsKHR tTransformFlags) -> bool
+auto vulkan_swapchain::create_swapchain_handle_(VkSurfaceTransformFlagsKHR t_transform_flags) -> bool
 {
     VkSwapchainCreateInfoKHR info{
         .sType                 = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR,
         .pNext                 = nullptr,
         .flags                 = 0U,
-        .surface               = mSurface,
-        .minImageCount         = mImgCount,
-        .imageFormat           = mSurfaceFormat.format,
-        .imageColorSpace       = mSurfaceFormat.colorSpace,
-        .imageExtent           = mExtent,
+        .surface               = m_surface,
+        .minImageCount         = m_img_count,
+        .imageFormat           = m_surface_format.format,
+        .imageColorSpace       = m_surface_format.colorSpace,
+        .imageExtent           = m_extent,
         .imageArrayLayers      = 1U,
         .imageUsage            = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
         .imageSharingMode      = VK_SHARING_MODE_EXCLUSIVE,
         .queueFamilyIndexCount = 0U,
         .pQueueFamilyIndices   = nullptr,
-        .preTransform          = static_cast<VkSurfaceTransformFlagBitsKHR>(tTransformFlags),
+        .preTransform          = static_cast<VkSurfaceTransformFlagBitsKHR>(t_transform_flags),
         .compositeAlpha        = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
-        .presentMode           = mPresentMode,
+        .presentMode           = m_present_mode,
         .clipped               = VK_TRUE,
         .oldSwapchain          = VK_NULL_HANDLE,
     };
 
     // Enable transfer source on swap chain images if supported
-    if (0U != (mSurfaceCap.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_SRC_BIT))
+    if (0U != (m_surface_cap.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_SRC_BIT))
     {
         info.imageUsage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
     }
     // Enable transfer destination on swap chain images if supported
-    if (0U != (mSurfaceCap.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_DST_BIT))
+    if (0U != (m_surface_cap.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_DST_BIT))
     {
         info.imageUsage |= VK_IMAGE_USAGE_TRANSFER_DST_BIT;
     }
 
-    return VK_SUCCESS == vkCreateSwapchainKHR(mDevice, &info, nullptr, &mSwapchain);
+    return VK_SUCCESS == vkCreateSwapchainKHR(m_device, &info, nullptr, &m_swapchain);
 }
 
-auto VulkanSwapchain::createImageViews() -> Result<void>
+auto vulkan_swapchain::create_image_views_() -> result<void>
 {
-    vkGetSwapchainImagesKHR(mDevice, mSwapchain, &mImgCount, nullptr);
-    mImages.resize(static_cast<std::size_t>(mImgCount));
-    vkGetSwapchainImagesKHR(mDevice, mSwapchain, &mImgCount, mImages.data());
-    mImageViews.resize(static_cast<std::size_t>(mImgCount));
-    mImageResources.resize(static_cast<std::size_t>(mImgCount));
+    vkGetSwapchainImagesKHR(m_device, m_swapchain, &m_img_count, nullptr);
+    m_images.resize(static_cast<std::size_t>(m_img_count));
+    vkGetSwapchainImagesKHR(m_device, m_swapchain, &m_img_count, m_images.data());
+    m_image_views.resize(static_cast<std::size_t>(m_img_count));
+    m_image_resources.resize(static_cast<std::size_t>(m_img_count));
 
-    LogTrace("Received {} swapchain images.", mImgCount);
+    LogTrace("Received {} swapchain images.", m_img_count);
 
-    auto const img_count = static_cast<std::size_t>(mImgCount);
+    auto const img_count = static_cast<std::size_t>(m_img_count);
 
     for (std::size_t i = 0U; i < img_count; ++i)
     {
-        auto resource = Image::Create(ImageDescription{.extent = mExtent3D, .format = mSurfaceFormat.format}, mImages[i]);
+        auto resource = image::create(image_description{.extent = m_extent_3d, .format = m_surface_format.format}, m_images[i]);
         if (!resource)
         {
-            return ErrorType{RenderingErrc::kGenericError};
+            return error_type{rendering_errc::kGenericError};
         }
-        mImageResources[i] = std::move(resource);
+        m_image_resources[i] = std::move(resource);
         VkImageViewCreateInfo const create_info{
             .sType    = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
             .pNext    = nullptr,
             .flags    = 0U,
-            .image    = mImages[i],
+            .image    = m_images[i],
             .viewType = VK_IMAGE_VIEW_TYPE_2D,
-            .format   = mSurfaceFormat.format,
+            .format   = m_surface_format.format,
             .components{
                 .r = VK_COMPONENT_SWIZZLE_IDENTITY,
                 .g = VK_COMPONENT_SWIZZLE_IDENTITY,
@@ -199,92 +199,92 @@ auto VulkanSwapchain::createImageViews() -> Result<void>
             },
         };
 
-        CHECK_VK_SUCCESS_OR_ERR(vkCreateImageView(mDevice, &create_info, nullptr, &mImageViews[i]), RenderingErrc::kFailedCreateSwapchainImageViews);
+        CHECK_VK_SUCCESS_OR_ERR(vkCreateImageView(m_device, &create_info, nullptr, &m_image_views[i]), rendering_errc::kFailedCreateSwapchainImageViews);
     }
 
-    LogTrace("Created {} image views.", mImageViews.size());
+    LogTrace("Created {} image views.", m_image_views.size());
 
     return {};
 }
 
-auto VulkanSwapchain::Destroy() -> void
+auto vulkan_swapchain::destroy() -> void
 {
     LogTrace("Destroying VulkanSwapchain and associated images...");
 
-    std::ranges::for_each(mImageViews, [this](VkImageView& tView) {
-        vkDestroyImageView(mDevice, tView, nullptr);
+    std::ranges::for_each(m_image_views, [this](VkImageView& t_view) {
+        vkDestroyImageView(m_device, t_view, nullptr);
     });
 
-    mImageResources.clear();
-    if (mSwapchain != VK_NULL_HANDLE)
+    m_image_resources.clear();
+    if (m_swapchain != VK_NULL_HANDLE)
     {
-        vkDestroySwapchainKHR(mDevice, mSwapchain, nullptr);
-        mSwapchain = VK_NULL_HANDLE;
+        vkDestroySwapchainKHR(m_device, m_swapchain, nullptr);
+        m_swapchain = VK_NULL_HANDLE;
     }
 
-    mImageViews.clear();
-    mImages.clear();
-    mImgCount      = 0U;
-    mCurrentImage  = 0U;
-    mDevice        = VK_NULL_HANDLE;
-    mGfxQueue      = VK_NULL_HANDLE;
-    mSurface       = VK_NULL_HANDLE;
-    mWindowSurface = nullptr;
+    m_image_views.clear();
+    m_images.clear();
+    m_img_count      = 0U;
+    m_current_image  = 0U;
+    m_device         = VK_NULL_HANDLE;
+    m_gfx_queue      = VK_NULL_HANDLE;
+    m_surface        = VK_NULL_HANDLE;
+    m_window_surface = nullptr;
 }
 
-auto VulkanSwapchain::GetSurfaceFormat() const -> VkSurfaceFormatKHR const&
+auto vulkan_swapchain::get_surface_format() const -> VkSurfaceFormatKHR const&
 {
-    return mSurfaceFormat;
+    return m_surface_format;
 }
 
-auto VulkanSwapchain::GetPresentMode() const -> VkPresentModeKHR
+auto vulkan_swapchain::get_present_mode() const -> VkPresentModeKHR
 {
-    return mPresentMode;
+    return m_present_mode;
 }
 
-auto VulkanSwapchain::GetExtent() const -> VkExtent2D const&
+auto vulkan_swapchain::get_extent() const -> VkExtent2D const&
 {
-    return mExtent;
+    return m_extent;
 }
 
-[[nodiscard]] auto VulkanSwapchain::GetExtent3D() const -> VkExtent3D const&
+[[nodiscard]] auto vulkan_swapchain::get_extent_3d() const -> VkExtent3D const&
 {
-    return mExtent3D;
+    return m_extent_3d;
 }
 
-auto VulkanSwapchain::GetScissor() const -> VkRect2D const&
+auto vulkan_swapchain::get_scissor() const -> VkRect2D const&
 {
-    return mScissor;
+    return m_scissor;
 }
 
-auto VulkanSwapchain::GetViewport() const -> VkViewport const&
+auto vulkan_swapchain::get_viewport() const -> VkViewport const&
 {
-    return mViewport;
+    return m_viewport;
 }
 
-auto VulkanSwapchain::GetRenderArea() const -> VkRect2D const&
+auto vulkan_swapchain::get_render_area() const -> VkRect2D const&
 {
-    return mRenderArea;
+    return m_render_area;
 }
 
-auto VulkanSwapchain::AcquireNextImage(AcquireNextImageDetails const& tDetails) -> VkResult
+auto vulkan_swapchain::acquire_next_image(acquire_next_image_details const& t_details) -> VkResult
 {
     POLOS_PROFILE_ZONE("Acquire swapchain image");
-    std::uint32_t  imageIndex{0U};
-    VkResult const res = vkAcquireNextImageKHR(mDevice, mSwapchain, tDetails.timeout, tDetails.semaphore, tDetails.fence, &imageIndex);
+    std::uint32_t  image_index{0U};
+    VkResult const res = vkAcquireNextImageKHR(m_device, m_swapchain, t_details.timeout, t_details.semaphore, t_details.fence, &image_index);
 
     if (res != VK_SUCCESS && res != VK_SUBOPTIMAL_KHR)
     {
         return res;
     }
 
-    mCurrentImage = imageIndex;
+    m_current_image = image_index;
 
     // The submit waits for acquisition at TRANSFER. Put the first image transition
     // in that scope as well, retaining the layout from the previous presentation.
-    auto& image = *mImageResources[mCurrentImage];
-    image.SetUse({
-        .layout   = image.GetUse().layout,
+    auto& image = *m_image_resources[m_current_image];
+    image.set_use({
+        .layout   = image.get_use().layout,
         .stages   = VK_PIPELINE_STAGE_TRANSFER_BIT,
         .accesses = 0U,
     });
@@ -292,56 +292,56 @@ auto VulkanSwapchain::AcquireNextImage(AcquireNextImageDetails const& tDetails) 
     return res;
 }
 
-auto VulkanSwapchain::QueuePresent(VkSemaphore tWaitSemaphore) const -> VkResult
+auto vulkan_swapchain::queue_present(VkSemaphore t_wait_semaphore) const -> VkResult
 {
     POLOS_PROFILE_ZONE("Present swapchain image");
     VkPresentInfoKHR const present_info{
         .sType              = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
         .pNext              = nullptr,
         .waitSemaphoreCount = 1U,
-        .pWaitSemaphores    = &tWaitSemaphore,
+        .pWaitSemaphores    = &t_wait_semaphore,
         .swapchainCount     = 1U,
-        .pSwapchains        = &mSwapchain,
-        .pImageIndices      = &mCurrentImage,
+        .pSwapchains        = &m_swapchain,
+        .pImageIndices      = &m_current_image,
         .pResults           = nullptr,
     };
 
-    return vkQueuePresentKHR(mGfxQueue, &present_info);
+    return vkQueuePresentKHR(m_gfx_queue, &present_info);
 }
 
-auto VulkanSwapchain::GetCurrentImageResource() const -> std::shared_ptr<Image>
+auto vulkan_swapchain::get_current_image_resource() const -> std::shared_ptr<image>
 {
-    return mImageResources[mCurrentImage];
+    return m_image_resources[m_current_image];
 }
 
-auto VulkanSwapchain::GetCurrentImage() const -> VkImage
+auto vulkan_swapchain::get_current_image() const -> VkImage
 {
-    return GetImage(mCurrentImage);
+    return get_image(m_current_image);
 }
 
-auto VulkanSwapchain::GetCurrentImageIndex() const -> std::uint32_t
+auto vulkan_swapchain::get_current_image_index() const -> std::uint32_t
 {
-    return mCurrentImage;
+    return m_current_image;
 }
 
-auto VulkanSwapchain::GetCurrentImageView() const -> VkImageView
+auto vulkan_swapchain::get_current_image_view() const -> VkImageView
 {
-    return GetImageView(mCurrentImage);
+    return get_image_view(m_current_image);
 }
 
-auto VulkanSwapchain::GetImage(std::uint32_t tIndex) const -> VkImage
+auto vulkan_swapchain::get_image(std::uint32_t t_index) const -> VkImage
 {
-    return mImages[static_cast<std::size_t>(tIndex)];
+    return m_images[static_cast<std::size_t>(t_index)];
 }
 
-auto VulkanSwapchain::GetImageView(std::uint32_t tIndex) const -> VkImageView
+auto vulkan_swapchain::get_image_view(std::uint32_t t_index) const -> VkImageView
 {
-    return mImageViews[static_cast<std::size_t>(tIndex)];
+    return m_image_views[static_cast<std::size_t>(t_index)];
 }
 
-auto VulkanSwapchain::GetImageCount() const -> std::uint32_t
+auto vulkan_swapchain::get_image_count() const -> std::uint32_t
 {
-    return mImgCount;
+    return m_img_count;
 }
 
 }// namespace polos::rendering

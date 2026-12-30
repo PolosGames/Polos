@@ -13,59 +13,59 @@
 namespace polos::rendering
 {
 
-VulkanRenderPass::VulkanRenderPass(VkDevice tDevice, VkRenderPass tHandle)
-    : mDevice{tDevice},
-      mHandle{tHandle}
+vulkan_render_pass::vulkan_render_pass(VkDevice t_device, VkRenderPass t_handle)
+    : m_device{t_device},
+      m_handle{t_handle}
 {}
 
-VulkanRenderPass::VulkanRenderPass(VulkanRenderPass&& tOther) noexcept
-    : mDevice{std::exchange(tOther.mDevice, VK_NULL_HANDLE)},
-      mHandle{std::exchange(tOther.mHandle, VK_NULL_HANDLE)}
+vulkan_render_pass::vulkan_render_pass(vulkan_render_pass&& t_other) noexcept
+    : m_device{std::exchange(t_other.m_device, VK_NULL_HANDLE)},
+      m_handle{std::exchange(t_other.m_handle, VK_NULL_HANDLE)}
 {}
 
-auto VulkanRenderPass::operator=(VulkanRenderPass&& tOther) noexcept -> VulkanRenderPass&
+auto vulkan_render_pass::operator=(vulkan_render_pass&& t_other) noexcept -> vulkan_render_pass&
 {
-    if (this != &tOther)
+    if (this != &t_other)
     {
-        VulkanRenderPass previous{std::move(*this)};
-        mDevice = std::exchange(tOther.mDevice, VK_NULL_HANDLE);
-        mHandle = std::exchange(tOther.mHandle, VK_NULL_HANDLE);
+        vulkan_render_pass previous{std::move(*this)};
+        m_device = std::exchange(t_other.m_device, VK_NULL_HANDLE);
+        m_handle = std::exchange(t_other.m_handle, VK_NULL_HANDLE);
     }
 
     return *this;
 }
 
-VulkanRenderPass::~VulkanRenderPass()
+vulkan_render_pass::~vulkan_render_pass()
 {
-    if (mHandle != VK_NULL_HANDLE)
+    if (m_handle != VK_NULL_HANDLE)
     {
-        vkDestroyRenderPass(mDevice, mHandle, nullptr);
+        vkDestroyRenderPass(m_device, m_handle, nullptr);
     }
 }
 
-auto VulkanRenderPass::GetHandle() const -> VkRenderPass
+auto vulkan_render_pass::get_handle() const -> VkRenderPass
 {
-    return mHandle;
+    return m_handle;
 }
 
-void VulkanRenderPass::Begin(
-    CommandBuffer& tCmdBuf,
-    VkFramebuffer                       tFramebuffer,
-    VkRect2D const&                     tRenderArea,
-    std::span<VkClearValue const> const tClearValues,
-    VkSubpassContents const             tContents) const
+void vulkan_render_pass::begin(
+    command_buffer&                     t_cmd_buf,
+    VkFramebuffer                       t_framebuffer,
+    VkRect2D const&                     t_render_area,
+    std::span<VkClearValue const> const t_clear_values,
+    VkSubpassContents const             t_contents) const
 {
-    VkRenderPassBeginInfo const beginInfo{
+    VkRenderPassBeginInfo const begin_info{
         .sType           = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
         .pNext           = nullptr,
-        .renderPass      = mHandle,
-        .framebuffer     = tFramebuffer,
-        .renderArea      = tRenderArea,
-        .clearValueCount = ToVkSize(tClearValues.size()),
-        .pClearValues    = tClearValues.data(),
+        .renderPass      = m_handle,
+        .framebuffer     = t_framebuffer,
+        .renderArea      = t_render_area,
+        .clearValueCount = to_vk_size(t_clear_values.size()),
+        .pClearValues    = t_clear_values.data(),
     };
 
-    tCmdBuf.beginRenderPass(beginInfo, tContents);
+    t_cmd_buf.begin_render_pass_(begin_info, t_contents);
 }
 
 }// namespace polos::rendering

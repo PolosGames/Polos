@@ -14,31 +14,30 @@ namespace polos::rendering
 namespace
 {
 
-void Enqueue(DebugPrimitive tPrimitive, glm::vec3 tPosition, glm::quat tRotation, glm::vec3 tScale, glm::vec4 tColor)
+void enqueue(debug_primitive t_primitive, glm::vec3 t_position, glm::quat t_rotation, glm::vec3 t_scale, glm::vec4 t_color)
 {
-    RenderingApi::Get().GetDebugDrawQueue().Push(
-        tPrimitive, DebugInstance{
-                        .transform = glm::translate(glm::mat4{1.0F}, tPosition) * glm::mat4_cast(tRotation) *
-                                     glm::scale(glm::mat4{1.0F}, tScale),
-                        .color     = tColor,
-                    });
+    rendering_api::get().get_debug_draw_queue().push(
+        t_primitive, debug_instance{
+                         .transform = glm::translate(glm::mat4{1.0F}, t_position) * glm::mat4_cast(t_rotation) * glm::scale(glm::mat4{1.0F}, t_scale),
+                         .color     = t_color,
+                     });
 }
 
 }// namespace
 
-void DebugDraw::Sphere(glm::vec3 tPosition, float tRadius, glm::vec4 tColor)
+void debug_draw::sphere(glm::vec3 t_position, float t_radius, glm::vec4 t_color)
 {
-    Enqueue(DebugPrimitive::kSphere, tPosition, glm::quat{1.0F, 0.0F, 0.0F, 0.0F}, glm::vec3{tRadius}, tColor);
+    enqueue(debug_primitive::kSphere, t_position, glm::quat{1.0F, 0.0F, 0.0F, 0.0F}, glm::vec3{t_radius}, t_color);
 }
 
-void DebugDraw::Circle(glm::vec3 tPosition, glm::quat tRotation, float tRadius, glm::vec4 tColor)
+void debug_draw::circle(glm::vec3 t_position, glm::quat t_rotation, float t_radius, glm::vec4 t_color)
 {
-    Enqueue(DebugPrimitive::kCircle, tPosition, tRotation, glm::vec3{tRadius}, tColor);
+    enqueue(debug_primitive::kCircle, t_position, t_rotation, glm::vec3{t_radius}, t_color);
 }
 
-void DebugDraw::Cube(glm::vec3 tPosition, glm::quat tRotation, glm::vec3 tSize, glm::vec4 tColor)
+void debug_draw::cube(glm::vec3 t_position, glm::quat t_rotation, glm::vec3 t_size, glm::vec4 t_color)
 {
-    Enqueue(DebugPrimitive::kCube, tPosition, tRotation, tSize, tColor);
+    enqueue(debug_primitive::kCube, t_position, t_rotation, t_size, t_color);
 }
 
 }// namespace polos::rendering

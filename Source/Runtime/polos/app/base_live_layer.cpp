@@ -8,14 +8,16 @@
 namespace polos::app
 {
 
-BaseLiveLayer::BaseLiveLayer()  = default;
-BaseLiveLayer::~BaseLiveLayer() = default;
+base_live_layer::base_live_layer()  = default;
+base_live_layer::~base_live_layer() = default;
 
-void BaseLiveLayer::Create() {}
+void base_live_layer::create()
+{}
 
-void BaseLiveLayer::Destroy() {}
+void base_live_layer::destroy()
+{}
 
-char const* BaseLiveLayer::Name() const
+char const* base_live_layer::name() const
 {
     return "BaseLiveLayer";
 }

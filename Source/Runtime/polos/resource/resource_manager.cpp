@@ -44,7 +44,7 @@ using std::filesystem::path;
 namespace
 {
 
-auto ExecutableResourceRoot() -> std::filesystem::path
+auto executable_resource_root() -> std::filesystem::path
 {
 #if defined(_WIN32)
     std::wstring buffer(256, L'\0');
@@ -66,168 +66,168 @@ auto ExecutableResourceRoot() -> std::filesystem::path
     }
 #endif
     LogCritical("Cannot load resource catalog: Could not determine executable directory");
-    logging::FlushLogger(LOG_CTX_POLOS);
+    logging::flush_logger(LOG_CTX_POLOS);
     std::abort();
 }
 }// namespace
 
-ResourceManager::ResourceManager()
-    : ResourceManager(ExecutableResourceRoot())
+resource_manager::resource_manager()
+    : resource_manager(executable_resource_root())
 {}
 
-ResourceManager::ResourceManager(path tResourceRoot)
-    : mRoot(std::move(tResourceRoot))
+resource_manager::resource_manager(path t_resource_root)
+    : m_root(std::move(t_resource_root))
 {}
 
-ResourceManager::~ResourceManager() = default;
+resource_manager::~resource_manager() = default;
 
-auto ResourceManager::Get() -> ResourceManager&
+auto resource_manager::get() -> resource_manager&
 {
-    static ResourceManager instance;
-    return instance;
+    static resource_manager s_instance;
+    return s_instance;
 }
 
-auto ResourceManager::Root() const -> std::filesystem::path const&
+auto resource_manager::root() const -> std::filesystem::path const&
 {
-    return mRoot;
+    return m_root;
 }
 
-auto ResourceManager::LoadCatalog() -> void
+auto resource_manager::load_catalog() -> void
 {
-    PL_ASSERT(!mRoot.empty(), "Resources directory is unavailable.");
+    PL_ASSERT(!m_root.empty(), "Resources directory is unavailable.");
 
-    auto const    catalog = mRoot / "resources.yaml";
+    auto const    catalog = m_root / "resources.yaml";
     std::ifstream file(catalog);
     PL_ASSERT(file.is_open(), "Could not open resource catalog: {}", catalog.string());
-    auto const resources = utils::yaml::Parse(file);
-    auto const entries   = utils::yaml::Find(resources.crootref(), "resources");
+    auto const resources = utils::yaml::parse(file);
+    auto const entries   = utils::yaml::find(resources.crootref(), "resources");
     PL_ASSERT(entries.readable() && entries.is_seq(), "Missing resource sequence in {}", catalog.string());
 
-    std::unordered_set<ResourceId>             ids;
-    std::unordered_map<ResourceId, path>       texturePaths;
-    std::vector<utils::Pair<ResourceId, path>> materials;
-    std::vector<utils::Pair<ResourceId, path>> models;
+    std::unordered_set<resource_id>             ids;
+    std::unordered_map<resource_id, path>       texture_paths;
+    std::vector<utils::pair<resource_id, path>> materials;
+    std::vector<utils::pair<resource_id, path>> models;
 
     for (auto entry : entries.children())
     {
-        auto const name         = utils::yaml::Scalar(utils::yaml::Find(entry, "id"));
-        auto const relativePath = utils::yaml::Scalar(utils::yaml::Find(entry, "path"));
-        PL_ASSERT(!name.empty() && !relativePath.empty(), "Missing ID or path in {}", catalog.string());
-        auto const id = utils::RegisterString(name);
+        auto const name          = utils::yaml::scalar(utils::yaml::find(entry, "id"));
+        auto const relative_path = utils::yaml::scalar(utils::yaml::find(entry, "path"));
+        PL_ASSERT(!name.empty() && !relative_path.empty(), "Missing ID or path in {}", catalog.string());
+        auto const id = utils::register_string(name);
         PL_ASSERT(ids.insert(id).second, "Duplicate resource ID or ID hash collision: {}", name);
-        auto resourcePath = mRoot / path(relativePath).lexically_normal();
+        auto resource_path = m_root / path(relative_path).lexically_normal();
 
         if (name.starts_with("texture."))
         {
-            texturePaths.emplace(id, std::move(resourcePath));
+            texture_paths.emplace(id, std::move(resource_path));
         }
         else if (name.starts_with("material."))
         {
-            materials.push_back({.first = id, .second = std::move(resourcePath)});
+            materials.push_back({.first = id, .second = std::move(resource_path)});
         }
         else if (name.starts_with("model."))
         {
-            models.push_back({.first = id, .second = std::move(resourcePath)});
+            models.push_back({.first = id, .second = std::move(resource_path)});
         }
     }
-    mTexturePaths = std::move(texturePaths);
+    m_texture_paths = std::move(texture_paths);
 
     // Model descriptors supply sampler settings for their cataloged materials.
-    std::unordered_map<ResourceId, model::LoadedModel::MaterialTexture> materialTextures;
-    for (auto const& [id, modelPath] : models)
+    std::unordered_map<resource_id, model::loaded_model::material_texture> material_textures;
+    for (auto const& [id, model_path] : models)
     {
-        auto& modelsCache = rendering::ModelCache::Get();
-        if (modelsCache.GetModel(id) != nullptr)
+        auto& models_cache = rendering::model_cache::get();
+        if (models_cache.get_model(id) != nullptr)
         {
             continue;
         }
 
-        auto const name   = utils::GetStringFromID(id);
-        auto       loaded = model::LoadGltf(modelPath, name);
+        auto const name   = utils::get_string_from_id(id);
+        auto       loaded = model::load_gltf(model_path, name);
         PL_ASSERT(loaded != nullptr, "Failed to load model '{}'.", name);
-        for (auto const& [materialId, texture] : loaded->materialTextures)
+        for (auto const& [material_id, texture] : loaded->material_textures)
         {
-            materialTextures.insert_or_assign(materialId, texture);
+            material_textures.insert_or_assign(material_id, texture);
         }
-        for (auto const& [primitiveId, primitive] : loaded->primitives)
+        for (auto const& [primitive_id, primitive] : loaded->primitives)
         {
-            std::ignore = rendering::MeshCache::Get().AddMesh(primitiveId, primitive);
+            std::ignore = rendering::mesh_cache::get().add_mesh(primitive_id, primitive);
         }
-        modelsCache.AddModel(id, std::move(loaded->model));
+        models_cache.add_model(id, std::move(loaded->model));
     }
 
-    for (auto const& [id, materialPath] : materials)
+    for (auto const& [id, material_path] : materials)
     {
-        if (rendering::MaterialCache::Get().GetMaterial(id) != nullptr)
+        if (rendering::material_cache::get().get_material(id) != nullptr)
         {
             continue;
         }
 
-        auto material = material::LoadMaterial(materialPath);
-        PL_ASSERT(material.has_value(), "Failed to load material '{}'.", materialPath.string());
-        rendering::SamplerDetails sampler{};
-        if (auto const found = materialTextures.find(id); found != materialTextures.end())
+        auto material = material::load_material(material_path);
+        PL_ASSERT(material.has_value(), "Failed to load material '{}'.", material_path.string());
+        rendering::sampler_details sampler{};
+        if (auto const found = material_textures.find(id); found != material_textures.end())
         {
             sampler = found->second.sampler;
-            if (material->baseColorTexture == rendering::kDefaultTexture && found->second.image != 0)
+            if (material->base_color_texture == rendering::kDefaultTexture && found->second.image != 0)
             {
-                material->baseColorTexture = found->second.image;
+                material->base_color_texture = found->second.image;
             }
         }
-        PL_ASSERT(LoadMaterial(id, *material, sampler) != 0, "Failed to load material '{}'.", materialPath.string());
+        PL_ASSERT(load_material(id, *material, sampler) != 0, "Failed to load material '{}'.", material_path.string());
     }
 }
 
-auto ResourceManager::LoadMaterial(ResourceId tId, rendering::Material tMaterial, rendering::SamplerDetails const& tSampler) -> ResourceId
+auto resource_manager::load_material(resource_id t_id, rendering::material t_material, rendering::sampler_details const& t_sampler) -> resource_id
 {
-    auto& materials = rendering::MaterialCache::Get();
-    if (materials.GetMaterial(tId) != nullptr)
+    auto& materials = rendering::material_cache::get();
+    if (materials.get_material(t_id) != nullptr)
     {
-        return tId;
+        return t_id;
     }
-    tMaterial.baseColorTexture = loadTexture(tMaterial.baseColorTexture, tSampler);
-    if (tMaterial.baseColorTexture == 0)
+    t_material.base_color_texture = load_texture_(t_material.base_color_texture, t_sampler);
+    if (t_material.base_color_texture == 0)
     {
         return 0;
     }
-    return materials.AddMaterial(tId, tMaterial);
+    return materials.add_material(t_id, t_material);
 }
 
-auto ResourceManager::loadTexture(ResourceId tId, rendering::SamplerDetails const& tSampler) -> ResourceId
+auto resource_manager::load_texture_(resource_id t_id, rendering::sampler_details const& t_sampler) -> resource_id
 {
-    if (tId == 0 || tId == rendering::kDefaultTexture)
+    if (t_id == 0 || t_id == rendering::kDefaultTexture)
     {
         return rendering::kDefaultTexture;
     }
 
-    auto& textures  = rendering::TextureCache::Get();
-    auto  textureId = tId;
-    if (auto const* texture = textures.GetTexture(tId))
+    auto& textures   = rendering::texture_cache::get();
+    auto  texture_id = t_id;
+    if (auto const* texture = textures.get_texture(t_id))
     {
-        if (texture->details == tSampler)
+        if (texture->details == t_sampler)
         {
-            return tId;
+            return t_id;
         }
 
         // A second sampler for the same image needs its own bindless descriptor.
-        textureId = utils::RegisterString(
+        texture_id = utils::register_string(
             std::format(
-                "texture-sampler.{}.{}.{}.{}.{}.{}", tId, static_cast<int>(tSampler.minFilter), static_cast<int>(tSampler.magFilter),
-                static_cast<int>(tSampler.mipmap), static_cast<int>(tSampler.addressModeU), static_cast<int>(tSampler.addressModeV)));
-        if (textures.GetTexture(textureId) != nullptr)
+                "texture-sampler.{}.{}.{}.{}.{}.{}", t_id, static_cast<int>(t_sampler.min_filter), static_cast<int>(t_sampler.mag_filter),
+                static_cast<int>(t_sampler.mipmap), static_cast<int>(t_sampler.address_mode_u), static_cast<int>(t_sampler.address_mode_v)));
+        if (textures.get_texture(texture_id) != nullptr)
         {
-            return textureId;
+            return texture_id;
         }
     }
 
-    auto const found = mTexturePaths.find(tId);
-    if (found == mTexturePaths.end())
+    auto const found = m_texture_paths.find(t_id);
+    if (found == m_texture_paths.end())
     {
-        LogError("Texture '{}' is missing from the resource catalog.", utils::GetStringFromID(tId));
+        LogError("Texture '{}' is missing from the resource catalog.", utils::get_string_from_id(t_id));
         return 0;
     }
 
-    auto const image = image::LoadImage(found->second);
+    auto const image = image::load_image(found->second);
     if (image == nullptr)
     {
         return 0;
@@ -237,52 +237,52 @@ auto ResourceManager::loadTexture(ResourceId tId, rendering::SamplerDetails cons
         .width  = static_cast<std::uint32_t>(image->width),
         .height = static_cast<std::uint32_t>(image->height),
     };
-    return textures.AddTexture(textureId, extent, image->data, tSampler) ? textureId : 0;
+    return textures.add_texture(texture_id, extent, image->data, t_sampler) ? texture_id : 0;
 }
 
-auto ResourceManager::LoadImage(ResourceId tId, std::filesystem::path const& tPath) -> std::shared_ptr<rendering::ImageData>
+auto resource_manager::load_image(resource_id t_id, std::filesystem::path const& t_path) -> std::shared_ptr<rendering::image_data>
 {
-    if (auto cached = mImages.Get(tId))
+    if (auto cached = m_images.get(t_id))
     {
         return cached;
     }
 
-    auto loaded = image::LoadImage(tPath);
-    return mImages.Add(tId, loaded) ? loaded : nullptr;
+    auto loaded = image::load_image(t_path);
+    return m_images.add(t_id, loaded) ? loaded : nullptr;
 }
 
-auto ResourceManager::LoadFile(ResourceId tId, std::filesystem::path const& tPath) -> std::shared_ptr<fs::File>
+auto resource_manager::load_file(resource_id t_id, std::filesystem::path const& t_path) -> std::shared_ptr<fs::file>
 {
-    if (auto cached = mFiles.Get(tId))
+    if (auto cached = m_files.get(t_id))
     {
         return cached;
     }
 
-    auto contents = fs::ReadFile(tPath);
+    auto contents = fs::read_file(t_path);
     if (!contents)
     {
         return nullptr;
     }
 
-    auto loaded = std::make_shared<fs::File>(std::move(*contents));
-    return mFiles.Add(tId, loaded) ? loaded : nullptr;
+    auto loaded = std::make_shared<fs::file>(std::move(*contents));
+    return m_files.add(t_id, loaded) ? loaded : nullptr;
 }
 
-auto ResourceManager::GetImage(ResourceId const tId) const -> std::shared_ptr<rendering::ImageData>
+auto resource_manager::get_image(resource_id const t_id) const -> std::shared_ptr<rendering::image_data>
 {
-    return mImages.Get(tId);
+    return m_images.get(t_id);
 }
 
-auto ResourceManager::GetFile(ResourceId const tId) const -> std::shared_ptr<fs::File>
+auto resource_manager::get_file(resource_id const t_id) const -> std::shared_ptr<fs::file>
 {
-    return mFiles.Get(tId);
+    return m_files.get(t_id);
 }
 
-auto ResourceManager::ClearCache() -> void
+auto resource_manager::clear_cache() -> void
 {
-    mTexturePaths.clear();
-    mImages.Clear();
-    mFiles.Clear();
+    m_texture_paths.clear();
+    m_images.clear();
+    m_files.clear();
 }
 
 }// namespace polos::resource

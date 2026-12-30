@@ -12,11 +12,11 @@ namespace polos::core
 {
 
 /// @brief Layer that should handle all engine related events and relays needed outputs.
-class EngineLayer : public app::BaseLiveLayer
+class engine_layer : public app::base_live_layer
 {
 public:
-    EngineLayer();
-    ~EngineLayer() override;
+    engine_layer();
+    ~engine_layer() override;
 };
 
 }// namespace polos::core

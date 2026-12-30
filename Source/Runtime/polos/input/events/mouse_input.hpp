@@ -13,13 +13,13 @@
 namespace polos::input
 {
 
-struct MouseInput final : communication::BaseEvent
+struct mouse_input final : communication::base_event
 {
-    DECLARE_POLOS_EVENT(MouseInput)
+    DECLARE_POLOS_EVENT(mouse_input)
 
-    explicit MouseInput(std::int32_t tButton, std::int32_t tAction)
-        : button{tButton},
-          action{tAction}
+    explicit mouse_input(std::int32_t t_button, std::int32_t t_action)
+        : button{t_button},
+          action{t_action}
     {}
 
     std::int32_t button{0};
@@ -28,6 +28,6 @@ struct MouseInput final : communication::BaseEvent
 
 }// namespace polos::input
 
-DEFINE_EVENT_LOG_FORMAT(::polos::input::MouseInput, "Mouse x: {}, Mouse Y: {}", tEvent.button, tEvent.action);
+DEFINE_EVENT_LOG_FORMAT(::polos::input::mouse_input, "Mouse x: {}, Mouse Y: {}", t_event.button, t_event.action);
 
 #endif// POLOS_INPUT_EVENTS_MOUSE_INPUT_HPP
