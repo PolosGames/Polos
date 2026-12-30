@@ -18,22 +18,22 @@
 namespace polos::rendering
 {
 
-struct Node
+struct node
 {
     std::string                name;
     glm::vec3                  position{0.0F};
     glm::quat                  rotation{1.0F, 0.0F, 0.0F, 0.0F};
     float                      scale{1.0F};
-    std::optional<std::size_t> meshIndex;
+    std::optional<std::size_t> mesh_index;
     std::vector<std::size_t>   children;
 };
 
-struct Model
+struct model
 {
     std::string              name;
-    std::vector<Mesh>        meshes;
-    std::vector<Node>        nodes;
-    std::vector<std::size_t> rootNodes;
+    std::vector<mesh>        meshes;
+    std::vector<node>        nodes;
+    std::vector<std::size_t> root_nodes;
 };
 
 }// namespace polos::rendering

@@ -16,7 +16,7 @@ namespace polos::rendering
 {
 
 // TODO(sorbatdev): Auto generate error codes and messages from a JSON or XML file
-enum class RenderingErrc : utils::ErrorDomain::CodeType
+enum class rendering_errc : utils::error_domain::code_type
 {
     kGenericError,
     kFailedFindPhysDevice,
@@ -42,14 +42,14 @@ enum class RenderingErrc : utils::ErrorDomain::CodeType
     kRenderingErrcCount,
 };
 
-class RenderingErrorDomain : public utils::ErrorDomain
+class rendering_error_domain : public utils::error_domain
 {
 public:
-    using Errc = RenderingErrc;
+    using errc = rendering_errc;
 
-    constexpr RenderingErrorDomain()
-        : polos::utils::ErrorDomain(polos::utils::kRenderingErrorDomainId),
-          mMessages({
+    constexpr rendering_error_domain()
+        : polos::utils::error_domain(polos::utils::kRenderingErrorDomainId),
+          m_messages({
               "An error has occured in the render pipeline!",
               "No GPU supports Vulkan 1.3 with the required rendering features, extensions and queues.",
               "No adequate queue family found! Exiting...",
@@ -72,31 +72,31 @@ public:
           })
     {}
 
-    virtual ~RenderingErrorDomain() = default;
+    virtual ~rendering_error_domain() = default;
 
-    [[nodiscard]] constexpr auto Name() const -> std::string_view override
+    [[nodiscard]] constexpr auto name() const -> std::string_view override
     {
         return "Rendering";
     }
 
-    [[nodiscard]] constexpr auto Message(CodeType tCode) const -> std::string_view override
+    [[nodiscard]] constexpr auto message(code_type t_code) const -> std::string_view override
     {
-        return mMessages[static_cast<std::size_t>(tCode)];
+        return m_messages[static_cast<std::size_t>(t_code)];
     }
 private:
-    std::array<std::string_view const, static_cast<std::size_t>(RenderingErrc::kRenderingErrcCount)> const mMessages;
+    std::array<std::string_view const, static_cast<std::size_t>(rendering_errc::kRenderingErrcCount)> const m_messages;
 };
 
 namespace internal
 {
 
-constexpr RenderingErrorDomain g_error_domain;
+constexpr rendering_error_domain kErrorDomain;
 
 }// namespace internal
 
-constexpr utils::ErrorCode MakeErrorCode(RenderingErrorDomain::Errc tErr)
+constexpr utils::error_code make_error_code(rendering_error_domain::errc t_err)
 {
-    return utils::ErrorCode{static_cast<utils::ErrorDomain::CodeType>(tErr), internal::g_error_domain};
+    return utils::error_code{static_cast<utils::error_domain::code_type>(t_err), internal::kErrorDomain};
 }
 
 }// namespace polos::rendering

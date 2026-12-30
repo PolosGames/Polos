@@ -15,45 +15,45 @@
 
 namespace polos::platform
 {
-class IWindowSurface;
+class i_window_surface;
 }// namespace polos::platform
 
 namespace polos::rendering
 {
 
-class VulkanContext
+class vulkan_context
 {
 public:
-    [[nodiscard]] static auto POLOS_API Get() -> VulkanContext&;
+    [[nodiscard]] static auto POLOS_API get() -> vulkan_context&;
 
-    struct CreationDetails
+    struct creation_details
     {
-        platform::IWindowSurface* windowSurface;
+        platform::i_window_surface* window_surface;
     };
 
-    VulkanContext();
-    ~VulkanContext();
+    vulkan_context();
+    ~vulkan_context();
 
-    VulkanContext(VulkanContext const&)            = delete;
-    VulkanContext(VulkanContext&&)                 = delete;
-    VulkanContext& operator=(VulkanContext const&) = delete;
-    VulkanContext& operator=(VulkanContext&&)      = delete;
+    vulkan_context(vulkan_context const&)            = delete;
+    vulkan_context(vulkan_context&&)                 = delete;
+    vulkan_context& operator=(vulkan_context const&) = delete;
+    vulkan_context& operator=(vulkan_context&&)      = delete;
 
-    [[nodiscard]] auto Create(CreationDetails const& tDetails) -> Result<void>;
-    auto               Destroy() -> void;
-    [[nodiscard]] auto HasValidationLayers() const -> bool;
+    [[nodiscard]] auto create(creation_details const& t_details) -> result<void>;
+    auto               destroy() -> void;
+    [[nodiscard]] auto has_validation_layers() const -> bool;
 
-    VkInstance   mInstance{VK_NULL_HANDLE};
+    VkInstance   m_instance{VK_NULL_HANDLE};
     VkSurfaceKHR surface{VK_NULL_HANDLE};
 private:
-    static VulkanContext* sInstance;
+    static vulkan_context* s_instance;
 
-    auto enableValidationLayers() -> void;
+    auto enable_validation_layers_() -> void;
 
-    VkDebugUtilsMessengerEXT mDbgMessenger{VK_NULL_HANDLE};
+    VkDebugUtilsMessengerEXT m_dbg_messenger{VK_NULL_HANDLE};
 
-    std::vector<char const*> mLayers;
-    std::vector<char const*> mExtensions;
+    std::vector<char const*> m_layers;
+    std::vector<char const*> m_extensions;
 };
 
 }// namespace polos::rendering

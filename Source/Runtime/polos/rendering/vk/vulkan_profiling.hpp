@@ -13,15 +13,11 @@
 
 #    include <tracy/TracyVulkan.hpp>
 
-#    define POLOS_PROFILE_GPU_ZONE(CommandBuffer, Name)                \
-        auto* const TracyConcat(polosGpuContext, __LINE__) =           \
-            ::polos::rendering::RenderContext::Get().GetGpuProfileContext(); \
-        TracyVkNamedZone(                                              \
-            TracyConcat(polosGpuContext, __LINE__),                    \
-            TracyConcat(polosGpuZone, __LINE__),                       \
-            CommandBuffer,                                             \
-            Name,                                                      \
-            TracyConcat(polosGpuContext, __LINE__) != nullptr)
+#    define POLOS_PROFILE_GPU_ZONE(CommandBuffer, Name)                                                                             \
+        auto* const TracyConcat(polos_gpu_context, __LINE__) = ::polos::rendering::render_context::get().get_gpu_profile_context(); \
+        TracyVkNamedZone(                                                                                                           \
+            TracyConcat(polos_gpu_context, __LINE__), TracyConcat(polos_gpu_zone, __LINE__), CommandBuffer, Name,                   \
+            TracyConcat(polos_gpu_context, __LINE__) != nullptr)
 #else
 #    define POLOS_PROFILE_GPU_ZONE(CommandBuffer, Name) static_cast<void>(0)
 #endif

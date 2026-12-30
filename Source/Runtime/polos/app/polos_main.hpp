@@ -12,7 +12,7 @@
 
 namespace polos::app
 {
-auto CreateApplication(int tArgc, char** tArgv) -> ILiveLayer*;
+auto create_application(int t_argc, char** t_argv) -> i_live_layer*;
 }// namespace polos::app
 
 #ifdef _MSVC_LANG
@@ -20,10 +20,10 @@ auto CreateApplication(int tArgc, char** tArgv) -> ILiveLayer*;
 #    pragma warning(disable : 4008)
 #endif
 
-int main(int tArgc, char* tArgv[])
+int main(int t_argc, char* t_argv[])
 {
-    auto const result = polos::core::Engine::Run(polos::app::CreateApplication(tArgc, tArgv));
-    polos::logging::Shutdown();
+    auto const result = polos::core::engine::run(polos::app::create_application(t_argc, t_argv));
+    polos::logging::shutdown();
     return result;
 }
 

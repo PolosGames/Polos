@@ -15,9 +15,9 @@
 namespace
 {
 
-auto AspectMaskForFormat(VkFormat tFormat) -> VkImageAspectFlags
+auto aspect_mask_for_format(VkFormat t_format) -> VkImageAspectFlags
 {
-    switch (tFormat)
+    switch (t_format)
     {
         case VK_FORMAT_D16_UNORM:
         case VK_FORMAT_X8_D24_UNORM_PACK32:
@@ -35,119 +35,119 @@ auto AspectMaskForFormat(VkFormat tFormat) -> VkImageAspectFlags
 namespace polos::rendering
 {
 
-auto ImageUse::ForLayout(VkImageLayout tLayout) -> ImageUse
+auto image_use::for_layout(VkImageLayout t_layout) -> image_use
 {
-    switch (tLayout)
+    switch (t_layout)
     {
         case VK_IMAGE_LAYOUT_UNDEFINED:
             return {
-                .layout   = tLayout,
+                .layout   = t_layout,
                 .stages   = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
                 .accesses = 0U,
             };
         case VK_IMAGE_LAYOUT_PREINITIALIZED:
             return {
-                .layout   = tLayout,
+                .layout   = t_layout,
                 .stages   = VK_PIPELINE_STAGE_HOST_BIT,
                 .accesses = VK_ACCESS_HOST_WRITE_BIT,
             };
         case VK_IMAGE_LAYOUT_PRESENT_SRC_KHR:
             return {
-                .layout   = tLayout,
+                .layout   = t_layout,
                 .stages   = VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
                 .accesses = 0U,
             };
         case VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL:
             return {
-                .layout   = tLayout,
+                .layout   = t_layout,
                 .stages   = VK_PIPELINE_STAGE_TRANSFER_BIT,
                 .accesses = VK_ACCESS_TRANSFER_WRITE_BIT,
             };
         case VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL:
             return {
-                .layout   = tLayout,
+                .layout   = t_layout,
                 .stages   = VK_PIPELINE_STAGE_TRANSFER_BIT,
                 .accesses = VK_ACCESS_TRANSFER_READ_BIT,
             };
         case VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL:
             return {
-                .layout   = tLayout,
+                .layout   = t_layout,
                 .stages   = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
                 .accesses = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
             };
         case VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL:
             return {
-                .layout   = tLayout,
+                .layout   = t_layout,
                 .stages   = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
                 .accesses = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
             };
         case VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL:
             return {
-                .layout   = tLayout,
+                .layout   = t_layout,
                 .stages   = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
                 .accesses = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_SHADER_READ_BIT,
             };
         case VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL:
             return {
-                .layout   = tLayout,
+                .layout   = t_layout,
                 .stages   = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
                 .accesses = VK_ACCESS_SHADER_READ_BIT,
             };
         default:
             return {
-                .layout   = tLayout,
+                .layout   = t_layout,
                 .stages   = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
                 .accesses = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT,
             };
     }
 }
 
-VmaAllocator Image::sAllocator{VK_NULL_HANDLE};
+VmaAllocator image::s_allocator{VK_NULL_HANDLE};
 
-Image::Image(Image&& tOther)
+image::image(image&& t_other)
 {
-    swap(tOther);
+    swap_(t_other);
 }
 
-Image::~Image()
+image::~image()
 {
-    destroy();
+    destroy_();
 }
 
-auto Image::operator=(Image&& tOther) -> Image&
+auto image::operator=(image&& t_other) -> image&
 {
-    if (this == &tOther)
+    if (this == &t_other)
     {
         return *this;
     }
 
-    destroy();
-    swap(tOther);
+    destroy_();
+    swap_(t_other);
 
     return *this;
 }
 
-auto Image::Create(ImageDescription const& tDesc) -> std::unique_ptr<Image>
+auto image::create(image_description const& t_desc) -> std::unique_ptr<image>
 {
-    VkImageCreateInfo const imgInfo{
+    VkImageCreateInfo const img_info{
         .sType                 = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
         .pNext                 = nullptr,
         .flags                 = 0U,
-        .imageType             = 1U < tDesc.extent.depth ? VK_IMAGE_TYPE_3D : VK_IMAGE_TYPE_2D,
-        .format                = tDesc.format,
-        .extent                = tDesc.extent,
-        .mipLevels             = tDesc.mipLevels,
-        .arrayLayers           = tDesc.arrayLayers,
-        .samples               = tDesc.samples,
+        .imageType             = 1U < t_desc.extent.depth ? VK_IMAGE_TYPE_3D : VK_IMAGE_TYPE_2D,
+        .format                = t_desc.format,
+        .extent                = t_desc.extent,
+        .mipLevels             = t_desc.mip_levels,
+        .arrayLayers           = t_desc.array_layers,
+        .samples               = t_desc.samples,
         .tiling                = VK_IMAGE_TILING_OPTIMAL,
-        .usage                 = tDesc.usage,
+        .usage                 = t_desc.usage,
         .sharingMode           = VK_SHARING_MODE_EXCLUSIVE,
         .queueFamilyIndexCount = 0U,
         .pQueueFamilyIndices   = nullptr,
         .initialLayout         = VK_IMAGE_LAYOUT_UNDEFINED,
     };
 
-    VmaAllocationCreateInfo const allocInfo{
+    VmaAllocationCreateInfo const alloc_info{
         .flags          = 0U,
         .usage          = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE,
         .requiredFlags  = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
@@ -158,43 +158,42 @@ auto Image::Create(ImageDescription const& tDesc) -> std::unique_ptr<Image>
         .priority       = 1.0F,
     };
 
-    auto* image             = new Image();
-    image->extent           = tDesc.extent;
-    image->format           = tDesc.format;
-    image->subresourceRange = {
-        .aspectMask     = AspectMaskForFormat(tDesc.format),
+    auto* created              = new image();
+    created->extent            = t_desc.extent;
+    created->format            = t_desc.format;
+    created->subresource_range = {
+        .aspectMask     = aspect_mask_for_format(t_desc.format),
         .baseMipLevel   = 0U,
-        .levelCount     = tDesc.mipLevels,
+        .levelCount     = t_desc.mip_levels,
         .baseArrayLayer = 0U,
-        .layerCount     = tDesc.arrayLayers,
+        .layerCount     = t_desc.array_layers,
     };
 
-    if (VK_SUCCESS != vmaCreateImage(sAllocator, &imgInfo, &allocInfo, &image->img, &image->allocation, nullptr))
+    if (VK_SUCCESS != vmaCreateImage(s_allocator, &img_info, &alloc_info, &created->img, &created->allocation, nullptr))
     {
         LogError("Failed to create VMA image allocation.");
-        delete image;
+        delete created;
         return nullptr;
     }
-    image->mOwnsImage = true;
+    created->m_owns_image = true;
 
-    return std::unique_ptr<Image>(image);
+    return std::unique_ptr<image>(created);
 }
 
-auto Image::Create(ImageDescription const& tDesc, VkFormat const tFormat, std::span<std::uint8_t const> tPixelData)
-    -> std::unique_ptr<Image>
+auto image::create(image_description const& t_desc, VkFormat const t_format, std::span<std::uint8_t const> t_pixel_data) -> std::unique_ptr<image>
 {
-    if (tDesc.format != tFormat)
+    if (t_desc.format != t_format)
     {
         LogDebug("Format of the pixel data does not match the Image to be created");
         return nullptr;
     }
 
-    auto buffer = Buffer::Create(
-        BufferDescription{
-            .size       = tPixelData.size_bytes(),
-            .usage      = VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
-            .residence  = MemoryResidence::kDevice,
-            .hostAccess = HostAccessFlags::kSeqWrite,
+    auto buffer = buffer::create(
+        buffer_description{
+            .size        = t_pixel_data.size_bytes(),
+            .usage       = VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+            .residence   = memory_residence::kDevice,
+            .host_access = host_access_flags::kSeqWrite,
         });
 
     if (nullptr == buffer)
@@ -203,30 +202,30 @@ auto Image::Create(ImageDescription const& tDesc, VkFormat const tFormat, std::s
         return nullptr;
     }
 
-    if (!buffer->Write(tPixelData.data(), tPixelData.size_bytes()))
+    if (!buffer->write(t_pixel_data.data(), t_pixel_data.size_bytes()))
     {
         LogDebug("Buffer write of pixel data into staging buffer not successful!");
         return nullptr;
     }
 
-    auto image = Create(tDesc);
+    auto image = create(t_desc);
     if (nullptr == image)
     {
         return nullptr;
     }
 
-    auto cmdBuf = RenderContext::Get().BeginSingleTimeCommands();
-    if (!cmdBuf)
+    auto cmd_buf = render_context::get().begin_single_time_commands();
+    if (!cmd_buf)
     {
         return nullptr;
     }
 
-    image->ChangeLayout(cmdBuf, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-    image->BlitFrom(cmdBuf, *buffer);
-    image->ChangeLayout(cmdBuf, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    image->change_layout(cmd_buf, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+    image->blit_from(cmd_buf, *buffer);
+    image->change_layout(cmd_buf, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 
     // Keep both allocations alive until the submitted copy and barriers complete.
-    if (!RenderContext::Get().EndSingleTimeCommands(cmdBuf))
+    if (!render_context::get().end_single_time_commands(cmd_buf))
     {
         return nullptr;
     }
@@ -234,63 +233,62 @@ auto Image::Create(ImageDescription const& tDesc, VkFormat const tFormat, std::s
     return image;
 }
 
-auto Image::Create(ImageDescription const& tDesc, VkImage tImg, ImageUse tInitialUse) -> std::unique_ptr<Image>
+auto image::create(image_description const& t_desc, VkImage t_img, image_use t_initial_use) -> std::unique_ptr<image>
 {
-    if (tImg == VK_NULL_HANDLE)
+    if (t_img == VK_NULL_HANDLE)
     {
         LogError("Cannot create an image wrapper for a null VkImage.");
         return nullptr;
     }
-    auto image              = std::unique_ptr<Image>(new Image());
-    image->img              = tImg;
-    image->extent           = tDesc.extent;
-    image->format           = tDesc.format;
-    image->mCurrentUse      = tInitialUse;
-    image->subresourceRange = {
-        .aspectMask     = AspectMaskForFormat(tDesc.format),
+    auto created               = std::unique_ptr<image>(new image());
+    created->img               = t_img;
+    created->extent            = t_desc.extent;
+    created->format            = t_desc.format;
+    created->m_current_use     = t_initial_use;
+    created->subresource_range = {
+        .aspectMask     = aspect_mask_for_format(t_desc.format),
         .baseMipLevel   = 0U,
-        .levelCount     = tDesc.mipLevels,
+        .levelCount     = t_desc.mip_levels,
         .baseArrayLayer = 0U,
-        .layerCount     = tDesc.arrayLayers,
+        .layerCount     = t_desc.array_layers,
     };
-    return image;
+    return created;
 }
 
-auto Image::ChangeLayout(CommandBuffer& tCmdBuf, VkImageLayout tNewLayout) -> void
+auto image::change_layout(command_buffer& t_cmd_buf, VkImageLayout t_new_layout) -> void
 {
-    ChangeLayout(tCmdBuf, ImageUse::ForLayout(tNewLayout));
+    change_layout(t_cmd_buf, image_use::for_layout(t_new_layout));
 }
 
-auto Image::ChangeLayout(CommandBuffer& tCmdBuf, ImageUse tNewUse) -> void
+auto image::change_layout(command_buffer& t_cmd_buf, image_use t_new_use) -> void
 {
     VkImageMemoryBarrier const barrier{
         .sType               = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
         .pNext               = nullptr,
-        .srcAccessMask       = mCurrentUse.accesses,
-        .dstAccessMask       = tNewUse.accesses,
-        .oldLayout           = mCurrentUse.layout,
-        .newLayout           = tNewUse.layout,
+        .srcAccessMask       = m_current_use.accesses,
+        .dstAccessMask       = t_new_use.accesses,
+        .oldLayout           = m_current_use.layout,
+        .newLayout           = t_new_use.layout,
         .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
         .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
         .image               = img,
-        .subresourceRange    = subresourceRange,
+        .subresourceRange    = subresource_range,
     };
 
     // Equal layouts can still require a memory dependency (e.g. two storage-image uses).
-    tCmdBuf.PipelineBarrier(mCurrentUse.stages, tNewUse.stages, {}, std::span{&barrier, 1U});
-    mCurrentUse = tNewUse;
+    t_cmd_buf.pipeline_barrier(m_current_use.stages, t_new_use.stages, {}, std::span{&barrier, 1U});
+    m_current_use = t_new_use;
 }
 
-auto Image::BlitFrom(CommandBuffer& tCmdBuf, Image& tBlitSrc) -> void
+auto image::blit_from(command_buffer& t_cmd_buf, image& t_blit_src) -> void
 {
-    if (this == &tBlitSrc)
+    if (this == &t_blit_src)
     {
         LogWarn("Trying to blit into itself, returning...");
         return;
     }
 
-    if (extent.width != tBlitSrc.extent.width || extent.height != tBlitSrc.extent.height ||
-        extent.depth != tBlitSrc.extent.depth)
+    if (extent.width != t_blit_src.extent.width || extent.height != t_blit_src.extent.height || extent.depth != t_blit_src.extent.depth)
     {
         LogWarn("Trying to blit images with different sizes. Returning...");
         return;
@@ -315,8 +313,8 @@ auto Image::BlitFrom(CommandBuffer& tCmdBuf, Image& tBlitSrc) -> void
                     .z = 0,
                 },
                 {
-                    .x = static_cast<std::int32_t>(tBlitSrc.extent.width),
-                    .y = static_cast<std::int32_t>(tBlitSrc.extent.height),
+                    .x = static_cast<std::int32_t>(t_blit_src.extent.width),
+                    .y = static_cast<std::int32_t>(t_blit_src.extent.height),
                     .z = 1,
                 },
             },
@@ -344,7 +342,7 @@ auto Image::BlitFrom(CommandBuffer& tCmdBuf, Image& tBlitSrc) -> void
     VkBlitImageInfo2 blit_info{
         .sType          = VK_STRUCTURE_TYPE_BLIT_IMAGE_INFO_2,
         .pNext          = nullptr,
-        .srcImage       = tBlitSrc.img,
+        .srcImage       = t_blit_src.img,
         .srcImageLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
         .dstImage       = img,
         .dstImageLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
@@ -353,10 +351,10 @@ auto Image::BlitFrom(CommandBuffer& tCmdBuf, Image& tBlitSrc) -> void
         .filter         = VK_FILTER_LINEAR,
     };
 
-    tCmdBuf.BlitImage2(blit_info);
+    t_cmd_buf.blit_image2(blit_info);
 }
 
-auto Image::BlitFrom(CommandBuffer& tCmdBuf, Buffer& tBlitSrc) -> void
+auto image::blit_from(command_buffer& t_cmd_buf, buffer& t_blit_src) -> void
 {
     VkBufferImageCopy const copy_region{
         .bufferOffset      = 0U,
@@ -373,47 +371,47 @@ auto Image::BlitFrom(CommandBuffer& tCmdBuf, Buffer& tBlitSrc) -> void
         .imageExtent = extent,
     };
 
-    tCmdBuf.CopyBufferToImage(tBlitSrc.buffer, img, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, copy_region);
+    t_cmd_buf.copy_buffer_to_image(t_blit_src.buf, img, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, copy_region);
 }
 
-auto Image::SetUse(ImageUse tUse) -> void
+auto image::set_use(image_use t_use) -> void
 {
-    mCurrentUse = tUse;
+    m_current_use = t_use;
 }
 
-auto Image::GetUse() const -> ImageUse
+auto image::get_use() const -> image_use
 {
-    return mCurrentUse;
+    return m_current_use;
 }
 
-auto Image::SetAllocator(VmaAllocator tAllocator) -> void
+auto image::set_allocator(VmaAllocator t_allocator) -> void
 {
-    sAllocator = tAllocator;
+    s_allocator = t_allocator;
 }
 
-auto Image::destroy() -> void
+auto image::destroy_() -> void
 {
-    if (mOwnsImage && img != VK_NULL_HANDLE)
+    if (m_owns_image && img != VK_NULL_HANDLE)
     {
-        vmaDestroyImage(sAllocator, img, allocation);
+        vmaDestroyImage(s_allocator, img, allocation);
     }
 
-    allocation       = VK_NULL_HANDLE;
-    img              = VK_NULL_HANDLE;
-    mOwnsImage       = false;
-    mCurrentUse      = {};
-    subresourceRange = {};
+    allocation        = VK_NULL_HANDLE;
+    img               = VK_NULL_HANDLE;
+    m_owns_image      = false;
+    m_current_use     = {};
+    subresource_range = {};
 }
 
-auto Image::swap(Image& tOther) -> void
+auto image::swap_(image& t_other) -> void
 {
-    std::swap(allocation, tOther.allocation);
-    std::swap(img, tOther.img);
-    std::swap(extent, tOther.extent);
-    std::swap(format, tOther.format);
-    std::swap(mOwnsImage, tOther.mOwnsImage);
-    std::swap(mCurrentUse, tOther.mCurrentUse);
-    std::swap(subresourceRange, tOther.subresourceRange);
+    std::swap(allocation, t_other.allocation);
+    std::swap(img, t_other.img);
+    std::swap(extent, t_other.extent);
+    std::swap(format, t_other.format);
+    std::swap(m_owns_image, t_other.m_owns_image);
+    std::swap(m_current_use, t_other.m_current_use);
+    std::swap(subresource_range, t_other.subresource_range);
 }
 
 }// namespace polos::rendering

@@ -19,38 +19,36 @@ TEST(MainLoopTest, WindowCloseStopsBeforeFirstFrame)
 {
     EXPECT_EXIT(
         {
-            ecs::SystemRegistry systems;
-            MainLoop            loop;
-            communication::Subscribe<EngineUpdate>([](EngineUpdate&) {
+            ecs::system_registry systems;
+            main_loop            loop;
+            communication::subscribe<engine_update>([](engine_update&) {
                 std::exit(EXIT_FAILURE);
             });
 
-            communication::DispatchNow<platform::WindowClose>(nullptr);
-            loop.Run();
+            communication::dispatch_now<platform::window_close>(nullptr);
+            loop.run();
 
             std::exit(EXIT_SUCCESS);
         },
-        ::testing::ExitedWithCode(EXIT_SUCCESS),
-        "");
+        ::testing::ExitedWithCode(EXIT_SUCCESS), "");
 }
 
 TEST(MainLoopTest, EngineTerminateStopsBeforeFirstFrame)
 {
     EXPECT_EXIT(
         {
-            ecs::SystemRegistry systems;
-            MainLoop            loop;
-            communication::Subscribe<EngineUpdate>([](EngineUpdate&) {
+            ecs::system_registry systems;
+            main_loop            loop;
+            communication::subscribe<engine_update>([](engine_update&) {
                 std::exit(EXIT_FAILURE);
             });
 
-            communication::DispatchNow<EngineTerminate>();
-            loop.Run();
+            communication::dispatch_now<engine_terminate>();
+            loop.run();
 
             std::exit(EXIT_SUCCESS);
         },
-        ::testing::ExitedWithCode(EXIT_SUCCESS),
-        "");
+        ::testing::ExitedWithCode(EXIT_SUCCESS), "");
 }
 
 }// namespace

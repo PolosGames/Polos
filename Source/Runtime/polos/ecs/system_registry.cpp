@@ -8,33 +8,33 @@
 namespace polos::ecs
 {
 
-SystemRegistry* SystemRegistry::sInstance = nullptr;
+system_registry* system_registry::s_instance = nullptr;
 
-SystemRegistry::SystemRegistry()
+system_registry::system_registry()
 {
-    sInstance = this;
+    s_instance = this;
 }
 
-SystemRegistry::~SystemRegistry()
+system_registry::~system_registry()
 {
-    sInstance = nullptr;
+    s_instance = nullptr;
 }
 
-auto SystemRegistry::Get() -> SystemRegistry&
+auto system_registry::get() -> system_registry&
 {
-    return *sInstance;
+    return *s_instance;
 }
 
-void SystemRegistry::Register(SystemUpdate&& tUpdate)
+void system_registry::register_system(system_update&& t_update)
 {
-    mSystems.push_back(std::move(tUpdate));
+    m_systems.push_back(std::move(t_update));
 }
 
-void SystemRegistry::UpdateAll(scene::Scene* tScene, float tDeltaTime)
+void system_registry::update_all(scene::scene* t_scene, float t_delta_time)
 {
-    for (auto& update : mSystems)
+    for (auto& update : m_systems)
     {
-        std::invoke(update, tScene, tDeltaTime);
+        std::invoke(update, t_scene, t_delta_time);
     }
 }
 

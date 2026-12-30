@@ -26,32 +26,34 @@ namespace polos::utils
 /// [Starting timer for scope: "Main Loop"]
 /// [Scope: "Main Loop", took: 1.0002s]
 /// ```
-class ScopedTimer
+class scoped_timer
 {
 public:
-    explicit ScopedTimer(std::string tName)
-        : mName{tName},
-          mStart{GetTimeNow()}
-    { LogInfo("Starting timer for scope: \"{}\"", mName); }
-    ~ScopedTimer()
+    explicit scoped_timer(std::string t_name)
+        : m_name{t_name},
+          m_start{get_time_now()}
     {
-        auto const passed_time = GetTimeNow() - mStart;
+        LogInfo("Starting timer for scope: \"{}\"", m_name);
+    }
+    ~scoped_timer()
+    {
+        auto const passed_time = get_time_now() - m_start;
 
-        LogInfo("Scope: \"{}\", took: {}s", mName, (static_cast<float>(passed_time.count()) * 0.001f * 0.001f));
+        LogInfo("Scope: \"{}\", took: {}s", m_name, (static_cast<float>(passed_time.count()) * 0.001f * 0.001f));
     }
 
-    ScopedTimer(ScopedTimer const&)            = delete;
-    ScopedTimer(ScopedTimer&&)                 = delete;
-    ScopedTimer& operator=(ScopedTimer&&)      = delete;
-    ScopedTimer& operator=(ScopedTimer const&) = delete;
+    scoped_timer(scoped_timer const&)            = delete;
+    scoped_timer(scoped_timer&&)                 = delete;
+    scoped_timer& operator=(scoped_timer&&)      = delete;
+    scoped_timer& operator=(scoped_timer const&) = delete;
 private:
-    std::string mName;
-    TimePoint   mStart;
+    std::string m_name;
+    time_point  m_start;
 };
 }// namespace polos::utils
 
 /// Preferred method of creating a ScopedTimer. Needs to be called at the top of the scope preferably.
 /// @param NAME quoted string name of the ScopedTimer
-#define CREATE_SCOPED_TIMER(NAME) polos::utils::ScopedTimer PL_ANON_NAME(scopedtimer)(NAME)
+#define CREATE_SCOPED_TIMER(NAME) polos::utils::scoped_timer PL_ANON_NAME(scopedtimer)(NAME)
 
 #endif// POLOS_UTILS_SCOPED_TIMER_HPP

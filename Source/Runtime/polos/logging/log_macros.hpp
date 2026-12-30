@@ -11,7 +11,7 @@
 
 #include <format>
 
-#define MAKE_LOGGER_TYPE(Name) ::polos::logging::LogContext::PL_CONCAT(k, Name)
+#define MAKE_LOGGER_TYPE(Name) ::polos::logging::log_context::PL_CONCAT(k, Name)
 
 #if defined(PL_LOGGER_TYPE)
 #    define LOGGER_TYPE MAKE_LOGGER_TYPE(PL_LOGGER_TYPE)
@@ -19,15 +19,15 @@
 #    error "PL_LOGGER_TYPE not defined"
 #endif
 
-#define PL_LOG(Context, Level, ...)                                                               \
-    do                                                                                            \
-    {                                                                                             \
-        auto const     polosLogContext = (Context);                                               \
-        constexpr auto polosLogLevel   = ::polos::logging::LogLevel::Level;                       \
-        if (::polos::logging::ShouldLog(polosLogContext, polosLogLevel))                          \
-        {                                                                                         \
-            ::polos::logging::WriteLog(polosLogContext, polosLogLevel, std::format(__VA_ARGS__)); \
-        }                                                                                         \
+#define PL_LOG(Context, Level, ...)                                                                   \
+    do                                                                                                \
+    {                                                                                                 \
+        auto const     polos_log_context = (Context);                                                 \
+        constexpr auto kPolosLogLevel    = ::polos::logging::log_level::Level;                        \
+        if (::polos::logging::should_log(polos_log_context, kPolosLogLevel))                          \
+        {                                                                                             \
+            ::polos::logging::write_log(polos_log_context, kPolosLogLevel, std::format(__VA_ARGS__)); \
+        }                                                                                             \
     } while (false)
 
 #define LogCritical(...) PL_LOG(LOGGER_TYPE, kCritical, __VA_ARGS__)
@@ -38,9 +38,9 @@
 #define LogTrace(...)    PL_LOG(LOGGER_TYPE, kTrace, __VA_ARGS__)
 
 // Explicit contexts for functions defined in public headers.
-#define LOG_CTX_POLOS ::polos::logging::LogContext::kPolos
-#define LOG_CTX_POLLY ::polos::logging::LogContext::kPolly
-#define LOG_CTX_APP   ::polos::logging::LogContext::kApp
+#define LOG_CTX_POLOS ::polos::logging::log_context::kPolos
+#define LOG_CTX_POLLY ::polos::logging::log_context::kPolly
+#define LOG_CTX_APP   ::polos::logging::log_context::kApp
 
 #define LogCriticalCtx(Context, ...) PL_LOG(Context, kCritical, __VA_ARGS__)
 #define LogErroCtx(Context, ...)     PL_LOG(Context, kError, __VA_ARGS__)

@@ -13,12 +13,12 @@
 namespace polos::fs
 {
 
-struct alignas(128) File// NOLINT
+struct alignas(128) file// NOLINT
 {
-    std::size_t            uncompressedSize;
+    std::size_t            uncompressed_size;
     std::size_t            size;
-    std::string            stemName;
-    std::string            customName;
+    std::string            stem_name;
+    std::string            custom_name;
     std::filesystem::path  path;
     std::vector<std::byte> data;
 };

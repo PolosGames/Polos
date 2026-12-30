@@ -17,39 +17,39 @@ struct GLFWwindow;
 
 namespace polos::core
 {
-class Engine;
+class engine;
 }// namespace polos::core
 
 namespace polos::platform
 {
 
-class GlfwWindowSurface;
+class glfw_window_surface;
 
-class POLOS_API PlatformManager
+class POLOS_API platform_manager
 {
 public:
-    PlatformManager();
-    ~PlatformManager();
+    platform_manager();
+    ~platform_manager();
 
-    PlatformManager(PlatformManager const&) = delete;
-    PlatformManager(PlatformManager&&)      = delete;
+    platform_manager(platform_manager const&) = delete;
+    platform_manager(platform_manager&&)      = delete;
 
-    PlatformManager& operator=(PlatformManager const&) = delete;
-    PlatformManager& operator=(PlatformManager&&)      = delete;
+    platform_manager& operator=(platform_manager const&) = delete;
+    platform_manager& operator=(platform_manager&&)      = delete;
 
-    static auto Get() -> PlatformManager&;
+    static auto get() -> platform_manager&;
 
-    auto               CreateNewWindow(std::int32_t tWidth, std::int32_t tHeight, std::string_view tTitle) -> bool;
-    auto               ChangeWindowTitle(std::string_view tTitle) -> void;
-    auto               ProcessWindowEvents(bool tWait) -> void;
-    [[nodiscard]] auto GetMainWindow() const -> GLFWwindow*;
-    [[nodiscard]] auto GetWindowSurface() const -> IWindowSurface&;
+    auto               create_new_window(std::int32_t t_width, std::int32_t t_height, std::string_view t_title) -> bool;
+    auto               change_window_title(std::string_view t_title) -> void;
+    auto               process_window_events(bool t_wait) -> void;
+    [[nodiscard]] auto get_main_window() const -> GLFWwindow*;
+    [[nodiscard]] auto get_window_surface() const -> i_window_surface&;
 private:
-    static PlatformManager* sInstance;
+    static platform_manager* s_instance;
 
-    GLFWwindow*                        mWindow{nullptr};
-    std::unique_ptr<GlfwWindowSurface> mWindowSurface;
-    bool                               mGlfwInitialized{false};
+    GLFWwindow*                          m_window{nullptr};
+    std::unique_ptr<glfw_window_surface> m_window_surface;
+    bool                                 m_glfw_initialized{false};
 };
 
 }// namespace polos::platform

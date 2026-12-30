@@ -13,7 +13,7 @@
 
 namespace polos::scene
 {
-enum class SceneErrc : utils::ErrorDomain::CodeType
+enum class scene_errc : utils::error_domain::code_type
 {
     kNoCurrentScene,
     kMissingScenePath,
@@ -23,21 +23,21 @@ enum class SceneErrc : utils::ErrorDomain::CodeType
     kSceneFileReplaceFailed,
 };
 
-class SceneErrorDomain final : public utils::ErrorDomain
+class scene_error_domain final : public utils::error_domain
 {
 public:
-    constexpr SceneErrorDomain()
-        : utils::ErrorDomain(utils::kSceneErrorDomainId)
+    constexpr scene_error_domain()
+        : utils::error_domain(utils::kSceneErrorDomainId)
     {}
 
-    [[nodiscard]] constexpr auto Name() const -> std::string_view override
+    [[nodiscard]] constexpr auto name() const -> std::string_view override
     {
         return "Scene";
     }
 
-    [[nodiscard]] constexpr auto Message(CodeType tCode) const -> std::string_view override
+    [[nodiscard]] constexpr auto message(code_type t_code) const -> std::string_view override
     {
-        constexpr std::array<std::string_view, 6> messages{
+        constexpr std::array<std::string_view, 6> kMessages{
             "There is no current scene to save.",
             "The scene has no registered save path.",
             "Could not serialize the scene to YAML.",
@@ -45,15 +45,15 @@ public:
             "Could not write the scene file.",
             "Could not replace the destination scene file.",
         };
-        return messages[static_cast<std::size_t>(tCode)];
+        return kMessages[static_cast<std::size_t>(t_code)];
     }
 };
 
-inline constexpr SceneErrorDomain kSceneErrorDomain;
+inline constexpr scene_error_domain kSceneErrorDomain;
 
-constexpr auto MakeErrorCode(SceneErrc tError) -> utils::ErrorCode
+constexpr auto make_error_code(scene_errc t_error) -> utils::error_code
 {
-    return utils::ErrorCode{static_cast<utils::ErrorDomain::CodeType>(tError), kSceneErrorDomain};
+    return utils::error_code{static_cast<utils::error_domain::code_type>(t_error), kSceneErrorDomain};
 }
 }// namespace polos::scene
 

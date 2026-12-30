@@ -16,9 +16,9 @@ TEST(LoggerTest, ContextsRouteToDistinctNamedLoggers)
     LogInfoCtx(LOG_CTX_POLOS, "Polos context");
     LogInfoCtx(LOG_CTX_POLLY, "Polly context");
     LogInfoCtx(LOG_CTX_APP, "App context");
-    FlushLogger(LOG_CTX_POLOS);
-    FlushLogger(LOG_CTX_POLLY);
-    FlushLogger(LOG_CTX_APP);
+    flush_logger(LOG_CTX_POLOS);
+    flush_logger(LOG_CTX_POLLY);
+    flush_logger(LOG_CTX_APP);
 
     auto const output = ::testing::internal::GetCapturedStdout();
     EXPECT_NE(output.find("POLOS"), std::string::npos);
@@ -34,7 +34,7 @@ TEST(LoggerTest, FlushMakesFormattedMessagesAndCallerLocationVisible)
     ::testing::internal::CaptureStdout();
 
     LogInfo("flush verification value={}", 731);
-    FlushLogger(LOG_CTX_APP);
+    flush_logger(LOG_CTX_APP);
 
     auto const output = ::testing::internal::GetCapturedStdout();
     EXPECT_NE(output.find("APP"), std::string::npos);

@@ -15,8 +15,8 @@
 
 namespace polos::scene
 {
-class Scene;
-class SceneManager;
+class scene;
+class scene_manager;
 }// namespace polos::scene
 
 namespace polos::ecs
@@ -24,57 +24,57 @@ namespace polos::ecs
 
 /// @brief Represents a single component's pool. Determined by the ComponentType
 /// Initialized with Create<T>() and destroyed with Destroy<T>().
-class POLOS_API ComponentPool
+class POLOS_API component_pool
 {
 public:
-    ComponentPool() = default;
-    ~ComponentPool();
-    ComponentPool(ComponentPool&& tOther);
-    ComponentPool& operator=(ComponentPool&& tOther);
+    component_pool() = default;
+    ~component_pool();
+    component_pool(component_pool&& t_other);
+    component_pool& operator=(component_pool&& t_other);
 
-    ComponentPool(ComponentPool const&)            = delete;
-    ComponentPool& operator=(ComponentPool const&) = delete;
+    component_pool(component_pool const&)            = delete;
+    component_pool& operator=(component_pool const&) = delete;
 
     template<typename T>
-    auto Create() -> void
+    auto create() -> void
     {
-        if (mData != nullptr)
+        if (m_data != nullptr)
         {
             LogError("Component Pool already created for component type {}", static_cast<std::uint32_t>(T::kType));
             return;
         }
 
-        mData    = new T[Settings::kMaxEntities]();
-        mDestroy = [](void* tPtr) {
-            delete[] static_cast<T*>(tPtr);
+        m_data    = new T[settings::kMaxEntities]();
+        m_destroy = [](void* t_ptr) {
+            delete[] static_cast<T*>(t_ptr);
         };
-        elemSize = sizeof(T);
+        elem_size = sizeof(T);
 
-        mInitialized = true;
+        m_initialized = true;
     }
 
-    auto Destroy() -> void;
+    auto destroy() -> void;
 
     template<typename T>
-    T* Get(std::size_t tIndex)
+    T* get(std::size_t t_index)
     {
-        return &static_cast<T*>(mData)[tIndex];
+        return &static_cast<T*>(m_data)[t_index];
     }
 
-    [[nodiscard]] auto IsInitialized() const -> bool;
-    [[nodiscard]] auto GetTotalComponents() const -> std::uint32_t;
+    [[nodiscard]] auto is_initialized() const -> bool;
+    [[nodiscard]] auto get_total_components() const -> std::uint32_t;
 
-    ComponentType type{ComponentType::kVisibility};
-    std::size_t   elemSize{0U};
+    component_type type{component_type::kVisibility};
+    std::size_t    elem_size{0U};
 private:
-    friend class scene::Scene;
-    friend class scene::SceneManager;
+    friend class scene::scene;
+    friend class scene::scene_manager;
 
-    std::uint32_t mTotalComponents{0U};
+    std::uint32_t m_total_components{0U};
 
-    void* mData{nullptr};
-    void (*mDestroy)(void*) = nullptr;
-    bool mInitialized{false};
+    void* m_data{nullptr};
+    void (*m_destroy)(void*) = nullptr;
+    bool m_initialized{false};
 };
 
 }// namespace polos::ecs

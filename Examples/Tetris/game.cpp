@@ -29,26 +29,26 @@ constexpr float     kBackdropPeriod{24.0F};
 
 }// namespace
 
-void Game::Setup(polos::scene::Scene* tScene)
+void Game::Setup(polos::scene::scene* tScene)
 {
     mScene = tScene;
 
-    auto const camera = scene::Create_Camera(
-        scene::CameraDetails{
-            .name       = "Camera",
-            .position   = {0.0F, 10.F, 10.F},
-            .cameraType = polos::ecs::CameraType::kPerspective,
-            .nearZ      = 1.0F,
-            .farZ       = 30.0F,
+    auto const camera = scene::create_camera(
+        scene::camera_details{
+            .name        = "Camera",
+            .position    = {0.0F, 10.F, 10.F},
+            .camera_type = polos::ecs::camera_type::kPerspective,
+            .near_z      = 1.0F,
+            .far_z       = 30.0F,
             // .size       = 32.0F,
         });
-    mScene->activeCamera = camera;
+    mScene->active_camera = camera;
 
     constexpr auto backdropMat = "material.Aurora_Backdrop"_sid;
     constexpr auto borderMat   = "material.GridBorder"_sid;
 
-    mBackdrop = scene::Create_TexturedQuad(
-        scene::QuadDetails{
+    mBackdrop = scene::create_textured_quad(
+        scene::quad_details{
             .name     = "Background",
             .position = kBackdropCenter,
             .scale    = kBackdropScale,
@@ -59,14 +59,14 @@ void Game::Setup(polos::scene::Scene* tScene)
     // Border
     for (uint32_t row{kGridH - 1}; row > 0; --row)
     {
-        mBoard[row][0U].entity = scene::Create_TexturedCuboid(
-            scene::CuboidDetails{
+        mBoard[row][0U].entity = scene::create_textured_cuboid(
+            scene::cuboid_details{
                 .name     = "LeftBorder",
                 .position = {-kHalfGridW, static_cast<float>(row), -9.0F},
                 .material = borderMat,
             });
-        mBoard[row][kGridW - 1].entity = scene::Create_TexturedCuboid(
-            scene::CuboidDetails{
+        mBoard[row][kGridW - 1].entity = scene::create_textured_cuboid(
+            scene::cuboid_details{
                 .name     = "RightBorder",
                 .position = {kHalfGridW - 1, static_cast<float>(row), -9.0F},
                 .material = borderMat,
@@ -74,21 +74,21 @@ void Game::Setup(polos::scene::Scene* tScene)
     }
     for (int32_t col{0}; col < kGridW; ++col)
     {
-        mBoard[0U][static_cast<uint32_t>(col)].entity = scene::Create_TexturedCuboid(
-            scene::CuboidDetails{
+        mBoard[0U][static_cast<uint32_t>(col)].entity = scene::create_textured_cuboid(
+            scene::cuboid_details{
                 .name     = "BottomBorder",
                 .position = {static_cast<float>(col) - static_cast<float>(kHalfGridW), 0.0F, -9.0F},
                 .material = borderMat,
             });
     }
 
-    scene::Create_TexturedQuad(
-        scene::QuadDetails{
-            .name         = "Tetris Grid",
-            .dimensions   = {static_cast<float>(kGridW - 2), static_cast<float>(kGridH - 1)},
-            .position     = {-0.5F, static_cast<float>(kGridH) / 2.0F, -9.5F},
-            .material     = "material.GridCell"_sid,
-            .tilingFactor = {static_cast<float>(kGridW - 2), static_cast<float>(kGridH - 1)},
+    scene::create_textured_quad(
+        scene::quad_details{
+            .name          = "Tetris Grid",
+            .dimensions    = {static_cast<float>(kGridW - 2), static_cast<float>(kGridH - 1)},
+            .position      = {-0.5F, static_cast<float>(kGridH) / 2.0F, -9.5F},
+            .material      = "material.GridCell"_sid,
+            .tiling_factor = {static_cast<float>(kGridW - 2), static_cast<float>(kGridH - 1)},
         });
 
     restart();
@@ -99,7 +99,7 @@ void Game::Update(float const tDt)
     moveBackground(tDt);
     if (mGameOver)
     {
-        if (input::IsKeyPressed(GLFW_KEY_R))
+        if (input::is_key_pressed(GLFW_KEY_R))
         {
             restart();
         }
@@ -109,7 +109,7 @@ void Game::Update(float const tDt)
     handleInput();
 
     mAccumulatedTime += tDt;
-    auto const interval = input::IsKeyDown(GLFW_KEY_DOWN) ? kFastMoveInterval : kMoveInterval;
+    auto const interval = input::is_key_down(GLFW_KEY_DOWN) ? kFastMoveInterval : kMoveInterval;
     if (mAccumulatedTime >= interval)
     {
         mAccumulatedTime = 0.0F;
@@ -175,7 +175,7 @@ void Game::moveBackground(float const tDt)
 {
     mBackdropTime           = std::fmod(mBackdropTime + tDt, kBackdropPeriod);
     float const phase       = (2.0F * std::numbers::pi_v<float> / kBackdropPeriod) * mBackdropTime;
-    auto*       bgTransform = scene::GetComponent_Transform(mBackdrop);
+    auto*       bgTransform = scene::get_component_transform(mBackdrop);
     bgTransform->position   = kBackdropCenter + glm::vec3{2.6F * std::sin(phase), 1.4F * std::cos(phase), 0.0F};
 }
 
@@ -241,15 +241,15 @@ void Game::rotateCurrentPiece()
 
 void Game::handleInput()
 {
-    if (input::IsKeyPressed(GLFW_KEY_UP))
+    if (input::is_key_pressed(GLFW_KEY_UP))
     {
         rotateCurrentPiece();
     }
-    if (input::IsKeyPressed(GLFW_KEY_RIGHT))
+    if (input::is_key_pressed(GLFW_KEY_RIGHT))
     {
         tryMove(mCurrentTetro, {1.0F, 0.0F});
     }
-    else if (input::IsKeyPressed(GLFW_KEY_LEFT))
+    else if (input::is_key_pressed(GLFW_KEY_LEFT))
     {
         tryMove(mCurrentTetro, {-1.0F, 0.0F});
     }
@@ -259,7 +259,7 @@ void Game::updatePieceTransforms(Tetromino& tTetro)
 {
     for (std::size_t i{0}; i < tTetro.entities.size(); ++i)
     {
-        scene::GetComponent_Transform(tTetro.entities[i])->position = glm::vec3{tTetro.center + tTetro.offsets[i], kStartPos.z};
+        scene::get_component_transform(tTetro.entities[i])->position = glm::vec3{tTetro.center + tTetro.offsets[i], kStartPos.z};
     }
 }
 
@@ -292,7 +292,7 @@ void Game::checkRowCompletion()
         {
             for (size_t col{1U}; col < kGridW - 1; ++col)
             {
-                scene::RetireEntity(row[col].entity);
+                scene::retire_entity(row[col].entity);
                 row[col] = {};
             }
             continue;
@@ -306,7 +306,7 @@ void Game::checkRowCompletion()
                 auto& cell = row[col];
                 if (cell.entity != ecs::kInvalidEntityHandle)
                 {
-                    scene::GetComponent_Transform(cell.entity)->position.y -= drop;
+                    scene::get_component_transform(cell.entity)->position.y -= drop;
                 }
                 mBoard[writeRow][col] = cell;
                 cell                  = {};
@@ -326,7 +326,7 @@ void Game::restart()
             auto& cell = mBoard[row][col];
             if (cell.entity != ecs::kInvalidEntityHandle)
             {
-                scene::RetireEntity(cell.entity);
+                scene::retire_entity(cell.entity);
                 cell = {};
             }
         }
@@ -334,7 +334,7 @@ void Game::restart()
 
     for (auto const& piece : mNextTetro.entities)
     {
-        scene::RetireEntity(piece);
+        scene::retire_entity(piece);
     }
     mNextTetro = {};
 

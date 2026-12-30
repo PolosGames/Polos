@@ -17,24 +17,24 @@ namespace polos::core
 namespace
 {
 
-void SignalHandler(int tSignal)
+void signal_handler(int t_signal)
 {
-    std::ignore = tSignal;
-    communication::DispatchNow<EngineTerminate>();
+    std::ignore = t_signal;
+    communication::dispatch_now<engine_terminate>();
 }
 
 }// namespace
 
-EngineLayer::EngineLayer()
+engine_layer::engine_layer()
 {
-    input::Initialize();
+    input::initialize();
 
     // Set up signal handlers for graceful shutdown
-    std::ignore = std::signal(SIGINT, SignalHandler);
-    std::ignore = std::signal(SIGTERM, SignalHandler);
-    std::ignore = std::signal(SIGABRT, SignalHandler);
+    std::ignore = std::signal(SIGINT, signal_handler);
+    std::ignore = std::signal(SIGTERM, signal_handler);
+    std::ignore = std::signal(SIGABRT, signal_handler);
 }
 
-EngineLayer::~EngineLayer() = default;
+engine_layer::~engine_layer() = default;
 
 }// namespace polos::core

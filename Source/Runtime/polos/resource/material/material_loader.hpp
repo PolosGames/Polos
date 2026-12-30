@@ -13,7 +13,7 @@
 
 namespace polos::resource::material
 {
-[[nodiscard]] auto LoadMaterial(std::filesystem::path const& tPath) -> std::optional<rendering::Material>;
+[[nodiscard]] auto load_material(std::filesystem::path const& t_path) -> std::optional<rendering::material>;
 }// namespace polos::resource::material
 
 #endif// POLOS_RESOURCE_MATERIAL_MATERIAL_LOADER_HPP

@@ -16,15 +16,15 @@
 namespace polos::rendering
 {
 
-class Image;
+class image;
 
-struct FrameData
+struct frame_data
 {
-    std::uint32_t          frameSlot{0U};
-    std::uint32_t          scImageIndex{0U};// To test if we got a sc image
-    CommandBuffer          currentCmdBuf;
-    std::shared_ptr<Image> scImage{nullptr};
-    VkImageView            scImageView{VK_NULL_HANDLE};
+    std::uint32_t          frame_slot{0U};
+    std::uint32_t          sc_image_index{0U};// To test if we got a sc image
+    command_buffer         current_cmd_buf;
+    std::shared_ptr<image> sc_image{nullptr};
+    VkImageView            sc_image_view{VK_NULL_HANDLE};
 };
 
 }// namespace polos::rendering

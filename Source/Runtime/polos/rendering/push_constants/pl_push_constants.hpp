@@ -11,12 +11,12 @@
 namespace polos::rendering
 {
 template<typename T>
-struct PLPushConstants
+struct pl_push_constants
 {
     T data;
 };
 
-using ComputeCullPc = PLPushConstants<ComputeCullData>;
+using compute_cull_pc = pl_push_constants<compute_cull_data>;
 
 }// namespace polos::rendering
 

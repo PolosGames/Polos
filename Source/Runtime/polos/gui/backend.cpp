@@ -25,27 +25,27 @@ namespace polos::gui::backend
 {
 namespace
 {
-constexpr std::uint32_t                                   kImageCapacity{256U};
-std::unordered_map<resource::ResourceId, VkDescriptorSet> gImageDescriptors;
+constexpr std::uint32_t                                    kImageCapacity{256U};
+std::unordered_map<resource::resource_id, VkDescriptorSet> g_image_descriptors;
 
 template<typename T>
-auto ToTextureId(T tDescriptor) -> std::uint64_t
+auto to_texture_id(T t_descriptor) -> std::uint64_t
 {
     if constexpr (std::is_pointer_v<T>)
     {
-        return reinterpret_cast<std::uintptr_t>(tDescriptor);
+        return reinterpret_cast<std::uintptr_t>(t_descriptor);
     }
     else
     {
-        return tDescriptor;
+        return t_descriptor;
     }
 }
 
 }// namespace
 
-auto Initialize(VkRenderPass tRenderPass) -> bool
+auto initialize(VkRenderPass t_render_pass) -> bool
 {
-    auto const& device = rendering::VulkanDevice::Get();
+    auto const& device = rendering::vulkan_device::get();
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     auto& io       = ImGui::GetIO();
@@ -79,7 +79,7 @@ auto Initialize(VkRenderPass tRenderPass) -> bool
     style.GrabRounding      = 3.0f;
     style.TabRounding       = 3.0f;
 
-    auto* window = platform::PlatformManager::Get().GetMainWindow();
+    auto* window = platform::platform_manager::get().get_main_window();
     if (window == nullptr || !ImGui_ImplGlfw_InitForVulkan(window, true))
     {
         ImGui::DestroyContext();
@@ -88,15 +88,15 @@ auto Initialize(VkRenderPass tRenderPass) -> bool
 
     ImGui_ImplVulkan_InitInfo info{
         .ApiVersion          = rendering::kVulkanApiVersion,
-        .Instance            = rendering::VulkanContext::Get().mInstance,
-        .PhysicalDevice      = device.physDevice,
-        .Device              = device.logiDevice,
-        .QueueFamily         = device.GetGraphicsQueueFamily(),
-        .Queue               = device.gfxQueue,
+        .Instance            = rendering::vulkan_context::get().m_instance,
+        .PhysicalDevice      = device.phys_device,
+        .Device              = device.logi_device,
+        .QueueFamily         = device.get_graphics_queue_family(),
+        .Queue               = device.gfx_queue,
         .DescriptorPool      = VK_NULL_HANDLE,
-        .RenderPass          = tRenderPass,
+        .RenderPass          = t_render_pass,
         .MinImageCount       = 2U,
-        .ImageCount          = static_cast<std::uint32_t>(rendering::Settings::kMaxFramesInFlight),
+        .ImageCount          = static_cast<std::uint32_t>(rendering::settings::kMaxFramesInFlight),
         .MSAASamples         = rendering::kSceneSampleCount,
         .PipelineCache       = VK_NULL_HANDLE,
         .Subpass             = 0U,
@@ -107,8 +107,8 @@ auto Initialize(VkRenderPass tRenderPass) -> bool
 #endif
         .Allocator = nullptr,
         .CheckVkResultFn =
-            [](VkResult tResult) {
-                PL_ASSERT(tResult >= VK_SUCCESS, "Dear ImGui Vulkan backend failed ({})", static_cast<int>(tResult));
+            [](VkResult t_result) {
+                PL_ASSERT(t_result >= VK_SUCCESS, "Dear ImGui Vulkan backend failed ({})", static_cast<int>(t_result));
             },
         .MinAllocationSize = 1024ULL * 1024ULL,
     };
@@ -122,47 +122,47 @@ auto Initialize(VkRenderPass tRenderPass) -> bool
     return true;
 }
 
-auto Shutdown() -> void
+auto shutdown() -> void
 {
     if (ImGui::GetCurrentContext() == nullptr)
     {
         return;
     }
 
-    for (auto const& entry : gImageDescriptors)
+    for (auto const& entry : g_image_descriptors)
     {
         ImGui_ImplVulkan_RemoveTexture(entry.second);
     }
-    gImageDescriptors.clear();
+    g_image_descriptors.clear();
     ImGui_ImplVulkan_Shutdown();
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();
 }
 
-auto BeginFrame() -> void
+auto begin_frame() -> void
 {
     ImGui_ImplVulkan_NewFrame();
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
 }
 
-auto RecordDrawData(rendering::CommandBuffer& tCmdBuf) -> void
+auto record_draw_data(rendering::command_buffer& t_cmd_buf) -> void
 {
     ImGui::Render();
-    ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), tCmdBuf.GetHandle());
+    ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), t_cmd_buf.get_handle());
 }
 
-auto GetImageTexture(resource::ResourceId tTexture) -> std::uint64_t
+auto get_image_texture(resource::resource_id t_texture) -> std::uint64_t
 {
-    auto itr = gImageDescriptors.find(tTexture);
-    if (itr == gImageDescriptors.end())
+    auto itr = g_image_descriptors.find(t_texture);
+    if (itr == g_image_descriptors.end())
     {
-        if (gImageDescriptors.size() >= kImageCapacity)
+        if (g_image_descriptors.size() >= kImageCapacity)
         {
             return 0U;
         }
 
-        auto const* texture = rendering::TextureCache::Get().GetTexture(tTexture);
+        auto const* texture = rendering::texture_cache::get().get_texture(t_texture);
         if (texture == nullptr)
         {
             return 0U;
@@ -173,10 +173,10 @@ auto GetImageTexture(resource::ResourceId tTexture) -> std::uint64_t
         {
             return 0U;
         }
-        itr = gImageDescriptors.emplace(tTexture, descriptor).first;
+        itr = g_image_descriptors.emplace(t_texture, descriptor).first;
     }
 
-    return ToTextureId(itr->second);
+    return to_texture_id(itr->second);
 }
 
 }// namespace polos::gui::backend

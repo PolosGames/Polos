@@ -17,31 +17,31 @@
 namespace polos::rendering
 {
 
-class UiRenderPass
+class ui_render_pass
 {
 public:
-    struct Inputs
+    struct inputs
     {
-        std::uint32_t   frameSlot;
-        CommandBuffer& cmdBuf;
-        VkImageView     colorView;
+        std::uint32_t   frame_slot;
+        command_buffer& cmd_buf;
+        VkImageView     color_view;
         VkExtent2D      extent;
     };
 
-    UiRenderPass() = default;
-    ~UiRenderPass();
+    ui_render_pass() = default;
+    ~ui_render_pass();
 
-    UiRenderPass(UiRenderPass const&)                    = delete;
-    UiRenderPass(UiRenderPass&&)                         = delete;
-    auto operator=(UiRenderPass const&) -> UiRenderPass& = delete;
-    auto operator=(UiRenderPass&&) -> UiRenderPass&      = delete;
+    ui_render_pass(ui_render_pass const&)                    = delete;
+    ui_render_pass(ui_render_pass&&)                         = delete;
+    auto operator=(ui_render_pass const&) -> ui_render_pass& = delete;
+    auto operator=(ui_render_pass&&) -> ui_render_pass&      = delete;
 
-    auto Create(VkFormat tColorFormat) -> bool;
-    auto ReleaseFramebuffers() -> void;
-    auto Record(Inputs const& tInputs) -> void;
+    auto create(VkFormat t_color_format) -> bool;
+    auto release_framebuffers() -> void;
+    auto record(inputs const& t_inputs) -> void;
 private:
-    VulkanRenderPass                                        mRenderPass;
-    std::array<VkFramebuffer, Settings::kMaxFramesInFlight> mFramebuffers{};
+    vulkan_render_pass                                      m_render_pass;
+    std::array<VkFramebuffer, settings::kMaxFramesInFlight> m_framebuffers{};
 };
 
 }// namespace polos::rendering

@@ -17,65 +17,64 @@ namespace
 {
 TEST(FileManipTestFixture, OpenAndReadWhenCorrectFileName)
 {
-    auto file = polos::fs::ReadFile("test_file.test"_path);
+    auto file = polos::fs::read_file("test_file.test"_path);
 
     ASSERT_TRUE(file);
 
-    polos::fs::File const& testFile = file.value();
+    polos::fs::file const& test_file = file.value();
 
-    EXPECT_STREQ(testFile.stemName.c_str(), "test_file");
-    EXPECT_EQ(testFile.size, 513U);
-    EXPECT_EQ(testFile.uncompressedSize, 513U);
-    ASSERT_EQ(testFile.data.size(), 513U);
+    EXPECT_STREQ(test_file.stem_name.c_str(), "test_file");
+    EXPECT_EQ(test_file.size, 513U);
+    EXPECT_EQ(test_file.uncompressed_size, 513U);
+    ASSERT_EQ(test_file.data.size(), 513U);
 
-    char const firstLetter = static_cast<char>(testFile.data[0]);
+    char const first_letter = static_cast<char>(test_file.data[0]);
 
-    EXPECT_EQ(firstLetter, 'L');
+    EXPECT_EQ(first_letter, 'L');
 }
 
 TEST(FileManipTestFixture, OpenAndReadWhenIncorrectFileName)
 {
-    auto file = polos::fs::ReadFile("test_fle.test"_path);
+    auto file = polos::fs::read_file("test_fle.test"_path);
 
     EXPECT_FALSE(file);
 }
 
-class BinaryFileTest : public ::testing::Test
+class binary_file_test : public ::testing::Test
 {
 protected:
     void SetUp() override
     {
-        directory = std::filesystem::temp_directory_path() /
-                    ("polos-files-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
-        std::filesystem::create_directory(directory);
+        m_directory = std::filesystem::temp_directory_path() / ("polos-files-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+        std::filesystem::create_directory(m_directory);
     }
 
     void TearDown() override
     {
-        std::filesystem::remove_all(directory);
+        std::filesystem::remove_all(m_directory);
     }
 
-    std::filesystem::path directory;
+    std::filesystem::path m_directory;
 };
 
-TEST_F(BinaryFileTest, PreservesBinaryBytesAndCustomMetadata)
+TEST_F(binary_file_test, PreservesBinaryBytesAndCustomMetadata)
 {
     std::array<unsigned char, 6U> const expected{0x00, 0x0A, 0x0D, 0x1A, 0x80, 0xFF};
-    auto const                          path = directory / "payload.bin";
+    auto const                          path = m_directory / "payload.bin";
     {
         std::ofstream output{path, std::ios::binary};
         output.write(reinterpret_cast<char const*>(expected.data()), expected.size());
         ASSERT_TRUE(output);
     }
 
-    auto const result = polos::fs::ReadFile("custom payload", path);
+    auto const result = polos::fs::read_file("custom payload", path);
 
     ASSERT_TRUE(result);
-    EXPECT_EQ(result->customName, "custom payload");
-    EXPECT_EQ(result->stemName, "payload");
+    EXPECT_EQ(result->custom_name, "custom payload");
+    EXPECT_EQ(result->stem_name, "payload");
     EXPECT_EQ(result->path, path);
     EXPECT_EQ(result->size, expected.size());
-    EXPECT_EQ(result->uncompressedSize, expected.size());
+    EXPECT_EQ(result->uncompressed_size, expected.size());
     ASSERT_EQ(result->data.size(), expected.size());
 
     for (std::size_t i{0U}; i < expected.size(); ++i)
@@ -85,20 +84,20 @@ TEST_F(BinaryFileTest, PreservesBinaryBytesAndCustomMetadata)
     }
 }
 
-TEST_F(BinaryFileTest, EmptyFileIsASuccessfulEmptyBuffer)
+TEST_F(binary_file_test, EmptyFileIsASuccessfulEmptyBuffer)
 {
-    auto const path = directory / "empty.bin";
+    auto const path = m_directory / "empty.bin";
     {
         std::ofstream output{path, std::ios::binary};
         ASSERT_TRUE(output);
     }
 
-    auto const result = polos::fs::ReadFile(path);
+    auto const result = polos::fs::read_file(path);
 
     ASSERT_TRUE(result);
-    EXPECT_EQ(result->customName, "empty.bin");
+    EXPECT_EQ(result->custom_name, "empty.bin");
     EXPECT_EQ(result->size, 0U);
-    EXPECT_EQ(result->uncompressedSize, 0U);
+    EXPECT_EQ(result->uncompressed_size, 0U);
     EXPECT_TRUE(result->data.empty());
 }
 

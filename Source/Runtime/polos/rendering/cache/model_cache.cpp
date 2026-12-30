@@ -10,42 +10,42 @@
 namespace polos::rendering
 {
 
-ModelCache* ModelCache::sInstance = nullptr;
+model_cache* model_cache::s_instance = nullptr;
 
-auto ModelCache::Get() -> ModelCache&
+auto model_cache::get() -> model_cache&
 {
-    return *sInstance;
+    return *s_instance;
 }
 
-ModelCache::ModelCache()
+model_cache::model_cache()
 {
-    sInstance = this;
+    s_instance = this;
 }
 
-ModelCache::~ModelCache()
+model_cache::~model_cache()
 {
-    sInstance = nullptr;
+    s_instance = nullptr;
 }
 
-auto ModelCache::Create(CreationDetails const&) -> Result<void>
+auto model_cache::create(creation_details const&) -> result<void>
 {
     return {};
 }
 
-auto ModelCache::Destroy() -> void
+auto model_cache::destroy() -> void
 {
-    mModels.clear();
+    m_models.clear();
 }
 
-auto ModelCache::AddModel(ResourceId tId, Model tModel) -> void
+auto model_cache::add_model(resource_id t_id, model t_model) -> void
 {
-    mModels.try_emplace(tId, std::move(tModel));
+    m_models.try_emplace(t_id, std::move(t_model));
 }
 
-auto ModelCache::GetModel(ResourceId tId) const -> Model const*
+auto model_cache::get_model(resource_id t_id) const -> model const*
 {
-    auto const found = mModels.find(tId);
-    return found != mModels.end() ? &found->second : nullptr;
+    auto const found = m_models.find(t_id);
+    return found != m_models.end() ? &found->second : nullptr;
 }
 
 }// namespace polos::rendering

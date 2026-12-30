@@ -11,17 +11,17 @@
 
 namespace polos::scene
 {
-class Scene;
+class scene;
 }// namespace polos::scene
 
 namespace polos::ecs
 {
-class POLOS_API MeshInstanceSyncSystem
+class POLOS_API mesh_instance_sync_system
 {
 public:
-    void Update(scene::Scene* tScene);
+    void update(scene::scene* t_scene);
 private:
-    static void updateInstance(scene::Scene& tScene, EntityHandle tEntity);
+    static void update_instance_(scene::scene& t_scene, entity_handle t_entity);
 };
 }// namespace polos::ecs
 

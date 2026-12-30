@@ -13,10 +13,10 @@
 
 namespace polos::core
 {
-class POLOS_API Engine
+class POLOS_API engine
 {
 public:
-    static std::int32_t Run(app::ILiveLayer* tAppLayer);
+    static std::int32_t run(app::i_live_layer* t_app_layer);
 };
 }// namespace polos::core
 

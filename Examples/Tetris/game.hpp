@@ -19,7 +19,7 @@ namespace ctc
 class Game
 {
 public:
-    void Setup(polos::scene::Scene* tScene);
+    void Setup(polos::scene::scene* tScene);
 
     void Update(float tDt);
     void Render(float tDt);
@@ -36,7 +36,7 @@ private:
 
     struct BoardCell
     {
-        polos::ecs::EntityHandle entity{polos::ecs::kInvalidEntityHandle};
+        polos::ecs::entity_handle entity{polos::ecs::kInvalidEntityHandle};
     };
 
     auto createPiece() -> Tetromino;
@@ -54,9 +54,9 @@ private:
 
     static auto toBoardCell(glm::vec2 tPosition) -> glm::ivec2;
 
-    polos::scene::Scene*     mScene{nullptr};
-    polos::ecs::EntityHandle mBackdrop{polos::ecs::kInvalidEntityHandle};
-    float                    mBackdropTime{0.0F};
+    polos::scene::scene*      mScene{nullptr};
+    polos::ecs::entity_handle mBackdrop{polos::ecs::kInvalidEntityHandle};
+    float                     mBackdropTime{0.0F};
 
     std::array<std::array<BoardCell, kGridW>, kGridH> mBoard;
 

@@ -29,64 +29,63 @@
 
 namespace polos::ecs
 {
-class LightCollectionSystem;
-class MeshInstanceSyncSystem;
+class light_collection_system;
+class mesh_instance_sync_system;
 }// namespace polos::ecs
 
 namespace polos::scene
 {
 
-struct SceneSnapshot;
+struct scene_snapshot;
 
-class POLOS_API Scene
+class POLOS_API scene
 {
 public:
-    explicit Scene(utils::string_id tName = "Scene"_sid);
-    explicit Scene(utils::string_id tName, bool tCreateEditorCamera);
-    ~Scene();
+    explicit scene(utils::string_id t_name = "Scene"_sid);
+    explicit scene(utils::string_id t_name, bool t_create_editor_camera);
+    ~scene();
 
-    Scene(Scene const&)            = delete;
-    Scene(Scene&&)                 = delete;
-    Scene& operator=(Scene const&) = delete;
-    Scene& operator=(Scene&&)      = delete;
+    scene(scene const&)            = delete;
+    scene(scene&&)                 = delete;
+    scene& operator=(scene const&) = delete;
+    scene& operator=(scene&&)      = delete;
 
     /// @brief Create new entity inside entity pool
     /// @param tParent Parent of the entity to assign to, defaults to sceneRoot
     /// @param tName Initial name of entity, in string_id
-    [[nodiscard]] auto NewEntity(
-        ecs::EntityHandle tParent = ecs::EntityHandle{.index = 0U, .version = 0U},
-        utils::string_id  tName   = "New Entity"_sid) -> ecs::EntityHandle;
+    [[nodiscard]] auto new_entity(ecs::entity_handle t_parent = ecs::entity_handle{.index = 0U, .version = 0U}, utils::string_id t_name = "New Entity"_sid)
+        -> ecs::entity_handle;
 
     /// Retires the entity and its descendants. The scene root cannot be retired.
-    auto RetireEntity(ecs::EntityHandle tHandle) -> bool;
+    auto retire_entity(ecs::entity_handle t_handle) -> bool;
 
-    [[nodiscard]] auto GetParent(ecs::EntityHandle tChild) -> ecs::EntityHandle;
+    [[nodiscard]] auto get_parent(ecs::entity_handle t_child) -> ecs::entity_handle;
     /// Returns the first child; iterate the others with GetNextSibling.
-    [[nodiscard]] auto GetChild(ecs::EntityHandle tParent) -> ecs::EntityHandle;
-    [[nodiscard]] auto GetNextSibling(ecs::EntityHandle tChild) -> ecs::EntityHandle;
+    [[nodiscard]] auto get_child(ecs::entity_handle t_parent) -> ecs::entity_handle;
+    [[nodiscard]] auto get_next_sibling(ecs::entity_handle t_child) -> ecs::entity_handle;
 
     template<typename T>
-    auto AddComponent(ecs::EntityHandle const tHandle, T const& tComponent) -> T*
+    auto add_component(ecs::entity_handle const t_handle, T const& t_component) -> T*
     {
-        if (!isEntityValid(tHandle))
+        if (!is_entity_valid_(t_handle))
         {
             LogError("Entity is not valid.");
             return nullptr;
         }
 
-        ecs::ComponentType type = T::kType;
-        if (HasComponent(tHandle, type))
+        ecs::component_type type = T::kType;
+        if (has_component(t_handle, type))
         {
             LogError("Entity already has the requested component {}.", static_cast<std::uint32_t>(type));
             return nullptr;
         }
 
-        auto* component = addComponent(tHandle.index, tComponent);
-        if constexpr (T::kType == ecs::ComponentType::kTransform || T::kType == ecs::ComponentType::kMeshRenderer)
+        auto* component = add_component_(t_handle.index, t_component);
+        if constexpr (T::kType == ecs::component_type::kTransform || T::kType == ecs::component_type::kMeshRenderer)
         {
             if (component != nullptr)
             {
-                mRenderData.meshInstanceChanges.push_back(tHandle);
+                m_render_data.mesh_instance_changes.push_back(t_handle);
             }
         }
         return component;
@@ -95,139 +94,139 @@ public:
     /// @brief Returns the component that belong to the entity in an immutable form.
     /// @note Use GetMutableComponent to change the component.
     template<typename T>
-    auto GetComponent(ecs::EntityHandle const tHandle) -> T const*
+    auto get_component(ecs::entity_handle const t_handle) -> T const*
     {
-        if (!isEntityValid(tHandle))
+        if (!is_entity_valid_(t_handle))
         {
             LogError("Entity is not valid.");
             return nullptr;
         }
 
-        ecs::ComponentType type = T::kType;
-        if (!HasComponent(tHandle, type))
+        ecs::component_type type = T::kType;
+        if (!has_component(t_handle, type))
         {
             LogError("Entity do not have the requested component {}.", static_cast<std::uint32_t>(type));
             return nullptr;
         }
 
-        return getComponent<T>(tHandle.index);
+        return get_component_<T>(t_handle.index);
     }
 
     /// @brief Returns the component that belong to the entity in a mutable form, and marks it dirty
     template<typename T>
-    auto GetMutableComponent(ecs::EntityHandle const tHandle) -> T*
+    auto get_mutable_component(ecs::entity_handle const t_handle) -> T*
     {
-        if (!isEntityValid(tHandle))
+        if (!is_entity_valid_(t_handle))
         {
             LogError("Entity is not valid.");
             return nullptr;
         }
 
-        ecs::ComponentType type = T::kType;
-        if (!HasComponent(tHandle, type))
+        ecs::component_type type = T::kType;
+        if (!has_component(t_handle, type))
         {
             LogError("Entity do not have the requested component {}.", static_cast<std::uint32_t>(type));
             return nullptr;
         }
 
-        markDirty(tHandle, type);
-        return getComponent<T>(tHandle.index);
+        mark_dirty_(t_handle, type);
+        return get_component_<T>(t_handle.index);
     }
 
     template<typename T>
-    auto HasComponent(ecs::EntityHandle const tHandle)
+    auto has_component(ecs::entity_handle const t_handle)
     {
-        return HasComponent(tHandle, T::kType);
+        return has_component(t_handle, T::kType);
     }
 
-    [[nodiscard]] auto GetDirtyEntities() const -> std::span<ecs::DirtyEntity const>;
-    auto               ClearDirtyEntities() -> void;
+    [[nodiscard]] auto get_dirty_entities() const -> std::span<ecs::dirty_entity const>;
+    auto               clear_dirty_entities() -> void;
 
-    [[nodiscard]] auto GetRenderData() -> SceneRenderData&;
-    [[nodiscard]] auto GetRenderData() const -> SceneRenderData const&;
+    [[nodiscard]] auto get_render_data() -> scene_render_data&;
+    [[nodiscard]] auto get_render_data() const -> scene_render_data const&;
 
-    auto HasComponent(ecs::EntityHandle tHandle, ecs::ComponentType tCompType) -> bool;
-    auto RemoveComponent(ecs::EntityHandle tHandle, ecs::ComponentType tCompType) -> bool;
+    auto has_component(ecs::entity_handle t_handle, ecs::component_type t_comp_type) -> bool;
+    auto remove_component(ecs::entity_handle t_handle, ecs::component_type t_comp_type) -> bool;
 
-    [[nodiscard]] auto GetEntityAtIndex(ecs::EntityIndex tIndex) const -> ecs::EntityHandle;
+    [[nodiscard]] auto get_entity_at_index(ecs::entity_index t_index) const -> ecs::entity_handle;
 
     /// @brief Number of allocated entity slots, including retired slots
-    [[nodiscard]] auto GetEntityPoolSize() const -> ecs::EntityIndex;
+    [[nodiscard]] auto get_entity_pool_size() const -> ecs::entity_index;
 
     /// @brief Returns nullptr for indices outside the allocated entity slots.
-    [[nodiscard]] auto GetEntityDataByIndex(ecs::EntityIndex tIndex) const -> ecs::EntityData const*;
+    [[nodiscard]] auto get_entity_data_by_index(ecs::entity_index t_index) const -> ecs::entity_data const*;
 
-    [[nodiscard]] auto GetObjectsByLayer() -> std::vector<uint32_t> const&;
+    [[nodiscard]] auto get_objects_by_layer() -> std::vector<uint32_t> const&;
 
     /// Capture on the thread that owns the scene. The snapshot can be saved on a worker.
-    [[nodiscard]] auto TakeSnapshot() -> Result<std::shared_ptr<SceneSnapshot const>>;
+    [[nodiscard]] auto take_snapshot() -> result<std::shared_ptr<scene_snapshot const>>;
 
-    auto SetActiveCamera(ecs::EntityHandle tHandle) -> bool;
+    auto set_active_camera(ecs::entity_handle t_handle) -> bool;
 
     utils::string_id name{0};
 
-    ecs::EntityHandle activeCamera{ecs::kInvalidEntityHandle};
-    ecs::EntityHandle sceneRoot{ecs::kInvalidEntityHandle};
+    ecs::entity_handle active_camera{ecs::kInvalidEntityHandle};
+    ecs::entity_handle scene_root{ecs::kInvalidEntityHandle};
 private:
-    friend class SceneManager;
+    friend class scene_manager;
 
-    friend class ecs::LightCollectionSystem;
-    friend class ecs::MeshInstanceSyncSystem;
+    friend class ecs::light_collection_system;
+    friend class ecs::mesh_instance_sync_system;
 
-    auto newEntity() -> ecs::EntityHandle;
-    auto isEntityValid(ecs::EntityHandle tHandle) -> bool;
+    auto new_entity_() -> ecs::entity_handle;
+    auto is_entity_valid_(ecs::entity_handle t_handle) -> bool;
 
-    auto markDirty(ecs::EntityHandle tHandle, ecs::ComponentType tType) -> void;
-    auto discardDirtyEntity(ecs::EntityIndex tIndex) -> void;
-    auto isEntityDirty(ecs::EntityIndex tIndex) -> bool;
+    auto mark_dirty_(ecs::entity_handle t_handle, ecs::component_type t_type) -> void;
+    auto discard_dirty_entity_(ecs::entity_index t_index) -> void;
+    auto is_entity_dirty_(ecs::entity_index t_index) -> bool;
 
     template<typename T>
-    auto addComponent(ecs::EntityIndex const tIndex, T const& tComponent) -> T*
+    auto add_component_(ecs::entity_index const t_index, T const& t_component) -> T*
     {
-        ecs::ComponentType type = T::kType;
-        if (type != ecs::ComponentType::kInfo && tIndex == 0)
+        ecs::component_type type = T::kType;
+        if (type != ecs::component_type::kInfo && t_index == 0)
         {
             LogError("Trying to add component to scene root is not allowed.");
             return nullptr;
         }
 
-        ecs::Entity&        entity = mEntities[tIndex];
-        ecs::ComponentPool& pool   = mComponentPools[static_cast<std::size_t>(type)];
+        ecs::entity&         entity = m_entities[t_index];
+        ecs::component_pool& pool   = m_component_pools[static_cast<std::size_t>(type)];
 
-        if (!pool.IsInitialized())
+        if (!pool.is_initialized())
         {
-            pool.Create<T>();
+            pool.create<T>();
         }
 
-        auto* component = pool.Get<T>(tIndex);
-        *component      = tComponent;
-        ++pool.mTotalComponents;
+        auto* component = pool.get<T>(t_index);
+        *component      = t_component;
+        ++pool.m_total_components;
 
-        entity.componentMask.set(static_cast<std::size_t>(type));
+        entity.component_mask.set(static_cast<std::size_t>(type));
 
         return component;
     }
 
     template<typename T>
-    auto getComponent(ecs::EntityIndex const tIndex) -> T*
+    auto get_component_(ecs::entity_index const t_index) -> T*
     {
-        return mComponentPools[static_cast<std::size_t>(T::kType)].Get<T>(tIndex);
+        return m_component_pools[static_cast<std::size_t>(T::kType)].get<T>(t_index);
     }
 
-    std::array<ecs::Entity, ecs::Settings::kMaxEntities> mEntities;
-    std::array<ecs::ComponentPool, ecs::kMaxComponents>  mComponentPools;
+    std::array<ecs::entity, ecs::settings::kMaxEntities> m_entities;
+    std::array<ecs::component_pool, ecs::kMaxComponents> m_component_pools;
 
-    static constexpr auto    kNoDirtyEntry = std::numeric_limits<std::size_t>::max();
-    std::vector<std::size_t> mDirtyIndexByEntity;
-    std::vector<ecs::DirtyEntity> mDirtyEntities;
+    static constexpr auto          kNoDirtyEntry = std::numeric_limits<std::size_t>::max();
+    std::vector<std::size_t>       m_dirty_index_by_entity;
+    std::vector<ecs::dirty_entity> m_dirty_entities;
 
-    std::uint32_t              mTotalEntities{0U};
-    std::uint32_t              mEntitiesHead{0U};
-    std::vector<std::uint32_t> mFreeIndices;
+    std::uint32_t              m_total_entities{0U};
+    std::uint32_t              m_entities_head{0U};
+    std::vector<std::uint32_t> m_free_indices;
 
-    SceneRenderData mRenderData;
+    scene_render_data m_render_data;
 
-    SceneGraph mSceneGraph;
+    scene_graph m_scene_graph;
 };
 
 }// namespace polos::scene

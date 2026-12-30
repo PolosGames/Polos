@@ -10,94 +10,94 @@ namespace polos::ecs
 {
 namespace
 {
-struct TrackedComponent
+struct tracked_component
 {
-    static constexpr ComponentType kType = ComponentType::kVisibility;
+    static constexpr component_type kType = component_type::kVisibility;
 
-    static inline std::size_t liveInstances{0U};
+    static inline std::size_t s_live_instances{0U};
 
-    TrackedComponent()
+    tracked_component()
     {
-        ++liveInstances;
+        ++s_live_instances;
     }
 
-    ~TrackedComponent()
+    ~tracked_component()
     {
-        --liveInstances;
+        --s_live_instances;
     }
 };
 
 TEST(ComponentPoolTest, InitializesIndependentSlotsAndCanBeRecreated)
 {
-    ComponentPool pool;
-    pool.Create<VisibilityComponent>();
+    component_pool pool;
+    pool.create<visibility_component>();
 
-    ASSERT_TRUE(pool.IsInitialized());
-    EXPECT_EQ(pool.elemSize, sizeof(VisibilityComponent));
-    EXPECT_TRUE(pool.Get<VisibilityComponent>(0U)->isVisible);
-    EXPECT_TRUE(pool.Get<VisibilityComponent>(Settings::kMaxEntities - 1U)->isVisible);
+    ASSERT_TRUE(pool.is_initialized());
+    EXPECT_EQ(pool.elem_size, sizeof(visibility_component));
+    EXPECT_TRUE(pool.get<visibility_component>(0U)->is_visible);
+    EXPECT_TRUE(pool.get<visibility_component>(settings::kMaxEntities - 1U)->is_visible);
 
-    pool.Get<VisibilityComponent>(0U)->isVisible = false;
+    pool.get<visibility_component>(0U)->is_visible = false;
 
-    EXPECT_FALSE(pool.Get<VisibilityComponent>(0U)->isVisible);
-    EXPECT_TRUE(pool.Get<VisibilityComponent>(1U)->isVisible);
+    EXPECT_FALSE(pool.get<visibility_component>(0U)->is_visible);
+    EXPECT_TRUE(pool.get<visibility_component>(1U)->is_visible);
 
-    pool.Destroy();
-    pool.Destroy();
+    pool.destroy();
+    pool.destroy();
 
-    EXPECT_FALSE(pool.IsInitialized());
-    EXPECT_EQ(pool.elemSize, 0U);
-    EXPECT_EQ(pool.GetTotalComponents(), 0U);
+    EXPECT_FALSE(pool.is_initialized());
+    EXPECT_EQ(pool.elem_size, 0U);
+    EXPECT_EQ(pool.get_total_components(), 0U);
 
-    pool.Create<VisibilityComponent>();
+    pool.create<visibility_component>();
 
-    ASSERT_TRUE(pool.IsInitialized());
-    EXPECT_TRUE(pool.Get<VisibilityComponent>(0U)->isVisible);
+    ASSERT_TRUE(pool.is_initialized());
+    EXPECT_TRUE(pool.get<visibility_component>(0U)->is_visible);
 }
 
 TEST(ComponentPoolTest, MoveConstructionTransfersOwnershipAndPreservesAddresses)
 {
-    ASSERT_EQ(TrackedComponent::liveInstances, 0U);
+    ASSERT_EQ(tracked_component::s_live_instances, 0U);
 
     {
-        ComponentPool source;
-        source.Create<TrackedComponent>();
-        auto const* originalSlot = source.Get<TrackedComponent>(17U);
+        component_pool source;
+        source.create<tracked_component>();
+        auto const* original_slot = source.get<tracked_component>(17U);
 
-        ComponentPool destination{std::move(source)};
-        source.Destroy();
+        component_pool destination{std::move(source)};
+        source.destroy();
 
-        EXPECT_FALSE(source.IsInitialized());
-        ASSERT_TRUE(destination.IsInitialized());
-        EXPECT_EQ(destination.Get<TrackedComponent>(17U), originalSlot);
-        EXPECT_EQ(TrackedComponent::liveInstances, Settings::kMaxEntities);
+        EXPECT_FALSE(source.is_initialized());
+        ASSERT_TRUE(destination.is_initialized());
+        EXPECT_EQ(destination.get<tracked_component>(17U), original_slot);
+        EXPECT_EQ(tracked_component::s_live_instances, settings::kMaxEntities);
     }
 
-    EXPECT_EQ(TrackedComponent::liveInstances, 0U);
+    EXPECT_EQ(tracked_component::s_live_instances, 0U);
 }
 
 TEST(ComponentPoolTest, MoveAssignmentReleasesOldStorageAndTransfersOwnership)
 {
-    ASSERT_EQ(TrackedComponent::liveInstances, 0U);
+    ASSERT_EQ(tracked_component::s_live_instances, 0U);
 
     {
-        ComponentPool source;
-        ComponentPool destination;
-        source.Create<TrackedComponent>();
-        destination.Create<TrackedComponent>();
-        auto const* originalSlot = source.Get<TrackedComponent>(23U);
-        ASSERT_EQ(TrackedComponent::liveInstances, 2U * Settings::kMaxEntities);
+        component_pool source;
+        component_pool destination;
+        source.create<tracked_component>();
+        destination.create<tracked_component>();
+        auto const* original_slot = source.get<tracked_component>(23U);
+        ASSERT_EQ(tracked_component::s_live_instances, 2U * settings::kMaxEntities);
 
         destination = std::move(source);
-        source.Destroy();
+        source.destroy();
 
-        EXPECT_FALSE(source.IsInitialized());
-        ASSERT_TRUE(destination.IsInitialized());
-        EXPECT_EQ(destination.Get<TrackedComponent>(23U), originalSlot);
-        EXPECT_EQ(TrackedComponent::liveInstances, Settings::kMaxEntities);
+        EXPECT_FALSE(source.is_initialized());
+        ASSERT_TRUE(destination.is_initialized());
+        EXPECT_EQ(destination.get<tracked_component>(23U), original_slot);
+        EXPECT_EQ(tracked_component::s_live_instances, settings::kMaxEntities);
     }
 
-    EXPECT_EQ(TrackedComponent::liveInstances, 0U);
+    EXPECT_EQ(tracked_component::s_live_instances, 0U);
 }
 
 }// namespace

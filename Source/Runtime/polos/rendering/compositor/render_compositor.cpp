@@ -33,184 +33,184 @@
 namespace polos::rendering
 {
 
-auto RenderCompositor::Create(CreationDetails const& /*tDetails*/) -> Result<void>
+auto render_compositor::create(creation_details const& /*t_details*/) -> result<void>
 {
-    auto vertexShader        = Shader::Create(shader::forward_shading_vert::kData, ShaderStage::kVertex);
-    auto fragmentShader      = Shader::Create(shader::forward_shading_frag::kData, ShaderStage::kFragment);
-    auto computeShader       = Shader::Create(shader::main_compute::kData, ShaderStage::kCompute);
-    auto debugVertexShader   = Shader::Create(shader::debug_draw_vert::kData, ShaderStage::kVertex);
-    auto debugFragmentShader = Shader::Create(shader::debug_draw_frag::kData, ShaderStage::kFragment);
-    if (!vertexShader || !fragmentShader || !computeShader || !debugVertexShader || !debugFragmentShader)
+    auto vertex_shader         = shader::create(shaders::forward_shading_vert::kData, shader_stage::kVertex);
+    auto fragment_shader       = shader::create(shaders::forward_shading_frag::kData, shader_stage::kFragment);
+    auto compute_shader        = shader::create(shaders::main_compute::kData, shader_stage::kCompute);
+    auto debug_vertex_shader   = shader::create(shaders::debug_draw_vert::kData, shader_stage::kVertex);
+    auto debug_fragment_shader = shader::create(shaders::debug_draw_frag::kData, shader_stage::kFragment);
+    if (!vertex_shader || !fragment_shader || !compute_shader || !debug_vertex_shader || !debug_fragment_shader)
     {
-        return ErrorType{RenderingErrc::kFailedCreateShaderModule};
+        return error_type{rendering_errc::kFailedCreateShaderModule};
     }
 
-    mForwardVertexShader   = std::move(vertexShader);
-    mForwardFragmentShader = std::move(fragmentShader);
-    mMainComputeShader     = std::move(computeShader);
-    mDebugVertexShader     = std::move(debugVertexShader);
-    mDebugFragmentShader   = std::move(debugFragmentShader);
+    m_forward_vertex_shader   = std::move(vertex_shader);
+    m_forward_fragment_shader = std::move(fragment_shader);
+    m_main_compute_shader     = std::move(compute_shader);
+    m_debug_vertex_shader     = std::move(debug_vertex_shader);
+    m_debug_fragment_shader   = std::move(debug_fragment_shader);
 
-    PL_ASSERT(createTargets().has_value(), "Failed to create render compositor");
+    PL_ASSERT(create_targets_().has_value(), "Failed to create render compositor");
 
-    std::array<Buffer*, Settings::kMaxFramesInFlight> cameraUniforms{};
-    for (std::size_t i{0U}; i < mCameraUniforms.size(); ++i)
+    std::array<buffer*, settings::kMaxFramesInFlight> camera_uniforms{};
+    for (std::size_t i{0U}; i < m_camera_uniforms.size(); ++i)
     {
-        mCameraUniforms[i] = CreateCameraUniformBuffer();
-        cameraUniforms[i]  = mCameraUniforms[i].get();
+        m_camera_uniforms[i] = create_camera_uniform_buffer();
+        camera_uniforms[i]   = m_camera_uniforms[i].get();
     }
 
-    mInstanceBuffer = Buffer::Create(
-        BufferDescription{
-            .size               = ecs::Settings::kMaxEntities * sizeof(MeshInstance),
-            .usage              = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-            .residence          = MemoryResidence::kDevice,
-            .hostAccess         = HostAccessFlags::kSeqWrite,
-            .persistentlyMapped = true,
-            .resizable          = false,
+    m_instance_buffer = buffer::create(
+        buffer_description{
+            .size                = ecs::settings::kMaxEntities * sizeof(mesh_instance),
+            .usage               = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+            .residence           = memory_residence::kDevice,
+            .host_access         = host_access_flags::kSeqWrite,
+            .persistently_mapped = true,
+            .resizable           = false,
         });
-    PL_ASSERT(nullptr != mInstanceBuffer, "Instance buffer could not be created");
+    PL_ASSERT(nullptr != m_instance_buffer, "Instance buffer could not be created");
 
-    for (auto& buffer : mLightInstances)
+    for (auto& buffer : m_light_instances)
     {
-        buffer = Buffer::Create(
-            BufferDescription{
-                .size               = ecs::Settings::kMaxLights * sizeof(LightInstance),
-                .usage              = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-                .residence          = MemoryResidence::kDevice,
-                .hostAccess         = HostAccessFlags::kSeqWrite,
-                .persistentlyMapped = true,
-                .resizable          = false,
+        buffer = buffer::create(
+            buffer_description{
+                .size                = ecs::settings::kMaxLights * sizeof(light_instance),
+                .usage               = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+                .residence           = memory_residence::kDevice,
+                .host_access         = host_access_flags::kSeqWrite,
+                .persistently_mapped = true,
+                .resizable           = false,
             });
         PL_ASSERT(nullptr != buffer, "Light instance buffer could not be created");
     }
 
-    mForwardShadingPass = std::make_unique<ForwardShadingPass>(mForwardVertexShader, mForwardFragmentShader, mMainComputeShader, cameraUniforms);
-    mForwardShadingPass->CreateFramebuffers(mFrameTargets, VulkanSwapchain::Get().GetExtent());
+    m_forward_shading_pass = std::make_unique<forward_shading_pass>(m_forward_vertex_shader, m_forward_fragment_shader, m_main_compute_shader, camera_uniforms);
+    m_forward_shading_pass->create_framebuffers(m_frame_targets, vulkan_swapchain::get().get_extent());
 
-    mDebugRenderPass = std::make_unique<DebugRenderPass>(mDebugVertexShader, mDebugFragmentShader, cameraUniforms);
-    mDebugRenderPass->CreateFramebuffers(mFrameTargets, VulkanSwapchain::Get().GetExtent());
+    m_debug_render_pass = std::make_unique<debug_render_pass>(m_debug_vertex_shader, m_debug_fragment_shader, camera_uniforms);
+    m_debug_render_pass->create_framebuffers(m_frame_targets, vulkan_swapchain::get().get_extent());
 
-    mUiRenderPass = std::make_unique<UiRenderPass>();
-    if (!mUiRenderPass->Create(mFrameTargets.front().colorImg->format))
+    m_ui_render_pass = std::make_unique<ui_render_pass>();
+    if (!m_ui_render_pass->create(m_frame_targets.front().color_img->format))
     {
-        return ErrorType{RenderingErrc::kFailedCreateGui};
+        return error_type{rendering_errc::kFailedCreateGui};
     }
 
     return {};
 }
 
-auto RenderCompositor::Destroy() -> void
+auto render_compositor::destroy() -> void
 {
-    mUiRenderPass.reset();
-    mDebugRenderPass.reset();
-    mForwardShadingPass.reset();
-    for (auto& buffer : mCameraUniforms)
+    m_ui_render_pass.reset();
+    m_debug_render_pass.reset();
+    m_forward_shading_pass.reset();
+    for (auto& buffer : m_camera_uniforms)
     {
         buffer.reset();
     }
-    mInstanceBuffer.reset();
-    for (auto& buffer : mLightInstances)
+    m_instance_buffer.reset();
+    for (auto& buffer : m_light_instances)
     {
         buffer.reset();
     }
-    mMainComputeShader.reset();
-    mDebugFragmentShader.reset();
-    mDebugVertexShader.reset();
-    mForwardFragmentShader.reset();
-    mForwardVertexShader.reset();
-    releaseTargets();
+    m_main_compute_shader.reset();
+    m_debug_fragment_shader.reset();
+    m_debug_vertex_shader.reset();
+    m_forward_fragment_shader.reset();
+    m_forward_vertex_shader.reset();
+    release_targets_();
 }
 
-auto RenderCompositor::RecreateTargets() -> Result<void>
+auto render_compositor::recreate_targets() -> result<void>
 {
-    mUiRenderPass->ReleaseFramebuffers();
-    mDebugRenderPass->ReleaseFramebuffers();
-    mForwardShadingPass.reset();
-    releaseTargets();
-    PL_ASSERT(createTargets().has_value(), "Failed to recreate render compositor");
+    m_ui_render_pass->release_framebuffers();
+    m_debug_render_pass->release_framebuffers();
+    m_forward_shading_pass.reset();
+    release_targets_();
+    PL_ASSERT(create_targets_().has_value(), "Failed to recreate render compositor");
 
-    std::array<Buffer*, Settings::kMaxFramesInFlight> cameraUniforms{};
-    for (std::size_t i{0U}; i < mCameraUniforms.size(); ++i)
+    std::array<buffer*, settings::kMaxFramesInFlight> camera_uniforms{};
+    for (std::size_t i{0U}; i < m_camera_uniforms.size(); ++i)
     {
-        cameraUniforms[i] = mCameraUniforms[i].get();
+        camera_uniforms[i] = m_camera_uniforms[i].get();
     }
 
-    mForwardShadingPass = std::make_unique<ForwardShadingPass>(mForwardVertexShader, mForwardFragmentShader, mMainComputeShader, cameraUniforms);
-    mForwardShadingPass->CreateFramebuffers(mFrameTargets, VulkanSwapchain::Get().GetExtent());
-    mDebugRenderPass->CreateFramebuffers(mFrameTargets, VulkanSwapchain::Get().GetExtent());
+    m_forward_shading_pass = std::make_unique<forward_shading_pass>(m_forward_vertex_shader, m_forward_fragment_shader, m_main_compute_shader, camera_uniforms);
+    m_forward_shading_pass->create_framebuffers(m_frame_targets, vulkan_swapchain::get().get_extent());
+    m_debug_render_pass->create_framebuffers(m_frame_targets, vulkan_swapchain::get().get_extent());
     return {};
 }
 
-auto RenderCompositor::Prepare(FrameData const& tFrameData) -> void
+auto render_compositor::prepare(frame_data const& t_frame_data) -> void
 {
     POLOS_PROFILE_ZONE("Prepare render compositor");
-    scene::Scene* scene  = scene::SceneManager::Get().GetCurrentScene();
-    auto const*   camera = scene->GetComponent<ecs::CameraComponent>(scene->activeCamera);
+    scene::scene* scene  = scene::scene_manager::get().get_current_scene();
+    auto const*   camera = scene->get_component<ecs::camera_component>(scene->active_camera);
 
-    CameraUniform const cameraUbo{
-        .viewProj      = camera->viewProj,
-        .frustumPlanes = camera->frustumPlanes,
+    camera_uniform const camera_ubo{
+        .view_proj      = camera->view_proj,
+        .frustum_planes = camera->frustum_planes,
     };
-    mCameraUniforms[tFrameData.frameSlot]->Write(&cameraUbo, sizeof(cameraUbo));
+    m_camera_uniforms[t_frame_data.frame_slot]->write(&camera_ubo, sizeof(camera_ubo));
 
     {
         POLOS_PROFILE_ZONE("Upload changed mesh instances");
-        auto& renderData = scene->GetRenderData();
-        auto& changes    = renderData.pendingMeshUploads;
+        auto& render_data = scene->get_render_data();
+        auto& changes     = render_data.pending_mesh_uploads;
         POLOS_PROFILE_PLOT("Changed mesh instances", static_cast<std::int64_t>(changes.size()));
 
         for (auto const index : changes)
         {
-            mInstanceBuffer->Write(&renderData.meshInstances[index], sizeof(MeshInstance), index * sizeof(MeshInstance));
+            m_instance_buffer->write(&render_data.mesh_instances[index], sizeof(mesh_instance), index * sizeof(mesh_instance));
         }
 
         changes.clear();
     }
 
-    auto const& renderData  = scene->GetRenderData();
-    auto&       lightBuffer = *mLightInstances[tFrameData.frameSlot];
-    if (renderData.lightInfo.lightCount != 0U)
+    auto const& render_data  = scene->get_render_data();
+    auto&       light_buffer = *m_light_instances[t_frame_data.frame_slot];
+    if (render_data.light_info.light_count != 0U)
     {
-        lightBuffer.Write(renderData.lightInstances.data(), renderData.lightInfo.lightCount * sizeof(LightInstance));
+        light_buffer.write(render_data.light_instances.data(), render_data.light_info.light_count * sizeof(light_instance));
     }
 
-    mForwardShadingPass->Prepare(tFrameData.frameSlot, mInstanceBuffer->buffer, lightBuffer.buffer);
+    m_forward_shading_pass->prepare(t_frame_data.frame_slot, m_instance_buffer->buf, light_buffer.buf);
 }
 
-auto RenderCompositor::Record(FrameData& tFrameData) -> int32_t
+auto render_compositor::record(frame_data& t_frame_data) -> int32_t
 {
     POLOS_PROFILE_ZONE("Record render compositor");
-    POLOS_PROFILE_GPU_ZONE(tFrameData.currentCmdBuf.GetHandle(), "GPU frame");
-    FrameTargets const& targets = mFrameTargets[tFrameData.frameSlot];
+    POLOS_PROFILE_GPU_ZONE(t_frame_data.current_cmd_buf.get_handle(), "GPU frame");
+    frame_targets const& targets = m_frame_targets[t_frame_data.frame_slot];
 
     // RenderUpdate runs after Prepare(), so collect debug submissions here.
-    mDebugRenderPass->Prepare(tFrameData.frameSlot, RenderingApi::Get().GetDebugDrawQueue());
+    m_debug_render_pass->prepare(t_frame_data.frame_slot, rendering_api::get().get_debug_draw_queue());
 
-    scene::Scene* scene = scene::SceneManager::Get().GetCurrentScene();
+    scene::scene* scene = scene::scene_manager::get().get_current_scene();
 
-    int32_t drawCalls{0};
-    drawCalls += mForwardShadingPass->Record(
-        ForwardShadingPass::Inputs{
-            .frameSlot  = tFrameData.frameSlot,
-            .cmdBuf     = tFrameData.currentCmdBuf,
-            .renderArea = VulkanSwapchain::Get().GetRenderArea(),
-            .extent     = ToExtent2D(tFrameData.scImage->extent),
-            .scissor    = VulkanSwapchain::Get().GetScissor(),
-            .viewport   = VulkanSwapchain::Get().GetViewport(),
-            .slotCount  = scene->GetEntityPoolSize(),
-            .lightInfo  = scene->GetRenderData().lightInfo,
+    int32_t draw_calls{0};
+    draw_calls += m_forward_shading_pass->record(
+        forward_shading_pass::inputs{
+            .frame_slot  = t_frame_data.frame_slot,
+            .cmd_buf     = t_frame_data.current_cmd_buf,
+            .render_area = vulkan_swapchain::get().get_render_area(),
+            .extent      = to_extent_2d(t_frame_data.sc_image->extent),
+            .scissor     = vulkan_swapchain::get().get_scissor(),
+            .viewport    = vulkan_swapchain::get().get_viewport(),
+            .slot_count  = scene->get_entity_pool_size(),
+            .light_info  = scene->get_render_data().light_info,
         });
 
-    drawCalls += mDebugRenderPass->Record({
-        .frameSlot  = tFrameData.frameSlot,
-        .cmdBuf     = tFrameData.currentCmdBuf,
-        .renderArea = VulkanSwapchain::Get().GetRenderArea(),
-        .scissor    = VulkanSwapchain::Get().GetScissor(),
-        .viewport   = VulkanSwapchain::Get().GetViewport(),
+    draw_calls += m_debug_render_pass->record({
+        .frame_slot  = t_frame_data.frame_slot,
+        .cmd_buf     = t_frame_data.current_cmd_buf,
+        .render_area = vulkan_swapchain::get().get_render_area(),
+        .scissor     = vulkan_swapchain::get().get_scissor(),
+        .viewport    = vulkan_swapchain::get().get_viewport(),
     });
 
-    targets.colorImg->SetUse({
+    targets.color_img->set_use({
         .layout   = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
         .stages   = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
         .accesses = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
@@ -218,16 +218,16 @@ auto RenderCompositor::Record(FrameData& tFrameData) -> int32_t
 
     {
         POLOS_PROFILE_ZONE("Record ImGui");
-        POLOS_PROFILE_GPU_ZONE(tFrameData.currentCmdBuf.GetHandle(), "GPU ImGui");
-        mUiRenderPass->Record({
-            .frameSlot = tFrameData.frameSlot,
-            .cmdBuf    = tFrameData.currentCmdBuf,
-            .colorView = targets.colorImgView,
-            .extent    = ToExtent2D(tFrameData.scImage->extent),
+        POLOS_PROFILE_GPU_ZONE(t_frame_data.current_cmd_buf.get_handle(), "GPU ImGui");
+        m_ui_render_pass->record({
+            .frame_slot = t_frame_data.frame_slot,
+            .cmd_buf    = t_frame_data.current_cmd_buf,
+            .color_view = targets.color_img_view,
+            .extent     = to_extent_2d(t_frame_data.sc_image->extent),
         });
     }
 
-    targets.colorImg->SetUse({
+    targets.color_img->set_use({
         .layout   = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
         .stages   = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
         .accesses = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
@@ -235,78 +235,78 @@ auto RenderCompositor::Record(FrameData& tFrameData) -> int32_t
 
     {
         POLOS_PROFILE_ZONE("Record blit to swapchain");
-        POLOS_PROFILE_GPU_ZONE(tFrameData.currentCmdBuf.GetHandle(), "GPU blit to swapchain");
-        tFrameData.scImage->ChangeLayout(tFrameData.currentCmdBuf, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-        tFrameData.scImage->BlitFrom(tFrameData.currentCmdBuf, *targets.colorImg);
-        tFrameData.scImage->ChangeLayout(tFrameData.currentCmdBuf, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
+        POLOS_PROFILE_GPU_ZONE(t_frame_data.current_cmd_buf.get_handle(), "GPU blit to swapchain");
+        t_frame_data.sc_image->change_layout(t_frame_data.current_cmd_buf, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+        t_frame_data.sc_image->blit_from(t_frame_data.current_cmd_buf, *targets.color_img);
+        t_frame_data.sc_image->change_layout(t_frame_data.current_cmd_buf, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
     }
 
-    return drawCalls;
+    return draw_calls;
 }
 
-auto RenderCompositor::createTargets() -> Result<void>
+auto render_compositor::create_targets_() -> result<void>
 {
-    if (!createColorTarget())
+    if (!create_color_target_())
     {
-        releaseTargets();
-        return ErrorType{RenderingErrc::kFailedCreateColorTarget};
+        release_targets_();
+        return error_type{rendering_errc::kFailedCreateColorTarget};
     }
-    if (!createDepthTarget())
+    if (!create_depth_target_())
     {
-        releaseTargets();
-        return ErrorType{RenderingErrc::kFailedCreateDepthTarget};
+        release_targets_();
+        return error_type{rendering_errc::kFailedCreateDepthTarget};
     }
 
     return {};
 }
 
-auto RenderCompositor::releaseTargets() -> void
+auto render_compositor::release_targets_() -> void
 {
-    for (auto& target : mFrameTargets)
+    for (auto& target : m_frame_targets)
     {
-        if (target.colorImgView != VK_NULL_HANDLE)
+        if (target.color_img_view != VK_NULL_HANDLE)
         {
-            vkDestroyImageView(VulkanDevice::Get().logiDevice, target.colorImgView, nullptr);
-            target.colorImgView = VK_NULL_HANDLE;
+            vkDestroyImageView(vulkan_device::get().logi_device, target.color_img_view, nullptr);
+            target.color_img_view = VK_NULL_HANDLE;
         }
-        if (target.depthImgView != VK_NULL_HANDLE)
+        if (target.depth_img_view != VK_NULL_HANDLE)
         {
-            vkDestroyImageView(VulkanDevice::Get().logiDevice, target.depthImgView, nullptr);
-            target.depthImgView = VK_NULL_HANDLE;
+            vkDestroyImageView(vulkan_device::get().logi_device, target.depth_img_view, nullptr);
+            target.depth_img_view = VK_NULL_HANDLE;
         }
-        target.colorImg.reset();
-        target.depthImg.reset();
+        target.color_img.reset();
+        target.depth_img.reset();
     }
 }
 
-auto RenderCompositor::createColorTarget() -> bool
+auto render_compositor::create_color_target_() -> bool
 {
     VkImageUsageFlags usage{0U};
     usage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
     usage |= VK_IMAGE_USAGE_TRANSFER_DST_BIT;
     usage |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
 
-    ImageDescription colorDesc{
-        .extent      = VulkanSwapchain::Get().GetExtent3D(),
-        .format      = kSceneColorFormat,
-        .usage       = usage,
-        .mipLevels   = 1U,
-        .arrayLayers = 1U,
-        .samples     = kSceneSampleCount,
+    image_description color_desc{
+        .extent       = vulkan_swapchain::get().get_extent_3d(),
+        .format       = kSceneColorFormat,
+        .usage        = usage,
+        .mip_levels   = 1U,
+        .array_layers = 1U,
+        .samples      = kSceneSampleCount,
     };
 
-    for (auto& targets : mFrameTargets)
+    for (auto& targets : m_frame_targets)
     {
-        auto idxRes = Image::Create(colorDesc);
-        if (!idxRes)
+        auto idx_res = image::create(color_desc);
+        if (!idx_res)
         {
             LogError("Color image was not created.");
             return false;
         }
-        targets.colorImg     = std::move(idxRes);
-        targets.colorImgView = util::CreateImageView(targets.colorImg->img, kSceneColorFormat, VK_IMAGE_ASPECT_COLOR_BIT);
+        targets.color_img      = std::move(idx_res);
+        targets.color_img_view = util::create_image_view(targets.color_img->img, kSceneColorFormat, VK_IMAGE_ASPECT_COLOR_BIT);
 
-        if (VK_NULL_HANDLE == targets.colorImgView)
+        if (VK_NULL_HANDLE == targets.color_img_view)
         {
             return false;
         }
@@ -315,35 +315,35 @@ auto RenderCompositor::createColorTarget() -> bool
     return true;
 }
 
-auto RenderCompositor::createDepthTarget() -> bool
+auto render_compositor::create_depth_target_() -> bool
 {
-    ImageDescription depthDesc{
+    image_description depth_desc{
         .extent =
             {
-                .width  = VulkanSwapchain::Get().GetExtent3D().width,
-                .height = VulkanSwapchain::Get().GetExtent3D().height,
+                .width  = vulkan_swapchain::get().get_extent_3d().width,
+                .height = vulkan_swapchain::get().get_extent_3d().height,
                 .depth  = 1U,
             },
-        .format      = kSceneDepthFormat,
-        .usage       = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
-        .mipLevels   = 1U,
-        .arrayLayers = 1U,
-        .samples     = kSceneSampleCount,
+        .format       = kSceneDepthFormat,
+        .usage        = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
+        .mip_levels   = 1U,
+        .array_layers = 1U,
+        .samples      = kSceneSampleCount,
     };
 
-    for (auto& target : mFrameTargets)
+    for (auto& target : m_frame_targets)
     {
-        auto idxRes = Image::Create(depthDesc);
-        if (!idxRes)
+        auto idx_res = image::create(depth_desc);
+        if (!idx_res)
         {
             LogError("Depth image was not created.");
             return false;
         }
 
-        target.depthImg     = std::move(idxRes);
-        target.depthImgView = util::CreateImageView(target.depthImg->img, kSceneDepthFormat, VK_IMAGE_ASPECT_DEPTH_BIT);
+        target.depth_img      = std::move(idx_res);
+        target.depth_img_view = util::create_image_view(target.depth_img->img, kSceneDepthFormat, VK_IMAGE_ASPECT_DEPTH_BIT);
 
-        if (VK_NULL_HANDLE == target.depthImgView)
+        if (VK_NULL_HANDLE == target.depth_img_view)
         {
             return false;
         }

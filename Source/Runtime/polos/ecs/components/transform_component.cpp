@@ -11,17 +11,17 @@
 namespace polos::ecs
 {
 
-void TransformComponent::Translate(glm::vec3 const& tTranslation)
+void transform_component::translate(glm::vec3 const& t_translation)
 {
-    position += tTranslation;
+    position += t_translation;
 }
 
-void TransformComponent::Rotate(glm::vec3 const& tRotation)
+void transform_component::rotate(glm::vec3 const& t_rotation)
 {
-    rotation += tRotation;
+    rotation += t_rotation;
 }
 
-auto TransformComponent::GetLocalTransform() const -> glm::mat4
+auto transform_component::get_local_transform() const -> glm::mat4
 {
     auto const translation = glm::translate(glm::mat4{1.0F}, position);
     auto const orientation = glm::mat4_cast(glm::quat{glm::radians(rotation)});

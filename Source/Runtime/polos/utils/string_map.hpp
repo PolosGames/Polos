@@ -14,8 +14,8 @@
 namespace polos::utils
 {
 
-[[nodiscard]] POLOS_API auto RegisterString(std::string_view tString) -> string_id;
-[[nodiscard]] POLOS_API auto GetStringFromID(string_id tID) -> std::string_view;
+[[nodiscard]] POLOS_API auto register_string(std::string_view t_string) -> string_id;
+[[nodiscard]] POLOS_API auto get_string_from_id(string_id t_id) -> std::string_view;
 
 }// namespace polos::utils
 

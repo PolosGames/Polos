@@ -11,7 +11,7 @@
 namespace polos::platform
 {
 
-struct FramebufferSize
+struct framebuffer_size
 {
     std::uint32_t width{0U};
     std::uint32_t height{0U};

@@ -12,13 +12,12 @@
 namespace polos::utils
 {
 
-[[noreturn]] auto AbortAssertion(char const* tCondition, std::string_view tReason, std::source_location tLocation)
-    -> void
+[[noreturn]] auto abort_assertion(char const* t_condition, std::string_view t_reason, std::source_location t_location) -> void
 {
     // Keep fatal diagnostics available before logging initializes or after it shuts down.
-    std::println(stderr, "PL_ASSERT failed: {}", tCondition);
-    std::println(stderr, "Reason: {}", tReason);
-    std::println(stderr, "At {}:{} ({})", tLocation.file_name(), tLocation.line(), tLocation.function_name());
+    std::println(stderr, "PL_ASSERT failed: {}", t_condition);
+    std::println(stderr, "Reason: {}", t_reason);
+    std::println(stderr, "At {}:{} ({})", t_location.file_name(), t_location.line(), t_location.function_name());
     std::ignore = std::fflush(stderr);
     std::abort();
 }

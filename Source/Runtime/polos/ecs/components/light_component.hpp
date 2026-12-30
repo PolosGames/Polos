@@ -12,25 +12,25 @@
 
 namespace polos::ecs
 {
-struct LightComponent
+struct light_component
 {
-    static constexpr ComponentType kType = ComponentType::kLight;
+    static constexpr component_type kType = component_type::kLight;
 
     glm::vec3 color{1.0F};
-    float     ambientFactor{1.0F};
-    float     specularFactor{1.0F};
+    float     ambient_factor{1.0F};
+    float     specular_factor{1.0F};
 
-    bool isSky{false};
+    bool is_sky{false};
 };
 }// namespace polos::ecs
 
 DEFINE_COMPONENT_LOG_FORMAT(
-    ::polos::ecs::LightComponent,
+    ::polos::ecs::light_component,
     "Color: ({}, {}, {}), Ambient Factor: {}, Specular Factor: {}",
-    tComponent.color.r,
-    tComponent.color.g,
-    tComponent.color.b,
-    tComponent.ambientFactor,
-    tComponent.specularFactor);
+    t_component.color.r,
+    t_component.color.g,
+    t_component.color.b,
+    t_component.ambient_factor,
+    t_component.specular_factor);
 
 #endif// POLOS_ECS_COMPONENTS_LIGHT_COMPONENT_HPP

@@ -10,15 +10,15 @@
 
 namespace polos::scene
 {
-class Scene;
+class scene;
 }// namespace polos::scene
 
 namespace polos::ecs
 {
-class POLOS_API CameraViewProjectionSystem
+class POLOS_API camera_view_projection_system
 {
 public:
-    auto Update(scene::Scene* tScene) -> void;
+    auto update(scene::scene* t_scene) -> void;
 };
 }// namespace polos::ecs
 

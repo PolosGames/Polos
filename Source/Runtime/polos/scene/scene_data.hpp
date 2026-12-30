@@ -18,14 +18,14 @@
 namespace polos::scene
 {
 
-struct SceneRenderData
+struct scene_render_data
 {
-    std::vector<rendering::MeshInstance> meshInstances;
-    std::vector<ecs::EntityHandle>       meshInstanceChanges;
-    std::unordered_set<ecs::EntityIndex> pendingMeshUploads;
+    std::vector<rendering::mesh_instance> mesh_instances;
+    std::vector<ecs::entity_handle>       mesh_instance_changes;
+    std::unordered_set<ecs::entity_index> pending_mesh_uploads;
 
-    rendering::SceneLightInfo                                  lightInfo;
-    std::array<rendering::LightInstance, ecs::Settings::kMaxLights> lightInstances;
+    rendering::scene_light_info                                      light_info;
+    std::array<rendering::light_instance, ecs::settings::kMaxLights> light_instances;
 };
 
 }// namespace polos::scene

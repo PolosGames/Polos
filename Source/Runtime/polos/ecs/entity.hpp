@@ -19,53 +19,52 @@
 namespace polos::ecs
 {
 
-using EntityIndex   = std::uint32_t;
-using EntityVersion = std::uint32_t;
+using entity_index   = std::uint32_t;
+using entity_version = std::uint32_t;
 
-struct EntityHandle
+struct entity_handle
 {
-    EntityIndex   index;
-    EntityVersion version;
+    entity_index   index;
+    entity_version version;
 };
 
-inline constexpr EntityIndex  kInvalidEntityIndex{Settings::kMaxEntities};
-inline constexpr EntityIndex  kInvalidEntityVersion{std::numeric_limits<std::uint32_t>::max()};
-inline constexpr EntityHandle kInvalidEntityHandle{
+inline constexpr entity_index  kInvalidEntityIndex{settings::kMaxEntities};
+inline constexpr entity_index  kInvalidEntityVersion{std::numeric_limits<std::uint32_t>::max()};
+inline constexpr entity_handle kInvalidEntityHandle{
     .index   = kInvalidEntityIndex,
     .version = kInvalidEntityVersion,
 };
 
-auto POLOS_API IsEntityValid(EntityHandle tHandle) -> bool;
+auto POLOS_API is_entity_valid(entity_handle t_handle) -> bool;
 
-struct EntityData
+struct entity_data
 {
-    EntityHandle                handle;
-    std::bitset<kMaxComponents> componentMask;
+    entity_handle               handle;
+    std::bitset<kMaxComponents> component_mask;
 };
 
-using Entity      = EntityData;
-using DirtyEntity = EntityData;
+using entity       = entity_data;
+using dirty_entity = entity_data;
 
-struct SerializedEntity
+struct serialized_entity
 {
-    std::uint8_t                              componentCount{0U};
-    std::uint32_t                             componentTypes{0U};
-    std::array<std::uint32_t, kMaxComponents> componentIndices;
+    std::uint8_t                              component_count{0U};
+    std::uint32_t                             component_types{0U};
+    std::array<std::uint32_t, kMaxComponents> component_indices;
 };
 
 }// namespace polos::ecs
 
-auto operator<<(std::vector<polos::ecs::SerializedEntity>& tEntities, polos::ecs::Entity const& tEntity)
-    -> std::vector<polos::ecs::SerializedEntity>&;
+auto operator<<(std::vector<polos::ecs::serialized_entity>& t_entities, polos::ecs::entity const& t_entity) -> std::vector<polos::ecs::serialized_entity>&;
 
-inline constexpr auto operator==(polos::ecs::EntityHandle const& tLhs, polos::ecs::EntityHandle const& tRhs) -> bool
+inline constexpr auto operator==(polos::ecs::entity_handle const& t_lhs, polos::ecs::entity_handle const& t_rhs) -> bool
 {
-    return tLhs.index == tRhs.index && tLhs.version == tRhs.version;
+    return t_lhs.index == t_rhs.index && t_lhs.version == t_rhs.version;
 }
 
-inline constexpr auto operator!=(polos::ecs::EntityHandle const& tLhs, polos::ecs::EntityHandle const& tRhs) -> bool
+inline constexpr auto operator!=(polos::ecs::entity_handle const& t_lhs, polos::ecs::entity_handle const& t_rhs) -> bool
 {
-    return !operator==(tLhs, tRhs);
+    return !operator==(t_lhs, t_rhs);
 }
 
 #endif// POLOS_ECS_ENTITY_HPP

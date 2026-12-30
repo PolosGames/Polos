@@ -22,20 +22,20 @@ namespace polos::communication
 ///
 /// Every event should inherit this struct and override the Name function.
 
-struct BaseEvent
+struct base_event
 {
-    virtual ~BaseEvent() = default;
+    virtual ~base_event() = default;
 public:
-    [[nodiscard]] virtual auto Hash() const -> utils::string_id = 0;
+    [[nodiscard]] virtual auto hash() const -> utils::string_id = 0;
 };
 
 /// Utility function to quickly get a hash for an event based on the return string of Name()
 /// @return hash of the event name based on FNV-1a hashing
 template<typename Event>
-auto EventHash() -> utils::string_id
+auto event_hash() -> utils::string_id
 {
-    std::string const event_name = Event::Name();
-    return utils::StrHash64(std::string_view{event_name});
+    std::string const event_name = Event::name();
+    return utils::str_hash64(std::string_view{event_name});
 }
 
 }// namespace polos::communication
@@ -45,45 +45,45 @@ auto EventHash() -> utils::string_id
 #define DECLARE_POLOS_EVENT(EventName)                           \
                                                                  \
     EventName() = default;                                       \
-    [[nodiscard]] static constexpr auto Name() -> char const*    \
+    [[nodiscard]] static constexpr auto name() -> char const*    \
     {                                                            \
         return #EventName;                                       \
     }                                                            \
-    [[nodiscard]] auto Hash() const -> utils::string_id override \
+    [[nodiscard]] auto hash() const -> utils::string_id override \
     {                                                            \
         static constexpr utils::string_id kHash = []() {         \
-            return polos::utils::StrHash64(#EventName);          \
+            return polos::utils::str_hash64(#EventName);         \
         }();                                                     \
         return kHash;                                            \
     }
 
 
-/// Define the event formatter after the event declaration. Refer to fields through tEvent.
-#define DEFINE_EVENT_LOG_FORMAT(EventName, Fmt, ...)                                              \
-    template<>                                                                                    \
-    struct std::formatter<EventName> : std::formatter<std::string_view>                           \
-    {                                                                                             \
-        auto format(EventName const& tEvent, std::format_context& tCtx) const                     \
-        {                                                                                         \
-            return std::formatter<std::string_view>::format(std::format(Fmt, __VA_ARGS__), tCtx); \
-        }                                                                                         \
+/// Define the event formatter after the event declaration. Refer to fields through t_event.
+#define DEFINE_EVENT_LOG_FORMAT(EventName, Fmt, ...)                                               \
+    template<>                                                                                     \
+    struct std::formatter<EventName> : std::formatter<std::string_view>                            \
+    {                                                                                              \
+        auto format(EventName const& t_event, std::format_context& t_ctx) const                    \
+        {                                                                                          \
+            return std::formatter<std::string_view>::format(std::format(Fmt, __VA_ARGS__), t_ctx); \
+        }                                                                                          \
     }
 
 /// Define stream insertion and formatting for an event.
-#define DEFINE_EVENT_LOG_OSTREAM(EventName, ...)                                 \
-    inline std::ostream& operator<<(std::ostream& tOs, EventName const& tEvent)  \
-    {                                                                            \
-        return tOs << __VA_ARGS__;                                               \
-    }                                                                            \
-    template<>                                                                   \
-    struct std::formatter<EventName> : std::formatter<std::string_view>          \
-    {                                                                            \
-        auto format(EventName const& tEvent, std::format_context& tCtx) const    \
-        {                                                                        \
-            std::ostringstream output;                                           \
-            operator<<(output, tEvent);                                          \
-            return std::formatter<std::string_view>::format(output.str(), tCtx); \
-        }                                                                        \
+#define DEFINE_EVENT_LOG_OSTREAM(EventName, ...)                                  \
+    inline std::ostream& operator<<(std::ostream& t_os, EventName const& t_event) \
+    {                                                                             \
+        return t_os << __VA_ARGS__;                                               \
+    }                                                                             \
+    template<>                                                                    \
+    struct std::formatter<EventName> : std::formatter<std::string_view>           \
+    {                                                                             \
+        auto format(EventName const& t_event, std::format_context& t_ctx) const   \
+        {                                                                         \
+            std::ostringstream output;                                            \
+            operator<<(output, t_event);                                          \
+            return std::formatter<std::string_view>::format(output.str(), t_ctx); \
+        }                                                                         \
     }
 
 #endif// POLOS_COMMUNICATION_EVENT_HPP

@@ -12,12 +12,12 @@
 
 namespace polos::rendering
 {
-struct DescriptorBinding
+struct descriptor_binding
 {
     VkDescriptorType type{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER};
     uint32_t         set{0U};
     uint32_t         binding{0U};
-    uint32_t         countPerFrame{1U};
+    uint32_t         count_per_frame{1U};
 };
 
 }// namespace polos::rendering

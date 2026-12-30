@@ -11,7 +11,7 @@
 namespace polos::communication
 {
 
-enum class EventDeferOptions : std::uint8_t
+enum class event_defer_options : std::uint8_t
 {
     kImmediate,// Event is dispatched immediately when Dispatch is called.
     kNextFrame,// Event is queued and dispatched at the beginning of the next frame.

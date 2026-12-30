@@ -11,15 +11,15 @@
 namespace polos::app
 {
 
-class POLOS_API ILiveLayer
+class POLOS_API i_live_layer
 {
 public:
-    virtual ~ILiveLayer() = default;
+    virtual ~i_live_layer() = default;
 
-    virtual auto Create() -> void  = 0;
-    virtual auto Destroy() -> void = 0;
+    virtual auto create() -> void  = 0;
+    virtual auto destroy() -> void = 0;
 
-    [[nodiscard]] virtual auto Name() const -> char const* = 0;
+    [[nodiscard]] virtual auto name() const -> char const* = 0;
 };
 
 }// namespace polos::app

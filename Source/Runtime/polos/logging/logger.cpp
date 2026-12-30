@@ -19,16 +19,16 @@ namespace polos::logging
 namespace
 {
 
-auto GetLogger(LogContext tContext) -> quill::Logger*
+auto get_logger(log_context t_context) -> quill::Logger*
 {
-    static auto const loggers = [] {
+    static auto const s_loggers = [] {
 #if defined(NDEBUG)
-        constexpr auto level = quill::LogLevel::Info;
+        constexpr auto kLevel = quill::LogLevel::Info;
 #else
-        constexpr auto level = quill::LogLevel::Debug;
+        constexpr auto kLevel = quill::LogLevel::Debug;
 #endif
         quill::Backend::start();
-        auto                                 sink = quill::Frontend::create_or_get_sink<quill::ConsoleSink>(std::string(GetConsoleSinkName()));
+        auto                                 sink = quill::Frontend::create_or_get_sink<quill::ConsoleSink>(std::string(get_console_sink_name()));
         quill::PatternFormatterOptions const formatter{
             "%(log_level:<3): %(logger:<6) [%(short_source_location)] %(message)",
             "%H:%M:%S.%Qms",
@@ -40,16 +40,16 @@ auto GetLogger(LogContext tContext) -> quill::Logger*
         };
         for (auto* logger : contexts)
         {
-            logger->set_log_level(level);
+            logger->set_log_level(kLevel);
         }
         return contexts;
     }();
-    return loggers[std::to_underlying(tContext)];
+    return s_loggers[std::to_underlying(t_context)];
 }
 
-auto ToQuillLevel(LogLevel tLevel) -> quill::LogLevel
+auto to_quill_level(log_level t_level) -> quill::LogLevel
 {
-    constexpr std::array levels{
+    constexpr std::array kLevels{
         quill::LogLevel::TraceL1,
         quill::LogLevel::Debug,
         quill::LogLevel::Info,
@@ -57,34 +57,34 @@ auto ToQuillLevel(LogLevel tLevel) -> quill::LogLevel
         quill::LogLevel::Error,
         quill::LogLevel::Critical,
     };
-    return levels[std::to_underlying(tLevel)];
+    return kLevels[std::to_underlying(t_level)];
 }
 
 }// namespace
 
-auto GetConsoleSinkName() -> std::string_view
+auto get_console_sink_name() -> std::string_view
 {
     return "pl_std_sink";
 }
 
-auto ShouldLog(LogContext tContext, LogLevel tLevel) -> bool
+auto should_log(log_context t_context, log_level t_level) -> bool
 {
-    return GetLogger(tContext)->should_log_statement(ToQuillLevel(tLevel));
+    return get_logger(t_context)->should_log_statement(to_quill_level(t_level));
 }
 
-void WriteLog(LogContext tContext, LogLevel tLevel, std::string_view tMessage, std::source_location tLocation)
+void write_log(log_context t_context, log_level t_level, std::string_view t_message, std::source_location t_location)
 {
-    auto*      logger = GetLogger(tContext);
-    auto const level  = ToQuillLevel(tLevel);
-    QUILL_LOG_RUNTIME_METADATA(logger, level, tLocation.file_name(), tLocation.line(), tLocation.function_name(), "{}", tMessage);
+    auto*      logger = get_logger(t_context);
+    auto const level  = to_quill_level(t_level);
+    QUILL_LOG_RUNTIME_METADATA(logger, level, t_location.file_name(), t_location.line(), t_location.function_name(), "{}", t_message);
 }
 
-void FlushLogger(LogContext tContext)
+void flush_logger(log_context t_context)
 {
-    GetLogger(tContext)->flush_log();
+    get_logger(t_context)->flush_log();
 }
 
-void Shutdown() noexcept
+void shutdown() noexcept
 {
     quill::Backend::stop();
 }

@@ -15,18 +15,18 @@
 namespace polos::fs
 {
 
-POLOS_API auto ReadFile(std::filesystem::path const& tFilePath) -> Result<File>;
-POLOS_API auto ReadFile(std::string_view tCustomName, std::filesystem::path const& tFilePath) -> Result<File>;
+POLOS_API auto read_file(std::filesystem::path const& t_file_path) -> result<file>;
+POLOS_API auto read_file(std::string_view t_custom_name, std::filesystem::path const& t_file_path) -> result<file>;
 
-auto ReadFile(std::string tFilePathe) -> Result<File>     = delete;
-auto ReadFile(char const* tFilePathe) -> Result<File>     = delete;
-auto ReadFile(std::string_view tFilePath) -> Result<File> = delete;
+auto read_file(std::string t_file_pathe) -> result<file>     = delete;
+auto read_file(char const* t_file_pathe) -> result<file>     = delete;
+auto read_file(std::string_view t_file_path) -> result<file> = delete;
 
 }// namespace polos::fs
 
-inline auto operator""_path(char const* tPathStr, std::size_t /*tSize*/) -> std::filesystem::path
+inline auto operator""_path(char const* t_path_str, std::size_t /*t_size*/) -> std::filesystem::path
 {
-    return {tPathStr};
+    return {t_path_str};
 }
 
 #endif// POLOS_FILESYSTEM_FILE_MANIP_HPP

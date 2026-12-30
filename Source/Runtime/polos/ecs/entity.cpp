@@ -9,22 +9,21 @@
 
 namespace polos::ecs
 {
-auto IsEntityValid(EntityHandle tHandle) -> bool
+auto is_entity_valid(entity_handle t_handle) -> bool
 {
-    return tHandle.index < kInvalidEntityIndex && tHandle.version < kInvalidEntityVersion;
+    return t_handle.index < kInvalidEntityIndex && t_handle.version < kInvalidEntityVersion;
 }
 
 }// namespace polos::ecs
 
-auto operator<<(std::vector<polos::ecs::SerializedEntity>& tEntities, polos::ecs::EntityData const& tEntity)
-    -> std::vector<polos::ecs::SerializedEntity>&
+auto operator<<(std::vector<polos::ecs::serialized_entity>& t_entities, polos::ecs::entity_data const& t_entity) -> std::vector<polos::ecs::serialized_entity>&
 {
-    tEntities.push_back(
-        polos::ecs::SerializedEntity{
-            .componentCount   = static_cast<std::uint8_t>(tEntity.componentMask.count()),
-            .componentTypes   = static_cast<std::uint32_t>(tEntity.componentMask.to_ullong()),
-            .componentIndices = {},
+    t_entities.push_back(
+        polos::ecs::serialized_entity{
+            .component_count   = static_cast<std::uint8_t>(t_entity.component_mask.count()),
+            .component_types   = static_cast<std::uint32_t>(t_entity.component_mask.to_ullong()),
+            .component_indices = {},
         });
 
-    return tEntities;
+    return t_entities;
 }

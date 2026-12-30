@@ -12,21 +12,21 @@
 
 namespace polos::ecs
 {
-struct MeshRendererComponent
+struct mesh_renderer_component
 {
-    static constexpr ComponentType kType = ComponentType::kMeshRenderer;
+    static constexpr component_type kType = component_type::kMeshRenderer;
 
-    rendering::ResourceId meshId;
-    rendering::ResourceId materialId{rendering::kDefaultMaterial};
+    rendering::resource_id mesh_id;
+    rendering::resource_id material_id{rendering::kDefaultMaterial};
 };
 }// namespace polos::ecs
 
 DEFINE_COMPONENT_LOG_FORMAT(
-    ::polos::ecs::MeshRendererComponent,
+    ::polos::ecs::mesh_renderer_component,
     "Mesh: \"{}\" (ID: {}), Material: \"{}\" (ID: {})",
-    ::polos::utils::GetStringFromID(tComponent.meshId),
-    tComponent.meshId,
-    ::polos::utils::GetStringFromID(tComponent.materialId),
-    tComponent.materialId);
+    ::polos::utils::get_string_from_id(t_component.mesh_id),
+    t_component.mesh_id,
+    ::polos::utils::get_string_from_id(t_component.material_id),
+    t_component.material_id);
 
 #endif// POLOS_ECS_MESH_RENDERER_COMPONENT_HPP

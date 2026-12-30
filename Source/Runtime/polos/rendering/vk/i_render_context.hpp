@@ -19,18 +19,18 @@ namespace polos::ecs
 namespace polos::rendering
 {
 
-class CommandBuffer;
+class command_buffer;
 
-class IRenderContext
+class i_render_context
 {
 public:
-    virtual ~IRenderContext() = default;
+    virtual ~i_render_context() = default;
 
-    virtual auto Initialize(platform::IWindowSurface&) -> Result<void> = 0;
-    virtual auto Shutdown() -> Result<void>                            = 0;
+    virtual auto initialize(platform::i_window_surface&) -> result<void> = 0;
+    virtual auto shutdown() -> result<void>                              = 0;
 
-    virtual auto BeginFrame() -> CommandBuffer* = 0;
-    virtual auto EndFrame() -> FrameStatistics   = 0;
+    virtual auto begin_frame() -> command_buffer* = 0;
+    virtual auto end_frame() -> frame_statistics  = 0;
 };
 
 }// namespace polos::rendering

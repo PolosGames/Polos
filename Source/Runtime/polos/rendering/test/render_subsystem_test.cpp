@@ -22,40 +22,40 @@ namespace polos::rendering
 {
 namespace
 {
-static_assert(RenderSubsystem<MaterialCache>);
-static_assert(RenderSubsystem<VulkanContext>);
-static_assert(RenderSubsystem<VulkanDevice>);
-static_assert(RenderSubsystem<VulkanSwapchain>);
-static_assert(RenderSubsystem<RenderCompositor>);
-static_assert(RenderSubsystem<TextureCache>);
-static_assert(!RenderSubsystem<int>);
+static_assert(render_subsystem<material_cache>);
+static_assert(render_subsystem<vulkan_context>);
+static_assert(render_subsystem<vulkan_device>);
+static_assert(render_subsystem<vulkan_swapchain>);
+static_assert(render_subsystem<render_compositor>);
+static_assert(render_subsystem<texture_cache>);
+static_assert(!render_subsystem<int>);
 
-struct WrongCreateResult
+struct wrong_create_result
 {
-    struct CreationDetails
+    struct creation_details
     {
     };
 
-    auto Create(CreationDetails const&) -> bool;
-    auto Destroy() -> void;
+    auto create(creation_details const&) -> bool;
+    auto destroy() -> void;
 };
 
-struct WrongDestroyResult
+struct wrong_destroy_result
 {
-    struct CreationDetails
+    struct creation_details
     {
     };
 
-    auto Create(CreationDetails const&) -> Result<void>;
-    auto Destroy() -> Result<void>;
+    auto create(creation_details const&) -> result<void>;
+    auto destroy() -> result<void>;
 };
 
-static_assert(!RenderSubsystem<WrongCreateResult>);
-static_assert(!RenderSubsystem<WrongDestroyResult>);
+static_assert(!render_subsystem<wrong_create_result>);
+static_assert(!render_subsystem<wrong_destroy_result>);
 
-struct TestSubsystem
+struct test_subsystem
 {
-    struct CreationDetails
+    struct creation_details
     {
         bool fail{false};
     };
@@ -64,18 +64,18 @@ struct TestSubsystem
     std::vector<int>& events;
     bool              live{false};
 
-    auto Create(CreationDetails const& tDetails) -> Result<void>
+    auto create(creation_details const& t_details) -> result<void>
     {
         events.push_back(id);
         live = true;
-        if (tDetails.fail)
+        if (t_details.fail)
         {
-            return ErrorType{RenderingErrc::kFailedCreateShaderModule};
+            return error_type{rendering_errc::kFailedCreateShaderModule};
         }
         return {};
     }
 
-    auto Destroy() -> void
+    auto destroy() -> void
     {
         if (live)
         {
@@ -85,15 +85,15 @@ struct TestSubsystem
     }
 };
 
-auto ExpectedRollbackEvents(std::size_t tFailureIndex) -> std::vector<int>
+auto expected_rollback_events(std::size_t t_failure_index) -> std::vector<int>
 {
     std::vector<int> events;
-    for (std::size_t i{0U}; i <= tFailureIndex; ++i)
+    for (std::size_t i{0U}; i <= t_failure_index; ++i)
     {
         events.push_back(static_cast<int>(i + 1U));
     }
 
-    for (std::size_t i{tFailureIndex + 1U}; i > 0U; --i)
+    for (std::size_t i{t_failure_index + 1U}; i > 0U; --i)
     {
         events.push_back(-static_cast<int>(i));
     }
@@ -103,65 +103,65 @@ auto ExpectedRollbackEvents(std::size_t tFailureIndex) -> std::vector<int>
 
 TEST(MaterialCacheTest, StoresMaterialByResourceId)
 {
-    MaterialCache cache;
-    ASSERT_TRUE(cache.Create({}).has_value());
+    material_cache cache;
+    ASSERT_TRUE(cache.create({}).has_value());
 
-    auto const* defaultMaterial = cache.GetMaterial(kDefaultMaterial);
-    ASSERT_NE(defaultMaterial, nullptr);
-    EXPECT_EQ(defaultMaterial->baseColorTexture, kDefaultTexture);
+    auto const* default_material = cache.get_material(kDefaultMaterial);
+    ASSERT_NE(default_material, nullptr);
+    EXPECT_EQ(default_material->base_color_texture, kDefaultTexture);
 
-    Material const input{
-        .baseColorFactor  = glm::vec4(0.5F, 1.0F, 1.0F, 1.0F),
-        .baseColorTexture = "texture.test"_sid,
-        .tilingFactor     = 2.0F,
+    material const input{
+        .base_color_factor  = glm::vec4(0.5F, 1.0F, 1.0F, 1.0F),
+        .base_color_texture = "texture.test"_sid,
+        .tiling_factor      = 2.0F,
     };
 
-    auto const  id       = cache.AddMaterial("material.test"_sid, input);
-    auto const* material = cache.GetMaterial(id);
+    auto const  id       = cache.add_material("material.test"_sid, input);
+    auto const* material = cache.get_material(id);
     ASSERT_NE(material, nullptr);
-    EXPECT_EQ(material->baseColorFactor, input.baseColorFactor);
-    EXPECT_EQ(material->baseColorTexture, input.baseColorTexture);
-    EXPECT_FLOAT_EQ(material->tilingFactor, input.tilingFactor);
+    EXPECT_EQ(material->base_color_factor, input.base_color_factor);
+    EXPECT_EQ(material->base_color_texture, input.base_color_texture);
+    EXPECT_FLOAT_EQ(material->tiling_factor, input.tiling_factor);
 
-    cache.Destroy();
-    EXPECT_EQ(cache.GetMaterial(id), nullptr);
+    cache.destroy();
+    EXPECT_EQ(cache.get_material(id), nullptr);
 }
 
-TEST(RenderSubsystemTest, DetailsAreBuiltWhenDependenciesAreReady)
+TEST(render_subsystemTest, DetailsAreBuiltWhenDependenciesAreReady)
 {
     std::vector<int> events;
-    TestSubsystem    first{1, events};
-    TestSubsystem    second{2, events};
-    bool             detailsBuilt{false};
+    test_subsystem   first{1, events};
+    test_subsystem   second{2, events};
+    bool             details_built{false};
     std::array       entries{
-        RegisterSubsystem(
+        register_subsystem(
             first,
             [] {
-                return TestSubsystem::CreationDetails{};
+                return test_subsystem::creation_details{};
             }),
-        RegisterSubsystem(second, [&] {
-            detailsBuilt = true;
+        register_subsystem(second, [&] {
+            details_built = true;
             EXPECT_TRUE(first.live);
-            return TestSubsystem::CreationDetails{};
+            return test_subsystem::creation_details{};
         }),
     };
 
-    EXPECT_FALSE(detailsBuilt);
+    EXPECT_FALSE(details_built);
 
     std::size_t initialized{0U};
 
-    ASSERT_TRUE(CreateSubsystems(entries, initialized));
-    EXPECT_TRUE(detailsBuilt);
+    ASSERT_TRUE(create_subsystems(entries, initialized));
+    EXPECT_TRUE(details_built);
     EXPECT_EQ(initialized, 2U);
 
-    DestroySubsystems(entries, initialized);
-    std::vector<int> const expectedEvents{1, 2, -2, -1};
+    destroy_subsystems(entries, initialized);
+    std::vector<int> const expected_events{1, 2, -2, -1};
 
-    EXPECT_EQ(events, expectedEvents);
+    EXPECT_EQ(events, expected_events);
     EXPECT_EQ(initialized, 0U);
 }
 
-TEST(RenderSubsystemTest, FailureCleansPartialStateAndRollsBackEarlierEntries)
+TEST(render_subsystemTest, FailureCleansPartialStateAndRollsBackEarlierEntries)
 {
     // Exercise every failure position, including failure before any entry succeeds.
     for (std::size_t failure{0U}; failure < 3U; ++failure)
@@ -169,103 +169,103 @@ TEST(RenderSubsystemTest, FailureCleansPartialStateAndRollsBackEarlierEntries)
         SCOPED_TRACE(failure);
 
         std::vector<int> events;
-        TestSubsystem    first{1, events};
-        TestSubsystem    second{2, events};
-        TestSubsystem    third{3, events};
+        test_subsystem   first{1, events};
+        test_subsystem   second{2, events};
+        test_subsystem   third{3, events};
         std::array       entries{
-            RegisterSubsystem(
+            register_subsystem(
                 first,
                 [failure] {
-                    return TestSubsystem::CreationDetails{failure == 0U};
+                    return test_subsystem::creation_details{failure == 0U};
                 }),
-            RegisterSubsystem(
+            register_subsystem(
                 second,
                 [failure] {
-                    return TestSubsystem::CreationDetails{failure == 1U};
+                    return test_subsystem::creation_details{failure == 1U};
                 }),
-            RegisterSubsystem(third, [failure] {
-                return TestSubsystem::CreationDetails{failure == 2U};
+            register_subsystem(third, [failure] {
+                return test_subsystem::creation_details{failure == 2U};
             }),
         };
 
         std::size_t initialized{0U};
-        auto        result = CreateSubsystems(entries, initialized);
+        auto        result = create_subsystems(entries, initialized);
         ASSERT_FALSE(result);
-        EXPECT_TRUE(result.error() == MakeErrorCode(RenderingErrc::kFailedCreateShaderModule));
+        EXPECT_TRUE(result.error() == make_error_code(rendering_errc::kFailedCreateShaderModule));
         EXPECT_EQ(initialized, 0U);
         EXPECT_FALSE(first.live);
         EXPECT_FALSE(second.live);
         EXPECT_FALSE(third.live);
 
-        auto const expected = ExpectedRollbackEvents(failure);
+        auto const expected = expected_rollback_events(failure);
         EXPECT_EQ(events, expected);
 
-        DestroySubsystems(entries, initialized);
+        destroy_subsystems(entries, initialized);
         EXPECT_EQ(events, expected);
     }
 }
 
-TEST(RenderSubsystemTest, SupportsMoveOnlyFactoriesAndRepeatedLifecycle)
+TEST(render_subsystemTest, SupportsMoveOnlyFactoriesAndRepeatedLifecycle)
 {
     std::vector<int> events;
-    TestSubsystem    subsystem{1, events};
+    test_subsystem   subsystem{1, events};
     std::array       entries{
-        RegisterSubsystem(subsystem, [details = std::make_unique<TestSubsystem::CreationDetails>()] {
+        register_subsystem(subsystem, [details = std::make_unique<test_subsystem::creation_details>()] {
             return *details;
         }),
     };
 
     std::size_t initialized{0U};
 
-    ASSERT_TRUE(CreateSubsystems(entries, initialized));
-    ASSERT_TRUE(CreateSubsystems(entries, initialized));
+    ASSERT_TRUE(create_subsystems(entries, initialized));
+    ASSERT_TRUE(create_subsystems(entries, initialized));
 
-    DestroySubsystems(entries, initialized);
-    DestroySubsystems(entries, initialized);
+    destroy_subsystems(entries, initialized);
+    destroy_subsystems(entries, initialized);
 
-    ASSERT_TRUE(CreateSubsystems(entries, initialized));
+    ASSERT_TRUE(create_subsystems(entries, initialized));
 
-    DestroySubsystems(entries, initialized);
+    destroy_subsystems(entries, initialized);
 
-    std::vector<int> const expectedEvents{1, -1, 1, -1};
+    std::vector<int> const expected_events{1, -1, 1, -1};
 
-    EXPECT_EQ(events, expectedEvents);
+    EXPECT_EQ(events, expected_events);
 }
 
-TEST(RenderSubsystemTest, CanRetryAfterFailure)
+TEST(render_subsystemTest, CanRetryAfterFailure)
 {
     std::vector<int> events;
-    TestSubsystem    subsystem{1, events};
+    test_subsystem   subsystem{1, events};
     bool             fail{true};
     std::array       entries{
-        RegisterSubsystem(subsystem, [&] {
-            return TestSubsystem::CreationDetails{fail};
+        register_subsystem(subsystem, [&] {
+            return test_subsystem::creation_details{fail};
         }),
     };
 
     std::size_t initialized{0U};
 
-    ASSERT_FALSE(CreateSubsystems(entries, initialized));
+    ASSERT_FALSE(create_subsystems(entries, initialized));
 
     fail = false;
 
-    ASSERT_TRUE(CreateSubsystems(entries, initialized));
+    ASSERT_TRUE(create_subsystems(entries, initialized));
 
-    DestroySubsystems(entries, initialized);
+    destroy_subsystems(entries, initialized);
 
-    std::vector<int> const expectedEvents{1, -1, 1, -1};
+    std::vector<int> const expected_events{1, -1, 1, -1};
 
-    EXPECT_EQ(events, expectedEvents);
+    EXPECT_EQ(events, expected_events);
 }
 
-TEST(RenderSubsystemTest, EmptyRegistrySucceeds)
+TEST(render_subsystemTest, EmptyRegistrySucceeds)
 {
-    std::array<SubsystemEntry, 0U> entries;
-    std::size_t                    initialized{0U};
+    std::array<subsystem_entry, 0U> entries;
+    std::size_t                     initialized{0U};
 
-    EXPECT_TRUE(CreateSubsystems(entries, initialized));
+    EXPECT_TRUE(create_subsystems(entries, initialized));
 
-    DestroySubsystems(entries, initialized);
+    destroy_subsystems(entries, initialized);
 
     EXPECT_EQ(initialized, 0U);
 }

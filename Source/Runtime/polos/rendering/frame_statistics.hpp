@@ -10,9 +10,9 @@
 
 namespace polos::rendering
 {
-struct FrameStatistics
+struct frame_statistics
 {
-    int32_t drawCalls{0};
+    int32_t draw_calls{0};
 };
 }// namespace polos::rendering
 

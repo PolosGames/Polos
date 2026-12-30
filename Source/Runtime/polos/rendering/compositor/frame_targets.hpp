@@ -15,13 +15,13 @@
 namespace polos::rendering
 {
 
-struct FrameTargets
+struct frame_targets
 {
-    std::unique_ptr<Image> colorImg;
-    std::unique_ptr<Image> depthImg;
+    std::unique_ptr<image> color_img;
+    std::unique_ptr<image> depth_img;
 
-    VkImageView colorImgView{VK_NULL_HANDLE};
-    VkImageView depthImgView{VK_NULL_HANDLE};
+    VkImageView color_img_view{VK_NULL_HANDLE};
+    VkImageView depth_img_view{VK_NULL_HANDLE};
 };
 
 }// namespace polos::rendering

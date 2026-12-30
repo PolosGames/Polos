@@ -18,23 +18,22 @@
 
 namespace polos::rendering
 {
-class DescriptorPool
+class descriptor_pool
 {
 public:
-    DescriptorPool()                      = default;
-    DescriptorPool(DescriptorPool const&) = delete;
-    DescriptorPool(DescriptorPool&& tOther);
+    descriptor_pool()                       = default;
+    descriptor_pool(descriptor_pool const&) = delete;
+    descriptor_pool(descriptor_pool&& t_other);
 
-    DescriptorPool& operator=(DescriptorPool const&) = delete;
-    DescriptorPool& operator=(DescriptorPool&& tOther);
-    ~DescriptorPool();
+    descriptor_pool& operator=(descriptor_pool const&) = delete;
+    descriptor_pool& operator=(descriptor_pool&& t_other);
+    ~descriptor_pool();
 
-    [[nodiscard]] auto GetSet(std::uint32_t tSetIndex, std::uint32_t tFrameSlot = 0U) const
-        -> std::weak_ptr<DescriptorSet>;
-    [[nodiscard]] auto GetSetHandle(std::uint32_t tSetIndex, std::uint32_t tFrameSlot = 0U) const -> VkDescriptorSet;
-    [[nodiscard]] auto GetSetLayoutAtIndex(std::uint32_t tSetIndex) const -> VkDescriptorSetLayout;
+    [[nodiscard]] auto get_set(std::uint32_t t_set_index, std::uint32_t t_frame_slot = 0U) const -> std::weak_ptr<descriptor_set>;
+    [[nodiscard]] auto get_set_handle(std::uint32_t t_set_index, std::uint32_t t_frame_slot = 0U) const -> VkDescriptorSet;
+    [[nodiscard]] auto get_set_layout_at_index(std::uint32_t t_set_index) const -> VkDescriptorSetLayout;
 
-    struct BufferBinding
+    struct buffer_binding
     {
         std::uint32_t binding;
         VkBuffer      buffer;
@@ -42,49 +41,43 @@ public:
         VkDeviceSize  range{VK_WHOLE_SIZE};
     };
 
-    void UpdateBuffers(
-        std::uint32_t                        tSetIndex,
-        std::uint32_t                        tFrameSlot,
-        std::initializer_list<BufferBinding> tBindings) const;
-    void UpdateImage(
-        std::uint32_t                tSetIndex,
-        std::uint32_t                tBinding,
-        std::uint32_t                tArrayElement,
-        VkDescriptorImageInfo const& tImage,
-        std::uint32_t                tFrameSlot = 0U) const;
+    void update_buffers(std::uint32_t t_set_index, std::uint32_t t_frame_slot, std::initializer_list<buffer_binding> t_bindings) const;
+    void update_image(
+        std::uint32_t                t_set_index,
+        std::uint32_t                t_binding,
+        std::uint32_t                t_array_element,
+        VkDescriptorImageInfo const& t_image,
+        std::uint32_t                t_frame_slot = 0U) const;
 private:
-    friend class DescriptorPoolBuilder;
+    friend class descriptor_pool_builder;
 
-    explicit DescriptorPool(
-        std::span<VkDescriptorPoolSize const> tPoolSizes,
-        uint32_t                              tMaxSets,
-        VkDescriptorPoolCreateFlags           tFlags = 0U);
+    explicit descriptor_pool(std::span<VkDescriptorPoolSize const> t_pool_sizes, uint32_t t_max_sets, VkDescriptorPoolCreateFlags t_flags = 0U);
 
-    void createSet(
-        std::span<VkDescriptorSetLayoutBinding const> tBindings,
-        std::uint32_t                                 tSetCount,
-        VkDescriptorSetLayoutCreateFlags              tLayoutFlags,
-        void const*                                   tLayoutNext,
-        void const*                                   tAllocationNext);
+    void create_set_(
+        std::span<VkDescriptorSetLayoutBinding const> t_bindings,
+        std::uint32_t                                 t_set_count,
+        VkDescriptorSetLayoutCreateFlags              t_layout_flags,
+        void const*                                   t_layout_next,
+        void const*                                   t_allocation_next);
 
-    struct Binding
+    struct binding
     {
         std::uint32_t    index;
         VkDescriptorType type;
     };
 
-    struct SetGroup
+    struct set_group
     {
-        VkDescriptorSetLayout                       layout{VK_NULL_HANDLE};
-        std::vector<std::shared_ptr<DescriptorSet>> sets;
-        std::vector<Binding>                        bindings;
+        VkDescriptorSetLayout                        layout{VK_NULL_HANDLE};
+        std::vector<std::shared_ptr<descriptor_set>> sets;
+        std::vector<binding>                         bindings;
     };
 
-    void reset();
+    void reset_();
 
-    VkDevice              mDevice{VK_NULL_HANDLE};
-    VkDescriptorPool      mPool{VK_NULL_HANDLE};
-    std::vector<SetGroup> mSetGroups;
+    VkDevice               m_device{VK_NULL_HANDLE};
+    VkDescriptorPool       m_pool{VK_NULL_HANDLE};
+    std::vector<set_group> m_set_groups;
 };
 }// namespace polos::rendering
 

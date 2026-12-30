@@ -15,35 +15,35 @@
 
 namespace ctc
 {
-class Tetris : public polos::app::BaseLiveLayer
+class Tetris : public polos::app::base_live_layer
 {
 public:
-    void Create() override
+    void create() override
     {
-        PL_SUBSCRIBE_TO_EVENT_MEMBER_FN(polos::core::EngineUpdate, Update);
-        PL_SUBSCRIBE_TO_EVENT_MEMBER_FN(polos::rendering::RenderUpdate, Render);
+        PL_SUBSCRIBE_TO_EVENT_MEMBER_FN(polos::core::engine_update, Update);
+        PL_SUBSCRIBE_TO_EVENT_MEMBER_FN(polos::rendering::render_update, Render);
 
-        auto* scene = polos::scene::SceneManager::Get().CreateScene("Tetris", false);
+        auto* scene = polos::scene::scene_manager::get().create_scene("Tetris", false);
 
         game.Setup(scene);
     }
 
-    void Destroy() override
+    void destroy() override
     {}
 
-    [[nodiscard]] auto Name() const -> char const* override
+    [[nodiscard]] auto name() const -> char const* override
     {
         return "Tetris";
     }
 
-    void Update(polos::core::EngineUpdate& tEvent)
+    void Update(polos::core::engine_update& tEvent)
     {
-        game.Update(tEvent.deltaTime);
+        game.Update(tEvent.delta_time);
     }
 
-    void Render(polos::rendering::RenderUpdate& tEvent)
+    void Render(polos::rendering::render_update& tEvent)
     {
-        game.Render(tEvent.deltaTime);
+        game.Render(tEvent.delta_time);
     }
 
     Game game;
@@ -52,7 +52,7 @@ public:
 
 namespace polos::app
 {
-auto CreateApplication(int tArgc, char** tArgv) -> ILiveLayer*
+auto create_application(int tArgc, char** tArgv) -> i_live_layer*
 {
     return new ctc::Tetris();
 }

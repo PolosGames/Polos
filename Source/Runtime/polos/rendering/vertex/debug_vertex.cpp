@@ -7,15 +7,15 @@
 
 namespace polos::rendering
 {
-auto DebugVertex::CreateVertexInputDescription() -> VertexInputDescription
+auto debug_vertex::create_vertex_input_description() -> vertex_input_description
 {
-    VertexInputDescription description;
+    vertex_input_description description;
 
     description.attributes.reserve(2U);
 
     VkVertexInputBindingDescription const main_binding{
         .binding   = 0U,
-        .stride    = sizeof(DebugVertex),
+        .stride    = sizeof(debug_vertex),
         .inputRate = VK_VERTEX_INPUT_RATE_VERTEX,
     };
     description.bindings.push_back(main_binding);
@@ -25,7 +25,7 @@ auto DebugVertex::CreateVertexInputDescription() -> VertexInputDescription
             .location = 0U,
             .binding  = 0U,
             .format   = VK_FORMAT_R32G32B32_SFLOAT,
-            .offset   = offsetof(DebugVertex, position),
+            .offset   = offsetof(debug_vertex, position),
         };
         description.attributes.push_back(attr);
     }
@@ -35,7 +35,7 @@ auto DebugVertex::CreateVertexInputDescription() -> VertexInputDescription
             .location = 1U,
             .binding  = 0U,
             .format   = VK_FORMAT_R32G32B32_SFLOAT,
-            .offset   = offsetof(DebugVertex, color),
+            .offset   = offsetof(debug_vertex, color),
         };
         description.attributes.push_back(attr);
     }

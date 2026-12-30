@@ -19,55 +19,54 @@ namespace polos::rendering
 {
 
 template<typename T>
-concept RenderSubsystem = requires(T& tSubsystem, typename T::CreationDetails const& tDetails) {
-    typename T::CreationDetails;
-    { tSubsystem.Create(tDetails) } -> std::same_as<Result<void>>;
-    { tSubsystem.Destroy() } -> std::same_as<void>;
+concept render_subsystem = requires(T& t_subsystem, typename T::creation_details const& t_details) {
+    typename T::creation_details;
+    { t_subsystem.create(t_details) } -> std::same_as<result<void>>;
+    { t_subsystem.destroy() } -> std::same_as<void>;
 };
 
-struct SubsystemEntry
+struct subsystem_entry
 {
-    std::move_only_function<Result<void>()> createFunc;
-    std::move_only_function<void()>         destroyFunc;
+    std::move_only_function<result<void>()> create_func;
+    std::move_only_function<void()>         destroy_func;
 };
 
-template<RenderSubsystem T, typename MakeDetails>
-    requires std::invocable<MakeDetails&> &&
-             std::same_as<std::invoke_result_t<MakeDetails&>, typename T::CreationDetails>
-auto RegisterSubsystem(T& tSubsystem, MakeDetails tMakeDetails) -> SubsystemEntry
+template<render_subsystem T, typename MakeDetails>
+    requires std::invocable<MakeDetails&> && std::same_as<std::invoke_result_t<MakeDetails&>, typename T::creation_details>
+auto register_subsystem(T& t_subsystem, MakeDetails t_make_details) -> subsystem_entry
 {
     return {
-        .createFunc = [&tSubsystem, make_details = std::move(tMakeDetails)]() mutable -> Result<void> {
+        .create_func = [&t_subsystem, make_details = std::move(t_make_details)]() mutable -> result<void> {
             auto const details = std::invoke(make_details);
-            return tSubsystem.Create(details);
+            return t_subsystem.create(details);
         },
-        .destroyFunc =
-            [&tSubsystem] {
-                tSubsystem.Destroy();
+        .destroy_func =
+            [&t_subsystem] {
+                t_subsystem.destroy();
             },
     };
 }
 
-inline auto DestroySubsystems(std::span<SubsystemEntry> tSubsystems, std::size_t& tInitializedCount) -> void
+inline auto destroy_subsystems(std::span<subsystem_entry> t_subsystems, std::size_t& t_initialized_count) -> void
 {
-    while (tInitializedCount > 0U)
+    while (t_initialized_count > 0U)
     {
-        tSubsystems[--tInitializedCount].destroyFunc();
+        t_subsystems[--t_initialized_count].destroy_func();
     }
 }
 
-inline auto CreateSubsystems(std::span<SubsystemEntry> tSubsystems, std::size_t& tInitializedCount) -> Result<void>
+inline auto create_subsystems(std::span<subsystem_entry> t_subsystems, std::size_t& t_initialized_count) -> result<void>
 {
-    while (tInitializedCount < tSubsystems.size())
+    while (t_initialized_count < t_subsystems.size())
     {
-        auto& subsystem = tSubsystems[tInitializedCount];
-        if (auto result = subsystem.createFunc(); !result)
+        auto& subsystem = t_subsystems[t_initialized_count];
+        if (auto result = subsystem.create_func(); !result)
         {
-            subsystem.destroyFunc();
-            DestroySubsystems(tSubsystems, tInitializedCount);
+            subsystem.destroy_func();
+            destroy_subsystems(t_subsystems, t_initialized_count);
             return result;
         }
-        ++tInitializedCount;
+        ++t_initialized_count;
     }
     return {};
 }

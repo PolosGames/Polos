@@ -37,157 +37,157 @@ namespace
 {
 constexpr unsigned kFrameCount{5U};
 
-struct SmokeState
+struct smoke_state
 {
     unsigned                      updates{0U};
-    unsigned                      renderUpdates{0U};
-    unsigned                      completedFrames{0U};
-    unsigned                      guiFrames{0U};
-    bool                          windowCreated{false};
-    bool                          cameraMoved{false};
-    bool                          cursorCaptured{false};
-    bool                          cursorReleased{false};
+    unsigned                      render_updates{0U};
+    unsigned                      completed_frames{0U};
+    unsigned                      gui_frames{0U};
+    bool                          window_created{false};
+    bool                          camera_moved{false};
+    bool                          cursor_captured{false};
+    bool                          cursor_released{false};
     std::vector<std::string_view> lifecycle;
 };
 
-class SmokeApplication final : public app::ILiveLayer
+class smoke_application final : public app::i_live_layer
 {
 public:
-    explicit SmokeApplication(SmokeState& tState)
-        : mState{tState}
+    explicit smoke_application(smoke_state& t_state)
+        : m_state{t_state}
     {}
 
-    ~SmokeApplication() override
+    ~smoke_application() override
     {
-        mState.lifecycle.push_back("destruct");
+        m_state.lifecycle.push_back("destruct");
     }
 
-    auto Name() const -> char const* override
+    auto name() const -> char const* override
     {
         return "EngineIntegrationTest";
     }
 
-    auto Create() -> void override
+    auto create() -> void override
     {
-        mState.lifecycle.push_back("create");
-        auto&      platform    = platform::PlatformManager::Get();
-        auto const framebuffer = platform.GetWindowSurface().GetFramebufferSize();
-        mState.windowCreated   = platform.GetMainWindow() != nullptr && framebuffer.width > 0 && framebuffer.height > 0;
+        m_state.lifecycle.push_back("create");
+        auto&      platform    = platform::platform_manager::get();
+        auto const framebuffer = platform.get_window_surface().get_framebuffer_size();
+        m_state.window_created = platform.get_main_window() != nullptr && framebuffer.width > 0 && framebuffer.height > 0;
 
-        auto& meshes = rendering::MeshCache::Get();
-        EXPECT_EQ(meshes.GetMeshCount(), 0U);
-        rendering::MeshPrimitiveData const mesh{
+        auto& meshes = rendering::mesh_cache::get();
+        EXPECT_EQ(meshes.get_mesh_count(), 0U);
+        rendering::mesh_primitive_data const mesh{
             .name = "mesh.SmokeTriangle",
-            .primitiveVertices =
+            .primitive_vertices =
                 {
                     {.position = {-0.5F, -0.5F, 0.0F}},
                     {.position = {0.5F, -0.5F, 0.0F}},
                     {.position = {0.0F, 0.5F, 0.0F}},
                 },
-            .primitiveIndices = {0U, 1U, 2U},
+            .primitive_indices = {0U, 1U, 2U},
         };
-        auto const meshId    = meshes.AddMesh("mesh.SmokeTriangle"_sid, mesh);
-        auto const meshIndex = meshes.GetMeshIndex(meshId);
+        auto const mesh_id    = meshes.add_mesh("mesh.SmokeTriangle"_sid, mesh);
+        auto const mesh_index = meshes.get_mesh_index(mesh_id);
 
-        auto*      scene           = scene::SceneManager::Get().CreateScene("Scene", true);
-        auto const camera          = scene->activeCamera;
-        auto*      cameraTransform = scene->GetMutableComponent<ecs::TransformComponent>(camera);
-        auto const triangle        = scene->NewEntity(scene->sceneRoot, "SmokeTriangle"_sid);
+        auto*      scene            = scene::scene_manager::get().create_scene("Scene", true);
+        auto const camera           = scene->active_camera;
+        auto*      camera_transform = scene->get_mutable_component<ecs::transform_component>(camera);
+        auto const triangle         = scene->new_entity(scene->scene_root, "SmokeTriangle"_sid);
 
-        if (cameraTransform == nullptr || !scene->HasComponent(camera, ecs::CameraComponent::kType) ||
-            !scene->HasComponent(camera, ecs::EditorCameraControllerComponent::kType) || meshIndex == rendering::kInvalidMeshId ||
-            scene->AddComponent(triangle, ecs::TransformComponent{}) == nullptr ||
-            scene->AddComponent(triangle, ecs::MeshRendererComponent{.meshId = meshId}) == nullptr)
+        if (camera_transform == nullptr || !scene->has_component(camera, ecs::camera_component::kType) ||
+            !scene->has_component(camera, ecs::editor_camera_controller_component::kType) || mesh_index == rendering::kInvalidMeshId ||
+            scene->add_component(triangle, ecs::transform_component{}) == nullptr ||
+            scene->add_component(triangle, ecs::mesh_renderer_component{.mesh_id = mesh_id}) == nullptr)
         {
             throw std::runtime_error{"Could not create the integration-test scene"};
         }
-        cameraTransform->position = {0.0F, 0.0F, 2.0F};
+        camera_transform->position = {0.0F, 0.0F, 2.0F};
 
-        communication::Subscribe<EngineUpdate>([&state = mState, scene, triangle, meshId](EngineUpdate&) {
+        communication::subscribe<engine_update>([&state = m_state, scene, triangle, mesh_id](engine_update&) {
             ++state.updates;
             if (state.updates == 1U)
             {
-                communication::DispatchNow<input::MouseInput>(GLFW_MOUSE_BUTTON_RIGHT, GLFW_PRESS);
-                communication::DispatchNow<input::KeyPress>(GLFW_KEY_W);
-                communication::DispatchDefer<input::KeyPress>(GLFW_KEY_RIGHT);
-                communication::DispatchDefer<input::KeyRelease>(GLFW_KEY_RIGHT);
+                communication::dispatch_now<input::mouse_input>(GLFW_MOUSE_BUTTON_RIGHT, GLFW_PRESS);
+                communication::dispatch_now<input::key_press>(GLFW_KEY_W);
+                communication::dispatch_defer<input::key_press>(GLFW_KEY_RIGHT);
+                communication::dispatch_defer<input::key_release>(GLFW_KEY_RIGHT);
             }
             if (state.updates == 2U)
             {
-                EXPECT_TRUE(input::IsKeyPressed(GLFW_KEY_RIGHT));
-                EXPECT_TRUE(input::IsKeyReleased(GLFW_KEY_RIGHT));
-                EXPECT_FALSE(input::IsKeyDown(GLFW_KEY_RIGHT));
+                EXPECT_TRUE(input::is_key_pressed(GLFW_KEY_RIGHT));
+                EXPECT_TRUE(input::is_key_released(GLFW_KEY_RIGHT));
+                EXPECT_FALSE(input::is_key_down(GLFW_KEY_RIGHT));
             }
-            if (state.completedFrames == 1U && scene->HasComponent(triangle, ecs::ComponentType::kMeshRenderer))
+            if (state.completed_frames == 1U && scene->has_component(triangle, ecs::component_type::kMeshRenderer))
             {
-                EXPECT_TRUE(scene->RemoveComponent(triangle, ecs::ComponentType::kMeshRenderer));
+                EXPECT_TRUE(scene->remove_component(triangle, ecs::component_type::kMeshRenderer));
             }
-            if (state.completedFrames == 2U && !scene->HasComponent(triangle, ecs::ComponentType::kMeshRenderer))
+            if (state.completed_frames == 2U && !scene->has_component(triangle, ecs::component_type::kMeshRenderer))
             {
-                EXPECT_NE(scene->AddComponent(triangle, ecs::MeshRendererComponent{.meshId = meshId}), nullptr);
+                EXPECT_NE(scene->add_component(triangle, ecs::mesh_renderer_component{.mesh_id = mesh_id}), nullptr);
             }
             if (state.updates == 3U)
             {
-                communication::DispatchNow<input::MouseInput>(GLFW_MOUSE_BUTTON_RIGHT, GLFW_RELEASE);
-                communication::DispatchNow<input::KeyRelease>(GLFW_KEY_W);
+                communication::dispatch_now<input::mouse_input>(GLFW_MOUSE_BUTTON_RIGHT, GLFW_RELEASE);
+                communication::dispatch_now<input::key_release>(GLFW_KEY_W);
             }
             if (state.updates >= 120U)
             {
-                communication::DispatchNow<EngineTerminate>();
+                communication::dispatch_now<engine_terminate>();
             }
         });
-        communication::Subscribe<rendering::RenderUpdate>([&state = mState, scene, triangle, meshIndex, cameraTransform](rendering::RenderUpdate&) {
-            auto const expectedMesh = state.completedFrames == 1U ? rendering::kInvalidMeshId : meshIndex;
-            EXPECT_EQ(scene->GetRenderData().meshInstances[triangle.index].meshId, expectedMesh) << "Frame " << state.completedFrames;
-            auto const* activeCamera = scene->GetComponent<ecs::CameraComponent>(scene->activeCamera);
-            ASSERT_NE(activeCamera, nullptr);
-            auto const clipAtCamera = activeCamera->viewProj * glm::vec4{cameraTransform->position, 1.0F};
-            EXPECT_NEAR(clipAtCamera.w, 0.0F, 1.0e-5F);
-            ++state.renderUpdates;
+        communication::subscribe<rendering::render_update>([&state = m_state, scene, triangle, mesh_index, camera_transform](rendering::render_update&) {
+            auto const expected_mesh = state.completed_frames == 1U ? rendering::kInvalidMeshId : mesh_index;
+            EXPECT_EQ(scene->get_render_data().mesh_instances[triangle.index].mesh_id, expected_mesh) << "Frame " << state.completed_frames;
+            auto const* active_camera = scene->get_component<ecs::camera_component>(scene->active_camera);
+            ASSERT_NE(active_camera, nullptr);
+            auto const clip_at_camera = active_camera->view_proj * glm::vec4{camera_transform->position, 1.0F};
+            EXPECT_NEAR(clip_at_camera.w, 0.0F, 1.0e-5F);
+            ++state.render_updates;
             state.lifecycle.push_back("render");
-            state.cameraMoved     = state.cameraMoved || cameraTransform->position.z < 2.0F;
-            auto const cursorMode = glfwGetInputMode(platform::PlatformManager::Get().GetMainWindow(), GLFW_CURSOR);
-            state.cursorCaptured  = state.cursorCaptured || cursorMode == GLFW_CURSOR_DISABLED;
-            state.cursorReleased  = state.cursorReleased || (state.cursorCaptured && cursorMode == GLFW_CURSOR_NORMAL);
+            state.camera_moved     = state.camera_moved || camera_transform->position.z < 2.0F;
+            auto const cursor_mode = glfwGetInputMode(platform::platform_manager::get().get_main_window(), GLFW_CURSOR);
+            state.cursor_captured  = state.cursor_captured || cursor_mode == GLFW_CURSOR_DISABLED;
+            state.cursor_released  = state.cursor_released || (state.cursor_captured && cursor_mode == GLFW_CURSOR_NORMAL);
 
             ImGui::SetNextWindowSize({320.0F, 180.0F});
             if (ImGui::Begin("Integration GUI"))
             {
                 ImGui::TextUnformatted("A scene and a GUI overlay.");
-                auto const texture = gui::backend::GetImageTexture(rendering::kDefaultTexture);
+                auto const texture = gui::backend::get_image_texture(rendering::kDefaultTexture);
                 EXPECT_NE(texture, 0U);
                 ImGui::Image(texture, {24.0F, 24.0F});
                 float values[]{0.0F, 0.0F, 0.0F};
                 ImGui::DragFloat2("Two values", values);
                 ImGui::DragFloat3("Three values", values);
-                ++state.guiFrames;
+                ++state.gui_frames;
             }
             ImGui::End();
         });
-        communication::Subscribe<EndFrame>([&state = mState](EndFrame&) {
-            ++state.completedFrames;
+        communication::subscribe<end_frame>([&state = m_state](end_frame&) {
+            ++state.completed_frames;
             state.lifecycle.push_back("end-frame");
-            if (state.completedFrames == 1U)
+            if (state.completed_frames == 1U)
             {
                 // Exercise swapchain recreation before checking the remaining frames.
                 int width{};
                 int height{};
-                glfwGetFramebufferSize(platform::PlatformManager::Get().GetMainWindow(), &width, &height);
-                communication::DispatchNow<platform::WindowFramebufferResize>(width, height);
+                glfwGetFramebufferSize(platform::platform_manager::get().get_main_window(), &width, &height);
+                communication::dispatch_now<platform::window_framebuffer_resize>(width, height);
             }
-            if (state.completedFrames == kFrameCount)
+            if (state.completed_frames == kFrameCount)
             {
-                communication::DispatchNow<EngineTerminate>();
+                communication::dispatch_now<engine_terminate>();
             }
         });
     }
 
-    auto Destroy() -> void override
+    auto destroy() -> void override
     {
-        mState.lifecycle.push_back("destroy");
+        m_state.lifecycle.push_back("destroy");
     }
 private:
-    SmokeState& mState;
+    smoke_state& m_state;
 };
 
 TEST(EngineIntegrationTest, RendersSceneAndGuiAcrossFrameSlots)
@@ -199,26 +199,26 @@ TEST(EngineIntegrationTest, RendersSceneAndGuiAcrossFrameSlots)
     }
 #endif
 
-    SmokeState state;
+    smoke_state state;
 
-    auto const result = Engine::Run(new SmokeApplication{state});
+    auto const result = engine::run(new smoke_application{state});
 
     EXPECT_EQ(result, 0);
-    EXPECT_TRUE(state.windowCreated);
-    EXPECT_TRUE(state.cameraMoved);
-    EXPECT_TRUE(state.cursorCaptured);
-    EXPECT_TRUE(state.cursorReleased);
+    EXPECT_TRUE(state.window_created);
+    EXPECT_TRUE(state.camera_moved);
+    EXPECT_TRUE(state.cursor_captured);
+    EXPECT_TRUE(state.cursor_released);
     EXPECT_GE(state.updates, 1U);
-    EXPECT_EQ(state.renderUpdates, kFrameCount);
-    EXPECT_EQ(state.completedFrames, kFrameCount);
-    EXPECT_EQ(state.guiFrames, kFrameCount);
-    std::vector<std::string_view> expectedLifecycle{"create"};
+    EXPECT_EQ(state.render_updates, kFrameCount);
+    EXPECT_EQ(state.completed_frames, kFrameCount);
+    EXPECT_EQ(state.gui_frames, kFrameCount);
+    std::vector<std::string_view> expected_lifecycle{"create"};
     for (unsigned frame = 0U; frame < kFrameCount; ++frame)
     {
-        expectedLifecycle.insert(expectedLifecycle.end(), {"render", "end-frame"});
+        expected_lifecycle.insert(expected_lifecycle.end(), {"render", "end-frame"});
     }
-    expectedLifecycle.insert(expectedLifecycle.end(), {"destroy", "destruct"});
-    EXPECT_EQ(state.lifecycle, expectedLifecycle);
+    expected_lifecycle.insert(expected_lifecycle.end(), {"destroy", "destruct"});
+    EXPECT_EQ(state.lifecycle, expected_lifecycle);
 }
 
 }// namespace

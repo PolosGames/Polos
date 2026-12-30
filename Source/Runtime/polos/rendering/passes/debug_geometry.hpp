@@ -14,15 +14,15 @@
 namespace polos::rendering::detail
 {
 
-struct DebugGeometry
+struct debug_geometry
 {
-    std::vector<DebugVertex>   vertices;
+    std::vector<debug_vertex>  vertices;
     std::vector<std::uint16_t> indices;
 };
 
-auto CreateDebugSphereGeometry() -> DebugGeometry;
-auto CreateDebugCircleGeometry() -> DebugGeometry;
-auto CreateDebugCubeGeometry() -> DebugGeometry;
+auto create_debug_sphere_geometry() -> debug_geometry;
+auto create_debug_circle_geometry() -> debug_geometry;
+auto create_debug_cube_geometry() -> debug_geometry;
 
 }// namespace polos::rendering::detail
 

@@ -18,42 +18,42 @@
 namespace polos::rendering
 {
 
-class POLOS_API TextureCache
+class POLOS_API texture_cache
 {
 public:
-    [[nodiscard]] static auto Get() -> TextureCache&;
+    [[nodiscard]] static auto get() -> texture_cache&;
 
-    struct CreationDetails
+    struct creation_details
     {
     };
 
-    TextureCache();
-    ~TextureCache();
+    texture_cache();
+    ~texture_cache();
 
-    TextureCache(TextureCache const&)                    = delete;
-    auto operator=(TextureCache const&) -> TextureCache& = delete;
-    TextureCache(TextureCache&&)                         = delete;
-    auto operator=(TextureCache&&) -> TextureCache&      = delete;
+    texture_cache(texture_cache const&)                    = delete;
+    auto operator=(texture_cache const&) -> texture_cache& = delete;
+    texture_cache(texture_cache&&)                         = delete;
+    auto operator=(texture_cache&&) -> texture_cache&      = delete;
 
-    auto Create(CreationDetails const&) -> Result<void>;
-    auto Destroy() -> void;
+    auto create(creation_details const&) -> result<void>;
+    auto destroy() -> void;
 
-    [[nodiscard]] auto AddTexture(ResourceId tId, VkExtent2D tExtent, std::span<std::uint8_t const> tPixels, SamplerDetails const& tDetails) -> bool;
-    [[nodiscard]] auto GetTexture(ResourceId tId) const -> Texture const*;
-    [[nodiscard]] auto GetTextureIndex(ResourceId tId) const -> TextureIndex;
+    [[nodiscard]] auto add_texture(resource_id t_id, VkExtent2D t_extent, std::span<std::uint8_t const> t_pixels, sampler_details const& t_details) -> bool;
+    [[nodiscard]] auto get_texture(resource_id t_id) const -> texture const*;
+    [[nodiscard]] auto get_texture_index(resource_id t_id) const -> texture_index;
 
-    [[nodiscard]] auto GetBindlessSetLayout() -> VkDescriptorSetLayout;
-    [[nodiscard]] auto GetBindlessDescriptorSet() -> VkDescriptorSet;
+    [[nodiscard]] auto get_bindless_set_layout() -> VkDescriptorSetLayout;
+    [[nodiscard]] auto get_bindless_descriptor_set() -> VkDescriptorSet;
 private:
-    friend class RenderCompositor;
+    friend class render_compositor;
 
-    auto writeBindlessDescriptor(TextureIndex tIndex, Texture const& tTexture) -> void;
+    auto write_bindless_descriptor_(texture_index t_index, texture const& t_texture) -> void;
 
-    static TextureCache* sInstance;
+    static texture_cache* s_instance;
 
-    std::unordered_map<ResourceId, std::unique_ptr<Texture>> mTextures;
+    std::unordered_map<resource_id, std::unique_ptr<texture>> m_textures;
 
-    DescriptorPool mBindlessPool;
+    descriptor_pool m_bindless_pool;
 };
 
 }// namespace polos::rendering

@@ -11,7 +11,7 @@
 
 namespace polos::rendering
 {
-struct Settings
+struct settings
 {
     static constexpr bool          kEnableValidationLayers{true};
     static constexpr std::size_t   kMaxFramesInFlight{3U};

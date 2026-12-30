@@ -16,14 +16,14 @@
 
 namespace polos::fs
 {
-struct File;
+struct file;
 }// namespace polos::fs
 
 namespace polos::rendering
 {
-struct ImageData;
-struct Material;
-struct SamplerDetails;
+struct image_data;
+struct material;
+struct sampler_details;
 }// namespace polos::rendering
 
 namespace polos::resource
@@ -31,45 +31,45 @@ namespace polos::resource
 
 /// Loads cataloged rendering resources into the rendering caches.
 /// Catalog paths are relative to "Resources" beside the executable.
-class POLOS_API ResourceManager
+class POLOS_API resource_manager
 {
 public:
-    ResourceManager();
-    ~ResourceManager();
+    resource_manager();
+    ~resource_manager();
     /// Explicit resource root for tools and isolated tests.
-    explicit ResourceManager(std::filesystem::path tResourceRoot);
+    explicit resource_manager(std::filesystem::path t_resource_root);
 
-    ResourceManager(ResourceManager&&)                         = delete;
-    auto operator=(ResourceManager&&) -> ResourceManager&      = delete;
-    ResourceManager(ResourceManager const&)                    = delete;
-    auto operator=(ResourceManager const&) -> ResourceManager& = delete;
+    resource_manager(resource_manager&&)                         = delete;
+    auto operator=(resource_manager&&) -> resource_manager&      = delete;
+    resource_manager(resource_manager const&)                    = delete;
+    auto operator=(resource_manager const&) -> resource_manager& = delete;
 
-    [[nodiscard]] static auto Get() -> ResourceManager&;
-    [[nodiscard]] auto        Root() const -> std::filesystem::path const&;
+    [[nodiscard]] static auto get() -> resource_manager&;
+    [[nodiscard]] auto        root() const -> std::filesystem::path const&;
 
     /// @brief Reads Resources/resources.yaml after the rendering caches are initialized.
     /// Loads models, materials and their referenced textures. Aborts if a required asset fails to load.
-    auto LoadCatalog() -> void;
+    auto load_catalog() -> void;
 
     /// @brief Registers a material and loads its texture from the catalog. Returns zero on failure.
-    [[nodiscard]] auto LoadMaterial(ResourceId tId, rendering::Material tMaterial, rendering::SamplerDetails const& tSampler) -> ResourceId;
+    [[nodiscard]] auto load_material(resource_id t_id, rendering::material t_material, rendering::sampler_details const& t_sampler) -> resource_id;
 
     /// @brief Load and cache CPU data under tId, or return the cached data if already loaded.
-    [[nodiscard]] auto LoadImage(ResourceId tId, std::filesystem::path const& tPath) -> std::shared_ptr<rendering::ImageData>;
-    [[nodiscard]] auto LoadFile(ResourceId tId, std::filesystem::path const& tPath) -> std::shared_ptr<fs::File>;
+    [[nodiscard]] auto load_image(resource_id t_id, std::filesystem::path const& t_path) -> std::shared_ptr<rendering::image_data>;
+    [[nodiscard]] auto load_file(resource_id t_id, std::filesystem::path const& t_path) -> std::shared_ptr<fs::file>;
 
-    [[nodiscard]] auto GetImage(ResourceId tId) const -> std::shared_ptr<rendering::ImageData>;
-    [[nodiscard]] auto GetFile(ResourceId tId) const -> std::shared_ptr<fs::File>;
+    [[nodiscard]] auto get_image(resource_id t_id) const -> std::shared_ptr<rendering::image_data>;
+    [[nodiscard]] auto get_file(resource_id t_id) const -> std::shared_ptr<fs::file>;
 
     /// @brief Releases the manager's catalog paths and CPU data. The renderer owns its caches.
-    auto ClearCache() -> void;
+    auto clear_cache() -> void;
 private:
-    [[nodiscard]] auto loadTexture(ResourceId tId, rendering::SamplerDetails const& tSampler) -> ResourceId;
+    [[nodiscard]] auto load_texture_(resource_id t_id, rendering::sampler_details const& t_sampler) -> resource_id;
 
-    std::filesystem::path                                 mRoot;
-    std::unordered_map<ResourceId, std::filesystem::path> mTexturePaths;
-    Storage<rendering::ImageData>                         mImages;
-    Storage<fs::File>                                     mFiles;
+    std::filesystem::path                                  m_root;
+    std::unordered_map<resource_id, std::filesystem::path> m_texture_paths;
+    storage<rendering::image_data>                         m_images;
+    storage<fs::file>                                      m_files;
 };
 
 }// namespace polos::resource

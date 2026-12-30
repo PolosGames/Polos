@@ -19,34 +19,34 @@ namespace polos::ecs
 {
 
 template<typename... C>
-class ViewIterator
+class view_iterator
 {
-    static constexpr bool kHandleOnly = sizeof...(C) == 0 || std::same_as<std::tuple<C...>, std::tuple<EntityHandle>>;
+    static constexpr bool kHandleOnly = sizeof...(C) == 0 || std::same_as<std::tuple<C...>, std::tuple<entity_handle>>;
 
     template<typename T>
-    using Element = std::conditional_t<std::same_as<T, EntityHandle>, EntityHandle, T*>;
+    using element = std::conditional_t<std::same_as<T, entity_handle>, entity_handle, T*>;
 public:
-    using value_type        = std::conditional_t<kHandleOnly, EntityHandle, std::tuple<Element<C>...>>;
+    using value_type        = std::conditional_t<kHandleOnly, entity_handle, std::tuple<element<C>...>>;
     using reference         = value_type;
     using difference_type   = std::ptrdiff_t;
     using iterator_category = std::input_iterator_tag;
     using iterator_concept  = std::forward_iterator_tag;
 
-    ViewIterator() = default;
+    view_iterator() = default;
 
-    ViewIterator(BaseView<ViewIterator> const* tView, EntityIndex tIndex)
-        : mIndex{tIndex},
-          mView{tView}
+    view_iterator(base_view<view_iterator> const* t_view, entity_index t_index)
+        : m_index{t_index},
+          m_view{t_view}
     {
-        SkipNonMatching();
+        skip_non_matching_();
     }
 
-    [[nodiscard]] static auto MakeMask() -> std::bitset<kMaxComponents>
+    [[nodiscard]] static auto make_mask() -> std::bitset<kMaxComponents>
     {
         std::bitset<kMaxComponents> mask;
         (
             [&] {
-                if constexpr (!std::same_as<C, EntityHandle>)
+                if constexpr (!std::same_as<C, entity_handle>)
                 {
                     mask.set(static_cast<std::size_t>(C::kType));
                 }
@@ -57,27 +57,27 @@ public:
 
     [[nodiscard]] auto operator*() const -> value_type
     {
-        auto const handle = mView->scene->GetEntityAtIndex(mIndex);
+        auto const handle = m_view->m_scene->get_entity_at_index(m_index);
         if constexpr (kHandleOnly)
         {
             return handle;
         }
         else
         {
-            return {GetElement<C>(handle)...};
+            return {get_element_<C>(handle)...};
         }
     }
 
-    [[nodiscard]] auto operator==(ViewIterator const& tOther) const -> bool = default;
+    [[nodiscard]] auto operator==(view_iterator const& t_other) const -> bool = default;
 
-    auto operator++() -> ViewIterator&
+    auto operator++() -> view_iterator&
     {
-        ++mIndex;
-        SkipNonMatching();
+        ++m_index;
+        skip_non_matching_();
         return *this;
     }
 
-    auto operator++(int) -> ViewIterator
+    auto operator++(int) -> view_iterator
     {
         auto previous = *this;
         ++(*this);
@@ -85,32 +85,32 @@ public:
     }
 private:
     template<typename T>
-    [[nodiscard]] auto GetElement(EntityHandle tHandle) const -> Element<T>
+    [[nodiscard]] auto get_element_(entity_handle t_handle) const -> element<T>
     {
-        if constexpr (std::same_as<T, EntityHandle>)
+        if constexpr (std::same_as<T, entity_handle>)
         {
-            return tHandle;
+            return t_handle;
         }
         else if constexpr (std::is_const_v<T>)
         {
-            return mView->scene->template GetComponent<std::remove_const_t<T>>(tHandle);
+            return m_view->m_scene->template get_component<std::remove_const_t<T>>(t_handle);
         }
         else
         {
-            return mView->scene->template GetMutableComponent<T>(tHandle);
+            return m_view->m_scene->template get_mutable_component<T>(t_handle);
         }
     }
 
-    auto SkipNonMatching() -> void
+    auto skip_non_matching_() -> void
     {
-        while (mIndex < mView->scene->GetEntityPoolSize() && !mView->Matches(mIndex))
+        while (m_index < m_view->m_scene->get_entity_pool_size() && !m_view->matches_(m_index))
         {
-            ++mIndex;
+            ++m_index;
         }
     }
 
-    EntityIndex                   mIndex{};
-    BaseView<ViewIterator> const* mView{nullptr};
+    entity_index                    m_index{};
+    base_view<view_iterator> const* m_view{nullptr};
 };
 
 }// namespace polos::ecs

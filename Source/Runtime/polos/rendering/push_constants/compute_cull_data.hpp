@@ -9,9 +9,9 @@
 #include <cstdint>
 namespace polos::rendering
 {
-struct ComputeCullData
+struct compute_cull_data
 {
-    uint32_t slotCount;
+    uint32_t slot_count;
 };
 }// namespace polos::rendering
 

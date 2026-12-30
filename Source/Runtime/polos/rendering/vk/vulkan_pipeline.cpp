@@ -10,18 +10,18 @@
 namespace polos::rendering
 {
 
-void VulkanPipeline::Reset(VulkanPipeline& tPipeline)
+void vulkan_pipeline::reset(vulkan_pipeline& t_pipeline)
 {
-    if (tPipeline.pipeline == VK_NULL_HANDLE && tPipeline.layout == VK_NULL_HANDLE)
+    if (t_pipeline.pipeline == VK_NULL_HANDLE && t_pipeline.layout == VK_NULL_HANDLE)
     {
         return;
     }
 
-    VkDevice device = VulkanDevice::Get().logiDevice;
-    vkDestroyPipeline(device, tPipeline.pipeline, nullptr);
-    vkDestroyPipelineLayout(device, tPipeline.layout, nullptr);
+    VkDevice device = vulkan_device::get().logi_device;
+    vkDestroyPipeline(device, t_pipeline.pipeline, nullptr);
+    vkDestroyPipelineLayout(device, t_pipeline.layout, nullptr);
 
-    tPipeline = {};
+    t_pipeline = {};
 }
 
 }// namespace polos::rendering

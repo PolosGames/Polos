@@ -15,141 +15,141 @@ namespace polos::ecs
 {
 namespace
 {
-auto ExpectEntity(EntityHandle const tActual, EntityHandle const tExpected) -> void
+auto expect_entity(entity_handle const t_actual, entity_handle const t_expected) -> void
 {
-    EXPECT_EQ(tActual.index, tExpected.index);
-    EXPECT_EQ(tActual.version, tExpected.version);
+    EXPECT_EQ(t_actual.index, t_expected.index);
+    EXPECT_EQ(t_actual.version, t_expected.version);
 }
 
 TEST(ViewTest, FiltersByAllRequestedComponentsAndReturnsLiveComponentPointers)
 {
-    auto                      scene            = std::make_unique<scene::Scene>();
-    auto const                cameraOnly       = scene->NewEntity();
-    auto const                match            = scene->NewEntity();
-    auto const                removedComponent = scene->NewEntity();
-    auto const                retired          = scene->NewEntity();
-    CameraComponent const     camera{.fov = 82.0F};
-    VisibilityComponent const hidden{.isVisible = false};
-    ASSERT_NE(scene->AddComponent(cameraOnly, camera), nullptr);
-    for (auto entity : {match, removedComponent, retired})
+    auto                       scene             = std::make_unique<scene::scene>();
+    auto const                 camera_only       = scene->new_entity();
+    auto const                 match             = scene->new_entity();
+    auto const                 removed_component = scene->new_entity();
+    auto const                 retired           = scene->new_entity();
+    camera_component const     camera{.fov = 82.0F};
+    visibility_component const hidden{.is_visible = false};
+    ASSERT_NE(scene->add_component(camera_only, camera), nullptr);
+    for (auto entity : {match, removed_component, retired})
     {
         SCOPED_TRACE(entity.index);
-        ASSERT_NE(scene->AddComponent(entity, camera), nullptr);
-        ASSERT_NE(scene->AddComponent(entity, hidden), nullptr);
+        ASSERT_NE(scene->add_component(entity, camera), nullptr);
+        ASSERT_NE(scene->add_component(entity, hidden), nullptr);
     }
-    ASSERT_TRUE(scene->RemoveComponent(removedComponent, ComponentType::kVisibility));
-    ASSERT_TRUE(scene->RetireEntity(retired));
+    ASSERT_TRUE(scene->remove_component(removed_component, component_type::kVisibility));
+    ASSERT_TRUE(scene->retire_entity(retired));
 
-    View<EntityHandle, Read<VisibilityComponent>, Write<CameraComponent>> const view{scene.get()};
-    auto                                                                        iterator = view.begin();
+    view<entity_handle, read<visibility_component>, write<camera_component>> const view{scene.get()};
+    auto                                                                           iterator = view.begin();
 
     ASSERT_NE(iterator, view.end());
-    auto [entity, visibility, actualCamera] = *iterator;
-    static_assert(std::is_same_v<decltype(visibility), VisibilityComponent const*>);
-    static_assert(std::is_same_v<decltype(actualCamera), CameraComponent*>);
-    ExpectEntity(entity, match);
-    EXPECT_EQ(visibility, scene->GetComponent<VisibilityComponent>(match));
-    EXPECT_EQ(actualCamera, scene->GetComponent<CameraComponent>(match));
-    EXPECT_FALSE(visibility->isVisible);
-    EXPECT_FLOAT_EQ(actualCamera->fov, camera.fov);
+    auto [entity, visibility, actual_camera] = *iterator;
+    static_assert(std::is_same_v<decltype(visibility), visibility_component const*>);
+    static_assert(std::is_same_v<decltype(actual_camera), camera_component*>);
+    expect_entity(entity, match);
+    EXPECT_EQ(visibility, scene->get_component<visibility_component>(match));
+    EXPECT_EQ(actual_camera, scene->get_component<camera_component>(match));
+    EXPECT_FALSE(visibility->is_visible);
+    EXPECT_FLOAT_EQ(actual_camera->fov, camera.fov);
 
-    actualCamera->fov = 95.0F;
+    actual_camera->fov = 95.0F;
     ++iterator;
 
     EXPECT_EQ(iterator, view.end());
-    EXPECT_FLOAT_EQ(scene->GetComponent<CameraComponent>(match)->fov, 95.0F);
+    EXPECT_FLOAT_EQ(scene->get_component<camera_component>(match)->fov, 95.0F);
 }
 
 TEST(ViewTest, GroupedAccessFlattensInDeclarationOrderAndRequiresEveryComponent)
 {
-    auto       scene             = std::make_unique<scene::Scene>();
-    auto const match             = scene->NewEntity();
-    auto const missingVisibility = scene->NewEntity();
-    for (auto entity : {match, missingVisibility})
+    auto       scene              = std::make_unique<scene::scene>();
+    auto const match              = scene->new_entity();
+    auto const missing_visibility = scene->new_entity();
+    for (auto entity : {match, missing_visibility})
     {
-        ASSERT_NE(scene->AddComponent(entity, TransformComponent{}), nullptr);
-        ASSERT_NE(scene->AddComponent(entity, MeshRendererComponent{}), nullptr);
+        ASSERT_NE(scene->add_component(entity, transform_component{}), nullptr);
+        ASSERT_NE(scene->add_component(entity, mesh_renderer_component{}), nullptr);
     }
-    ASSERT_NE(scene->AddComponent(match, VisibilityComponent{}), nullptr);
+    ASSERT_NE(scene->add_component(match, visibility_component{}), nullptr);
 
-    View<Write<TransformComponent, MeshRendererComponent>, Read<VisibilityComponent>> const view{scene.get()};
-    auto                                                                                    iterator = view.begin();
+    view<write<transform_component, mesh_renderer_component>, read<visibility_component>> const view{scene.get()};
+    auto                                                                                        iterator = view.begin();
     ASSERT_NE(iterator, view.end());
     auto [transform, renderer, visibility] = *iterator;
-    static_assert(std::is_same_v<decltype(transform), TransformComponent*>);
-    static_assert(std::is_same_v<decltype(renderer), MeshRendererComponent*>);
-    static_assert(std::is_same_v<decltype(visibility), VisibilityComponent const*>);
-    EXPECT_EQ(visibility, scene->GetComponent<VisibilityComponent>(match));
+    static_assert(std::is_same_v<decltype(transform), transform_component*>);
+    static_assert(std::is_same_v<decltype(renderer), mesh_renderer_component*>);
+    static_assert(std::is_same_v<decltype(visibility), visibility_component const*>);
+    EXPECT_EQ(visibility, scene->get_component<visibility_component>(match));
 
     transform->position.x = 2.0F;
-    renderer->meshId      = "mesh.test"_sid;
-    EXPECT_FLOAT_EQ(scene->GetComponent<TransformComponent>(match)->position.x, 2.0F);
-    EXPECT_EQ(scene->GetComponent<MeshRendererComponent>(match)->meshId, "mesh.test"_sid);
+    renderer->mesh_id     = "mesh.test"_sid;
+    EXPECT_FLOAT_EQ(scene->get_component<transform_component>(match)->position.x, 2.0F);
+    EXPECT_EQ(scene->get_component<mesh_renderer_component>(match)->mesh_id, "mesh.test"_sid);
     EXPECT_EQ(++iterator, view.end());
 }
 
 TEST(ViewTest, UnfilteredViewSkipsRetiredSlotsAndExposesRecycledVersions)
 {
-    auto       scene    = std::make_unique<scene::Scene>();
-    auto const retired  = scene->NewEntity();
-    auto const survivor = scene->NewEntity();
-    ASSERT_TRUE(scene->RetireEntity(retired));
-    View<EntityHandle> const view{scene.get()};
+    auto       scene    = std::make_unique<scene::scene>();
+    auto const retired  = scene->new_entity();
+    auto const survivor = scene->new_entity();
+    ASSERT_TRUE(scene->retire_entity(retired));
+    view<entity_handle> const view{scene.get()};
 
-    std::vector<EntityHandle> beforeReuse;
+    std::vector<entity_handle> before_reuse;
     for (auto entity : view)
     {
-        beforeReuse.push_back(entity);
+        before_reuse.push_back(entity);
     }
 
-    ASSERT_EQ(beforeReuse.size(), 3U);
-    ExpectEntity(beforeReuse[0], scene->sceneRoot);
-    ExpectEntity(beforeReuse[1], scene->activeCamera);
-    ExpectEntity(beforeReuse[2], survivor);
+    ASSERT_EQ(before_reuse.size(), 3U);
+    expect_entity(before_reuse[0], scene->scene_root);
+    expect_entity(before_reuse[1], scene->active_camera);
+    expect_entity(before_reuse[2], survivor);
 
-    auto const                replacement = scene->NewEntity();
-    std::vector<EntityHandle> afterReuse;
+    auto const                 replacement = scene->new_entity();
+    std::vector<entity_handle> after_reuse;
     for (auto entity : view)
     {
-        afterReuse.push_back(entity);
+        after_reuse.push_back(entity);
     }
 
-    ASSERT_EQ(afterReuse.size(), 4U);
-    ExpectEntity(afterReuse[0], scene->sceneRoot);
-    ExpectEntity(afterReuse[1], scene->activeCamera);
-    ExpectEntity(afterReuse[2], replacement);
-    ExpectEntity(afterReuse[3], survivor);
+    ASSERT_EQ(after_reuse.size(), 4U);
+    expect_entity(after_reuse[0], scene->scene_root);
+    expect_entity(after_reuse[1], scene->active_camera);
+    expect_entity(after_reuse[2], replacement);
+    expect_entity(after_reuse[3], survivor);
     EXPECT_EQ(replacement.index, retired.index);
     EXPECT_NE(replacement.version, retired.version);
 }
 
 TEST(ViewTest, IteratorsSupportEmptyRangesCopiesAndPostIncrement)
 {
-    auto                                  scene = std::make_unique<scene::Scene>();
-    View<Read<VisibilityComponent>> const emptyView{scene.get()};
+    auto                                   scene = std::make_unique<scene::scene>();
+    view<read<visibility_component>> const empty_view{scene.get()};
 
-    EXPECT_EQ(emptyView.begin(), emptyView.end());
-    EXPECT_EQ(emptyView.cbegin(), emptyView.cend());
+    EXPECT_EQ(empty_view.begin(), empty_view.end());
+    EXPECT_EQ(empty_view.cbegin(), empty_view.cend());
 
-    auto const   first  = scene->NewEntity();
-    auto const   second = scene->NewEntity();
-    View<> const view{scene.get()};
-    auto         iterator        = view.cbegin();
-    auto         independentCopy = iterator;
+    auto const   first  = scene->new_entity();
+    auto const   second = scene->new_entity();
+    view<> const view{scene.get()};
+    auto         iterator         = view.cbegin();
+    auto         independent_copy = iterator;
 
     auto previous = iterator++;
 
-    ExpectEntity(*previous, scene->sceneRoot);
-    ExpectEntity(*independentCopy, scene->sceneRoot);
-    ExpectEntity(*iterator, scene->activeCamera);
+    expect_entity(*previous, scene->scene_root);
+    expect_entity(*independent_copy, scene->scene_root);
+    expect_entity(*iterator, scene->active_camera);
 
     ++iterator;
 
-    ExpectEntity(*iterator, first);
+    expect_entity(*iterator, first);
 
     ++iterator;
 
-    ExpectEntity(*iterator, second);
+    expect_entity(*iterator, second);
 
     ++iterator;
 

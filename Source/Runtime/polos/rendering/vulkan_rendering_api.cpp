@@ -11,81 +11,81 @@
 namespace polos::rendering
 {
 
-RenderingApi* RenderingApi::sInstance{nullptr};
+rendering_api* rendering_api::s_instance{nullptr};
 
-auto RenderingApi::Get() -> RenderingApi&
+auto rendering_api::get() -> rendering_api&
 {
-    return *sInstance;
+    return *s_instance;
 }
 
-RenderingApi::RenderingApi(platform::IWindowSurface& tSurface)
-    : mWindowSurface{&tSurface}
+rendering_api::rendering_api(platform::i_window_surface& t_surface)
+    : m_window_surface{&t_surface}
 {
-    sInstance = this;
+    s_instance = this;
 
-    createRenderContext();
+    create_render_context_();
 }
 
-RenderingApi::~RenderingApi()
+rendering_api::~rendering_api()
 {
-    sInstance = nullptr;
+    s_instance = nullptr;
 }
 
-auto RenderingApi::Shutdown() -> void
+auto rendering_api::shutdown() -> void
 {
-    mDebugDrawQueue.Clear();
-    if (auto const result = mRenderContext->Shutdown(); !result.has_value())
+    m_debug_draw_queue.clear();
+    if (auto const result = m_render_context->shutdown(); !result.has_value())
     {
         LogWarn("{}", result.error());
     }
 }
 
-auto RenderingApi::BeginFrame() -> CommandBuffer*
+auto rendering_api::begin_frame() -> command_buffer*
 {
-    if (nullptr == mRenderContext)
+    if (nullptr == m_render_context)
     {
-        mDebugDrawQueue.Clear();
+        m_debug_draw_queue.clear();
         return nullptr;
     }
-    auto* cmdBuf = mRenderContext->BeginFrame();
-    if (cmdBuf == nullptr)
+    auto* cmd_buf = m_render_context->begin_frame();
+    if (cmd_buf == nullptr)
     {
-        mDebugDrawQueue.Clear();
+        m_debug_draw_queue.clear();
     }
-    return cmdBuf;
+    return cmd_buf;
 }
 
-auto RenderingApi::EndFrame() -> void
+auto rendering_api::end_frame() -> void
 {
-    if (nullptr != mRenderContext)
+    if (nullptr != m_render_context)
     {
-        lastStatistics = mRenderContext->EndFrame();
+        m_last_statistics = m_render_context->end_frame();
     }
-    mDebugDrawQueue.Clear();
+    m_debug_draw_queue.clear();
 }
 
-auto RenderingApi::GetLastFrameStatistics() -> FrameStatistics const&
+auto rendering_api::get_last_frame_statistics() -> frame_statistics const&
 {
-    return lastStatistics;
+    return m_last_statistics;
 }
 
-auto RenderingApi::GetDebugDrawQueue() -> DebugDrawQueue&
+auto rendering_api::get_debug_draw_queue() -> debug_draw_queue&
 {
-    return mDebugDrawQueue;
+    return m_debug_draw_queue;
 }
 
-void RenderingApi::createRenderContext()
+void rendering_api::create_render_context_()
 {
-    if (nullptr != mRenderContext)
+    if (nullptr != m_render_context)
     {
-        std::ignore = mRenderContext->Shutdown();
-        mRenderContext.reset();
+        std::ignore = m_render_context->shutdown();
+        m_render_context.reset();
     }
 
-    mRenderContext = std::make_shared<RenderContext>();
+    m_render_context = std::make_shared<render_context>();
 
-    auto result = mRenderContext->Initialize(*mWindowSurface);
-    PL_ASSERT(result.has_value(), "Could not initialize the Vulkan render context: {}", result.error().Message());
+    auto result = m_render_context->initialize(*m_window_surface);
+    PL_ASSERT(result.has_value(), "Could not initialize the Vulkan render context: {}", result.error().message());
 }
 
 }// namespace polos::rendering

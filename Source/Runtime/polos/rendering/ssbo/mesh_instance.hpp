@@ -15,15 +15,15 @@
 namespace polos::rendering
 {
 
-struct alignas(16) MeshInstance
+struct alignas(16) mesh_instance
 {
-    glm::vec3    position{0.0F};
-    uint32_t     parentId{kRootParentId};
-    glm::vec4    rotation{0.0F, 0.0F, 0.0F, 1.0F};// quat (x, y, z, w)
-    float        scale{1.0F};
-    MeshIndex    meshId{kInvalidMeshId};
-    TextureIndex texID{kDefaultTextureIndex};
-    float        tilingFactor{kDefaultTilingFactor};
+    glm::vec3     position{0.0F};
+    uint32_t      parent_id{kRootParentId};
+    glm::vec4     rotation{0.0F, 0.0F, 0.0F, 1.0F};// quat (x, y, z, w)
+    float         scale{1.0F};
+    mesh_index    mesh_id{kInvalidMeshId};
+    texture_index tex_id{kDefaultTextureIndex};
+    float         tiling_factor{kDefaultTilingFactor};
 };
 }// namespace polos::rendering
 

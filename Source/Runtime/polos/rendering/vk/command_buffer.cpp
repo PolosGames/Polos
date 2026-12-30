@@ -12,144 +12,133 @@
 namespace polos::rendering
 {
 
-CommandBuffer::CommandBuffer(VkCommandBuffer tHandle)
-    : mHandle{tHandle}
+command_buffer::command_buffer(VkCommandBuffer t_handle)
+    : m_handle{t_handle}
 {}
 
-CommandBuffer::operator bool() const
+command_buffer::operator bool() const
 {
-    return mHandle != VK_NULL_HANDLE;
+    return m_handle != VK_NULL_HANDLE;
 }
 
-auto CommandBuffer::GetHandle() const -> VkCommandBuffer
+auto command_buffer::get_handle() const -> VkCommandBuffer
 {
-    return mHandle;
+    return m_handle;
 }
 
-void CommandBuffer::BeginRenderPass(
-    VulkanRenderPass const&             tRenderPass,
-    VkFramebuffer                       tFramebuffer,
-    VkRect2D const&                     tRenderArea,
-    std::span<VkClearValue const> const tClearValues,
-    VkSubpassContents const             tContents)
+void command_buffer::begin_render_pass(
+    vulkan_render_pass const&           t_render_pass,
+    VkFramebuffer                       t_framebuffer,
+    VkRect2D const&                     t_render_area,
+    std::span<VkClearValue const> const t_clear_values,
+    VkSubpassContents const             t_contents)
 {
-    tRenderPass.Begin(*this, tFramebuffer, tRenderArea, tClearValues, tContents);
+    t_render_pass.begin(*this, t_framebuffer, t_render_area, t_clear_values, t_contents);
 }
 
-void CommandBuffer::beginRenderPass(VkRenderPassBeginInfo const& tInfo, VkSubpassContents const tContents) const
+void command_buffer::begin_render_pass_(VkRenderPassBeginInfo const& t_info, VkSubpassContents const t_contents) const
 {
-    vkCmdBeginRenderPass(mHandle, &tInfo, tContents);
+    vkCmdBeginRenderPass(m_handle, &t_info, t_contents);
 }
 
-void CommandBuffer::EndRenderPass() const
+void command_buffer::end_render_pass() const
 {
-    vkCmdEndRenderPass(mHandle);
+    vkCmdEndRenderPass(m_handle);
 }
 
-void CommandBuffer::SetScissor(VkRect2D const& tScissor) const
+void command_buffer::set_scissor(VkRect2D const& t_scissor) const
 {
-    vkCmdSetScissor(mHandle, 0U, 1U, &tScissor);
+    vkCmdSetScissor(m_handle, 0U, 1U, &t_scissor);
 }
 
-void CommandBuffer::SetViewport(VkViewport const& tViewport) const
+void command_buffer::set_viewport(VkViewport const& t_viewport) const
 {
-    vkCmdSetViewport(mHandle, 0U, 1U, &tViewport);
+    vkCmdSetViewport(m_handle, 0U, 1U, &t_viewport);
 }
 
-void CommandBuffer::BindPipeline(VkPipelineBindPoint const tBindPoint, VkPipeline tPipeline) const
+void command_buffer::bind_pipeline(VkPipelineBindPoint const t_bind_point, VkPipeline t_pipeline) const
 {
-    vkCmdBindPipeline(mHandle, tBindPoint, tPipeline);
+    vkCmdBindPipeline(m_handle, t_bind_point, t_pipeline);
 }
 
-void CommandBuffer::BindDescriptorSets(
-    VkPipelineBindPoint const              tBindPoint,
-    VkPipelineLayout                       tLayout,
-    std::uint32_t const                    tFirstSet,
-    std::span<VkDescriptorSet const> const tSets) const
+void command_buffer::bind_descriptor_sets(
+    VkPipelineBindPoint const              t_bind_point,
+    VkPipelineLayout                       t_layout,
+    std::uint32_t const                    t_first_set,
+    std::span<VkDescriptorSet const> const t_sets) const
 {
-    vkCmdBindDescriptorSets(mHandle, tBindPoint, tLayout, tFirstSet, ToVkSize(tSets.size()), tSets.data(), 0U, nullptr);
+    vkCmdBindDescriptorSets(m_handle, t_bind_point, t_layout, t_first_set, to_vk_size(t_sets.size()), t_sets.data(), 0U, nullptr);
 }
 
-void CommandBuffer::BindVertexBuffer(VkBuffer tBuffer, VkDeviceSize const tOffset, std::uint32_t const tBinding) const
+void command_buffer::bind_vertex_buffer(VkBuffer t_buffer, VkDeviceSize const t_offset, std::uint32_t const t_binding) const
 {
-    vkCmdBindVertexBuffers(mHandle, tBinding, 1U, &tBuffer, &tOffset);
+    vkCmdBindVertexBuffers(m_handle, t_binding, 1U, &t_buffer, &t_offset);
 }
 
-void CommandBuffer::BindIndexBuffer(VkBuffer tBuffer, VkDeviceSize const tOffset, VkIndexType const tIndexType) const
+void command_buffer::bind_index_buffer(VkBuffer t_buffer, VkDeviceSize const t_offset, VkIndexType const t_index_type) const
 {
-    vkCmdBindIndexBuffer(mHandle, tBuffer, tOffset, tIndexType);
+    vkCmdBindIndexBuffer(m_handle, t_buffer, t_offset, t_index_type);
 }
 
-void CommandBuffer::PushConstants(
-    VkPipelineLayout                 tLayout,
-    VkShaderStageFlags const         tStages,
-    std::uint32_t const              tOffset,
-    std::span<std::byte const> const tData) const
+void command_buffer::push_constants(
+    VkPipelineLayout                 t_layout,
+    VkShaderStageFlags const         t_stages,
+    std::uint32_t const              t_offset,
+    std::span<std::byte const> const t_data) const
 {
-    vkCmdPushConstants(mHandle, tLayout, tStages, tOffset, ToVkSize(tData.size()), tData.data());
+    vkCmdPushConstants(m_handle, t_layout, t_stages, t_offset, to_vk_size(t_data.size()), t_data.data());
 }
 
-void CommandBuffer::Dispatch(
-    std::uint32_t const tGroupCountX,
-    std::uint32_t const tGroupCountY,
-    std::uint32_t const tGroupCountZ) const
+void command_buffer::dispatch(std::uint32_t const t_group_count_x, std::uint32_t const t_group_count_y, std::uint32_t const t_group_count_z) const
 {
-    vkCmdDispatch(mHandle, tGroupCountX, tGroupCountY, tGroupCountZ);
+    vkCmdDispatch(m_handle, t_group_count_x, t_group_count_y, t_group_count_z);
 }
 
-void CommandBuffer::DrawIndexed(
-    std::uint32_t const tIndexCount,
-    std::uint32_t const tInstanceCount,
-    std::uint32_t const tFirstIndex,
-    std::int32_t const  tVertexOffset,
-    std::uint32_t const tFirstInstance) const
+void command_buffer::draw_indexed(
+    std::uint32_t const t_index_count,
+    std::uint32_t const t_instance_count,
+    std::uint32_t const t_first_index,
+    std::int32_t const  t_vertex_offset,
+    std::uint32_t const t_first_instance) const
 {
-    vkCmdDrawIndexed(mHandle, tIndexCount, tInstanceCount, tFirstIndex, tVertexOffset, tFirstInstance);
+    vkCmdDrawIndexed(m_handle, t_index_count, t_instance_count, t_first_index, t_vertex_offset, t_first_instance);
 }
 
-void CommandBuffer::DrawIndexedIndirect(
-    VkBuffer            tBuffer,
-    VkDeviceSize const  tOffset,
-    std::uint32_t const tDrawCount,
-    std::uint32_t const tStride) const
+void command_buffer::draw_indexed_indirect(VkBuffer t_buffer, VkDeviceSize const t_offset, std::uint32_t const t_draw_count, std::uint32_t const t_stride) const
 {
-    vkCmdDrawIndexedIndirect(mHandle, tBuffer, tOffset, tDrawCount, tStride);
+    vkCmdDrawIndexedIndirect(m_handle, t_buffer, t_offset, t_draw_count, t_stride);
 }
 
-void CommandBuffer::PipelineBarrier(
-    VkPipelineStageFlags const                   tSrcStages,
-    VkPipelineStageFlags const                   tDstStages,
-    std::span<VkBufferMemoryBarrier const> const tBufferBarriers,
-    std::span<VkImageMemoryBarrier const> const  tImageBarriers) const
+void command_buffer::pipeline_barrier(
+    VkPipelineStageFlags const                   t_src_stages,
+    VkPipelineStageFlags const                   t_dst_stages,
+    std::span<VkBufferMemoryBarrier const> const t_buffer_barriers,
+    std::span<VkImageMemoryBarrier const> const  t_image_barriers) const
 {
     vkCmdPipelineBarrier(
-        mHandle, tSrcStages, tDstStages, 0U, 0U, nullptr, ToVkSize(tBufferBarriers.size()), tBufferBarriers.data(),
-        ToVkSize(tImageBarriers.size()), tImageBarriers.data());
+        m_handle, t_src_stages, t_dst_stages, 0U, 0U, nullptr, to_vk_size(t_buffer_barriers.size()), t_buffer_barriers.data(),
+        to_vk_size(t_image_barriers.size()), t_image_barriers.data());
 }
 
-void CommandBuffer::PipelineBarrier2(DependencyInfo const& tInfo) const
+void command_buffer::pipeline_barrier2(dependency_info const& t_info) const
 {
-    VkDependencyInfo const& info = tInfo.GetInfo();
-    vkCmdPipelineBarrier2(mHandle, &info);
+    VkDependencyInfo const& info = t_info.get_info();
+    vkCmdPipelineBarrier2(m_handle, &info);
 }
 
-void CommandBuffer::CopyBuffer(VkBuffer tSource, VkBuffer tDestination, VkBufferCopy const& tRegion) const
+void command_buffer::copy_buffer(VkBuffer t_source, VkBuffer t_destination, VkBufferCopy const& t_region) const
 {
-    vkCmdCopyBuffer(mHandle, tSource, tDestination, 1U, &tRegion);
+    vkCmdCopyBuffer(m_handle, t_source, t_destination, 1U, &t_region);
 }
 
-void CommandBuffer::CopyBufferToImage(
-    VkBuffer                 tSource,
-    VkImage                  tDestination,
-    VkImageLayout const      tLayout,
-    VkBufferImageCopy const& tRegion) const
+void command_buffer::copy_buffer_to_image(VkBuffer t_source, VkImage t_destination, VkImageLayout const t_layout, VkBufferImageCopy const& t_region) const
 {
-    vkCmdCopyBufferToImage(mHandle, tSource, tDestination, tLayout, 1U, &tRegion);
+    vkCmdCopyBufferToImage(m_handle, t_source, t_destination, t_layout, 1U, &t_region);
 }
 
-void CommandBuffer::BlitImage2(VkBlitImageInfo2 const& tInfo) const
+void command_buffer::blit_image2(VkBlitImageInfo2 const& t_info) const
 {
-    vkCmdBlitImage2(mHandle, &tInfo);
+    vkCmdBlitImage2(m_handle, &t_info);
 }
 
 }// namespace polos::rendering

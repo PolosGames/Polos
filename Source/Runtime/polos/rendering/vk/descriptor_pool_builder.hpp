@@ -15,38 +15,38 @@
 namespace polos::rendering
 {
 
-class DescriptorPoolBuilder
+class descriptor_pool_builder
 {
 public:
-    class SetDefinition
+    class set_definition
     {
     public:
-        auto AddBinding(VkDescriptorSetLayoutBinding tBinding) -> SetDefinition&;
-        auto SetLayoutFlags(VkDescriptorSetLayoutCreateFlags tFlags) -> SetDefinition&;
-        auto SetLayoutNext(void const* tNext) -> SetDefinition&;
-        auto SetAllocationNext(void const* tNext) -> SetDefinition&;
+        auto add_binding(VkDescriptorSetLayoutBinding t_binding) -> set_definition&;
+        auto set_layout_flags(VkDescriptorSetLayoutCreateFlags t_flags) -> set_definition&;
+        auto set_layout_next(void const* t_next) -> set_definition&;
+        auto set_allocation_next(void const* t_next) -> set_definition&;
     private:
-        friend class DescriptorPoolBuilder;
+        friend class descriptor_pool_builder;
 
-        std::vector<VkDescriptorSetLayoutBinding> mBindings;
-        std::uint32_t                             mCount{1U};
-        VkDescriptorSetLayoutCreateFlags          mLayoutFlags{0U};
-        void const*                               mLayoutNext{nullptr};
-        void const*                               mAllocationNext{nullptr};
+        std::vector<VkDescriptorSetLayoutBinding> m_bindings;
+        std::uint32_t                             m_count{1U};
+        VkDescriptorSetLayoutCreateFlags          m_layout_flags{0U};
+        void const*                               m_layout_next{nullptr};
+        void const*                               m_allocation_next{nullptr};
     };
 
-    void SetFlags(VkDescriptorPoolCreateFlags tFlags);
-    void AddPoolSize(VkDescriptorType tType, std::uint32_t tCount);
+    void set_flags(VkDescriptorPoolCreateFlags t_flags);
+    void add_pool_size(VkDescriptorType t_type, std::uint32_t t_count);
 
-    auto AddSet(std::uint32_t tCount = 1U) -> SetDefinition&;
+    auto add_set(std::uint32_t t_count = 1U) -> set_definition&;
 
-    [[nodiscard]] auto Finalize() const -> DescriptorPool;
+    [[nodiscard]] auto finalize() const -> descriptor_pool;
 private:
-    VkDescriptorPoolCreateFlags       mFlags{0U};
-    std::vector<VkDescriptorPoolSize> mPoolSizes;
-    std::deque<SetDefinition>         mSets;
+    VkDescriptorPoolCreateFlags       m_flags{0U};
+    std::vector<VkDescriptorPoolSize> m_pool_sizes;
+    std::deque<set_definition>        m_sets;
 };
 
-}
+}// namespace polos::rendering
 
 #endif

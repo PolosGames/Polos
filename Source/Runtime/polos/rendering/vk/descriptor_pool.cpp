@@ -15,157 +15,147 @@
 namespace polos::rendering
 {
 
-DescriptorPool::DescriptorPool(
-    std::span<VkDescriptorPoolSize const> tPoolSizes,
-    uint32_t const                        tMaxSets,
-    VkDescriptorPoolCreateFlags const     tFlags)
-    : mDevice{VulkanDevice::Get().logiDevice}
+descriptor_pool::descriptor_pool(std::span<VkDescriptorPoolSize const> t_pool_sizes, uint32_t const t_max_sets, VkDescriptorPoolCreateFlags const t_flags)
+    : m_device{vulkan_device::get().logi_device}
 {
-    VkDescriptorPoolCreateInfo const poolInfo{
+    VkDescriptorPoolCreateInfo const pool_info{
         .sType         = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
         .pNext         = nullptr,
-        .flags         = tFlags,
-        .maxSets       = tMaxSets,
-        .poolSizeCount = ToVkSize(tPoolSizes.size()),
-        .pPoolSizes    = tPoolSizes.data(),
+        .flags         = t_flags,
+        .maxSets       = t_max_sets,
+        .poolSizeCount = to_vk_size(t_pool_sizes.size()),
+        .pPoolSizes    = t_pool_sizes.data(),
     };
 
-    PL_ASSERT(
-        VK_SUCCESS == vkCreateDescriptorPool(mDevice, &poolInfo, nullptr, &mPool), "Failed to create descriptor pool");
+    PL_ASSERT(VK_SUCCESS == vkCreateDescriptorPool(m_device, &pool_info, nullptr, &m_pool), "Failed to create descriptor pool");
 }
 
-DescriptorPool::DescriptorPool(DescriptorPool&& tOther)
-    : mDevice{std::exchange(tOther.mDevice, VK_NULL_HANDLE)},
-      mPool{std::exchange(tOther.mPool, VK_NULL_HANDLE)},
-      mSetGroups{std::move(tOther.mSetGroups)}
+descriptor_pool::descriptor_pool(descriptor_pool&& t_other)
+    : m_device{std::exchange(t_other.m_device, VK_NULL_HANDLE)},
+      m_pool{std::exchange(t_other.m_pool, VK_NULL_HANDLE)},
+      m_set_groups{std::move(t_other.m_set_groups)}
 {}
 
-DescriptorPool& DescriptorPool::operator=(DescriptorPool&& tOther)
+descriptor_pool& descriptor_pool::operator=(descriptor_pool&& t_other)
 {
-    if (this != &tOther)
+    if (this != &t_other)
     {
-        reset();
+        reset_();
 
-        mDevice    = std::exchange(tOther.mDevice, VK_NULL_HANDLE);
-        mPool      = std::exchange(tOther.mPool, VK_NULL_HANDLE);
-        mSetGroups = std::move(tOther.mSetGroups);
+        m_device     = std::exchange(t_other.m_device, VK_NULL_HANDLE);
+        m_pool       = std::exchange(t_other.m_pool, VK_NULL_HANDLE);
+        m_set_groups = std::move(t_other.m_set_groups);
     }
 
     return *this;
 }
 
-DescriptorPool::~DescriptorPool()
+descriptor_pool::~descriptor_pool()
 {
-    reset();
+    reset_();
 }
 
-void DescriptorPool::reset()
+void descriptor_pool::reset_()
 {
-    if (VK_NULL_HANDLE == mDevice)
+    if (VK_NULL_HANDLE == m_device)
     {
         return;
     }
 
-    vkDestroyDescriptorPool(mDevice, std::exchange(mPool, VK_NULL_HANDLE), nullptr);
+    vkDestroyDescriptorPool(m_device, std::exchange(m_pool, VK_NULL_HANDLE), nullptr);
 
-    for (auto& group : mSetGroups)
+    for (auto& group : m_set_groups)
     {
         for (auto const& set : group.sets)
         {
-            set->mHandle = VK_NULL_HANDLE;
+            set->m_handle = VK_NULL_HANDLE;
         }
 
-        vkDestroyDescriptorSetLayout(mDevice, group.layout, nullptr);
+        vkDestroyDescriptorSetLayout(m_device, group.layout, nullptr);
     }
 
-    mSetGroups.clear();
-    mDevice = VK_NULL_HANDLE;
+    m_set_groups.clear();
+    m_device = VK_NULL_HANDLE;
 }
 
-void DescriptorPool::createSet(
-    std::span<VkDescriptorSetLayoutBinding const> const tBindings,
-    std::uint32_t const                                 tSetCount,
-    VkDescriptorSetLayoutCreateFlags const              tLayoutFlags,
-    void const* const                                   tLayoutNext,
-    void const* const                                   tAllocationNext)
+void descriptor_pool::create_set_(
+    std::span<VkDescriptorSetLayoutBinding const> const t_bindings,
+    std::uint32_t const                                 t_set_count,
+    VkDescriptorSetLayoutCreateFlags const              t_layout_flags,
+    void const* const                                   t_layout_next,
+    void const* const                                   t_allocation_next)
 {
-    VkDescriptorSetLayoutCreateInfo const layoutInfo{
+    VkDescriptorSetLayoutCreateInfo const layout_info{
         .sType        = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
-        .pNext        = tLayoutNext,
-        .flags        = tLayoutFlags,
-        .bindingCount = ToVkSize(tBindings.size()),
-        .pBindings    = tBindings.data(),
+        .pNext        = t_layout_next,
+        .flags        = t_layout_flags,
+        .bindingCount = to_vk_size(t_bindings.size()),
+        .pBindings    = t_bindings.data(),
     };
 
-    auto& group = mSetGroups.emplace_back();
-    group.bindings.reserve(tBindings.size());
-    for (auto const& binding : tBindings)
+    auto& group = m_set_groups.emplace_back();
+    group.bindings.reserve(t_bindings.size());
+    for (auto const& vk_binding : t_bindings)
     {
         group.bindings.push_back(
-            Binding{
-                .index = binding.binding,
-                .type  = binding.descriptorType,
+            binding{
+                .index = vk_binding.binding,
+                .type  = vk_binding.descriptorType,
             });
     }
 
-    PL_ASSERT(
-        VK_SUCCESS == vkCreateDescriptorSetLayout(mDevice, &layoutInfo, nullptr, &group.layout),
-        "Failed to create descriptor set layout");
+    PL_ASSERT(VK_SUCCESS == vkCreateDescriptorSetLayout(m_device, &layout_info, nullptr, &group.layout), "Failed to create descriptor set layout");
 
-    std::vector<VkDescriptorSetLayout> const layouts(tSetCount, group.layout);
-    std::vector<VkDescriptorSet>             handles(tSetCount);
+    std::vector<VkDescriptorSetLayout> const layouts(t_set_count, group.layout);
+    std::vector<VkDescriptorSet>             handles(t_set_count);
 
-    VkDescriptorSetAllocateInfo const allocateInfo{
+    VkDescriptorSetAllocateInfo const allocate_info{
         .sType              = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
-        .pNext              = tAllocationNext,
-        .descriptorPool     = mPool,
-        .descriptorSetCount = tSetCount,
+        .pNext              = t_allocation_next,
+        .descriptorPool     = m_pool,
+        .descriptorSetCount = t_set_count,
         .pSetLayouts        = layouts.data(),
     };
 
-    PL_ASSERT(
-        VK_SUCCESS == vkAllocateDescriptorSets(mDevice, &allocateInfo, handles.data()),
-        "Failed to allocate descriptor sets");
+    PL_ASSERT(VK_SUCCESS == vkAllocateDescriptorSets(m_device, &allocate_info, handles.data()), "Failed to allocate descriptor sets");
 
-    group.sets.reserve(tSetCount);
+    group.sets.reserve(t_set_count);
     for (auto* handle : handles)
     {
-        group.sets.push_back(std::shared_ptr<DescriptorSet>{new DescriptorSet{handle, group.bindings.size()}});
+        group.sets.push_back(std::shared_ptr<descriptor_set>{new descriptor_set{handle, group.bindings.size()}});
     }
 }
 
-auto DescriptorPool::GetSet(std::uint32_t const tSetIndex, std::uint32_t const tFrameSlot) const
-    -> std::weak_ptr<DescriptorSet>
+auto descriptor_pool::get_set(std::uint32_t const t_set_index, std::uint32_t const t_frame_slot) const -> std::weak_ptr<descriptor_set>
 {
-    return mSetGroups[tSetIndex].sets[tFrameSlot];
+    return m_set_groups[t_set_index].sets[t_frame_slot];
 }
 
-auto DescriptorPool::GetSetHandle(std::uint32_t const tSetIndex, std::uint32_t const tFrameSlot) const
-    -> VkDescriptorSet
+auto descriptor_pool::get_set_handle(std::uint32_t const t_set_index, std::uint32_t const t_frame_slot) const -> VkDescriptorSet
 {
-    return mSetGroups[tSetIndex].sets[tFrameSlot]->mHandle;
+    return m_set_groups[t_set_index].sets[t_frame_slot]->m_handle;
 }
 
-auto DescriptorPool::GetSetLayoutAtIndex(std::uint32_t const tSetIndex) const -> VkDescriptorSetLayout
+auto descriptor_pool::get_set_layout_at_index(std::uint32_t const t_set_index) const -> VkDescriptorSetLayout
 {
-    return mSetGroups[tSetIndex].layout;
+    return m_set_groups[t_set_index].layout;
 }
 
-void DescriptorPool::UpdateBuffers(
-    std::uint32_t const                        tSetIndex,
-    std::uint32_t const                        tFrameSlot,
-    std::initializer_list<BufferBinding> const tBindings) const
+void descriptor_pool::update_buffers(
+    std::uint32_t const                         t_set_index,
+    std::uint32_t const                         t_frame_slot,
+    std::initializer_list<buffer_binding> const t_bindings) const
 {
-    auto const&                       group          = mSetGroups[tSetIndex];
-    auto const&                       set            = group.sets[tFrameSlot];
-    auto const&                       layoutBindings = group.bindings;
+    auto const&                       group           = m_set_groups[t_set_index];
+    auto const&                       set             = group.sets[t_frame_slot];
+    auto const&                       layout_bindings = group.bindings;
     std::vector<VkWriteDescriptorSet> writes;
 
-    for (auto const& input : tBindings)
+    for (auto const& input : t_bindings)
     {
-        auto const binding = std::ranges::find(layoutBindings, input.binding, &Binding::index);
+        auto const binding = std::ranges::find(layout_bindings, input.binding, &binding::index);
 
-        auto& bound = set->mBufferBindings[static_cast<std::size_t>(binding - layoutBindings.begin())];
+        auto& bound = set->m_buffer_bindings[static_cast<std::size_t>(binding - layout_bindings.begin())];
         if (bound.buffer == input.buffer && bound.offset == input.offset && bound.range == input.range)
         {
             continue;
@@ -173,7 +163,7 @@ void DescriptorPool::UpdateBuffers(
 
         if (writes.empty())
         {
-            writes.reserve(tBindings.size());
+            writes.reserve(t_bindings.size());
         }
 
         bound = {
@@ -185,7 +175,7 @@ void DescriptorPool::UpdateBuffers(
         writes.push_back({
             .sType            = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
             .pNext            = nullptr,
-            .dstSet           = set->mHandle,
+            .dstSet           = set->m_handle,
             .dstBinding       = input.binding,
             .dstArrayElement  = 0U,
             .descriptorCount  = 1U,
@@ -198,35 +188,35 @@ void DescriptorPool::UpdateBuffers(
 
     if (!writes.empty())
     {
-        vkUpdateDescriptorSets(mDevice, ToVkSize(writes.size()), writes.data(), 0U, nullptr);
+        vkUpdateDescriptorSets(m_device, to_vk_size(writes.size()), writes.data(), 0U, nullptr);
     }
 }
 
-void DescriptorPool::UpdateImage(
-    std::uint32_t const          tSetIndex,
-    std::uint32_t const          tBinding,
-    std::uint32_t const          tArrayElement,
-    VkDescriptorImageInfo const& tImage,
-    std::uint32_t const          tFrameSlot) const
+void descriptor_pool::update_image(
+    std::uint32_t const          t_set_index,
+    std::uint32_t const          t_binding,
+    std::uint32_t const          t_array_element,
+    VkDescriptorImageInfo const& t_image,
+    std::uint32_t const          t_frame_slot) const
 {
-    auto* const set = GetSetHandle(tSetIndex, tFrameSlot);
+    auto* const set = get_set_handle(t_set_index, t_frame_slot);
 
-    auto const&                layoutBindings = mSetGroups[tSetIndex].bindings;
-    auto const                 binding        = std::ranges::find(layoutBindings, tBinding, &Binding::index);
+    auto const&                layout_bindings = m_set_groups[t_set_index].bindings;
+    auto const                 binding         = std::ranges::find(layout_bindings, t_binding, &binding::index);
     VkWriteDescriptorSet const write{
         .sType            = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
         .pNext            = nullptr,
         .dstSet           = set,
-        .dstBinding       = tBinding,
-        .dstArrayElement  = tArrayElement,
+        .dstBinding       = t_binding,
+        .dstArrayElement  = t_array_element,
         .descriptorCount  = 1U,
         .descriptorType   = binding->type,
-        .pImageInfo       = &tImage,
+        .pImageInfo       = &t_image,
         .pBufferInfo      = nullptr,
         .pTexelBufferView = nullptr,
     };
 
-    vkUpdateDescriptorSets(mDevice, 1U, &write, 0U, nullptr);
+    vkUpdateDescriptorSets(m_device, 1U, &write, 0U, nullptr);
 }
 
 }// namespace polos::rendering

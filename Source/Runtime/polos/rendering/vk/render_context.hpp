@@ -29,7 +29,7 @@ class VkCtx;
 
 namespace polos::platform
 {
-class PlatformManager;
+class platform_manager;
 }// namespace polos::platform
 
 namespace polos::ecs
@@ -39,80 +39,80 @@ namespace polos::ecs
 namespace polos::rendering
 {
 
-class VulkanContext;
-class VulkanDevice;
-class VulkanSwapchain;
-class RenderCompositor;
-class TextureCache;
-class MeshCache;
-class MaterialCache;
-class ModelCache;
+class vulkan_context;
+class vulkan_device;
+class vulkan_swapchain;
+class render_compositor;
+class texture_cache;
+class mesh_cache;
+class material_cache;
+class model_cache;
 
-class POLOS_API RenderContext : public IRenderContext
+class POLOS_API render_context : public i_render_context
 {
 public:
-    [[nodiscard]] static auto Get() -> RenderContext&;
+    [[nodiscard]] static auto get() -> render_context&;
 
-    RenderContext();
-    ~RenderContext() override;
-    RenderContext(RenderContext&&)            = delete;
-    RenderContext(RenderContext&)             = delete;
-    RenderContext& operator=(RenderContext&&) = delete;
-    RenderContext& operator=(RenderContext&)  = delete;
+    render_context();
+    ~render_context() override;
+    render_context(render_context&&)            = delete;
+    render_context(render_context&)             = delete;
+    render_context& operator=(render_context&&) = delete;
+    render_context& operator=(render_context&)  = delete;
 
-    auto Initialize(platform::IWindowSurface& tSurface) -> Result<void> override;
-    auto Shutdown() -> Result<void> override;
+    auto initialize(platform::i_window_surface& t_surface) -> result<void> override;
+    auto shutdown() -> result<void> override;
 
-    auto BeginFrame() -> CommandBuffer* override;
-    auto EndFrame() -> FrameStatistics override;
+    auto begin_frame() -> command_buffer* override;
+    auto end_frame() -> frame_statistics override;
 
-    [[nodiscard]] auto IsInitialized() -> bool;
+    [[nodiscard]] auto is_initialized() -> bool;
 
-    [[nodiscard]] auto BeginSingleTimeCommands() -> CommandBuffer;
-    [[nodiscard]] auto EndSingleTimeCommands(CommandBuffer& tCmdBuf) -> bool;
+    [[nodiscard]] auto begin_single_time_commands() -> command_buffer;
+    [[nodiscard]] auto end_single_time_commands(command_buffer& t_cmd_buf) -> bool;
 
 #if defined(ENABLE_PROFILING)
-    auto GetGpuProfileContext() -> tracy::VkCtx*;
+    auto get_gpu_profile_context() -> tracy::VkCtx*;
 #endif
 private:
-    friend class platform::PlatformManager;
-    static RenderContext* sRenderContext;
+    friend class platform::platform_manager;
+    static render_context* s_render_context;
 
-    auto createSwapchain(platform::FramebufferSize const& tFbSize) -> Result<void>;
-    auto destroySwapchain() -> void;
-    auto recreateSwapchain(platform::FramebufferSize const& tFbSize) -> void;
-    auto createFrameResources() -> Result<void>;
-    auto destroyFrameResources() -> void;
+    auto create_swapchain_(platform::framebuffer_size const& t_fb_size) -> result<void>;
+    auto destroy_swapchain_() -> void;
+    auto recreate_swapchain_(platform::framebuffer_size const& t_fb_size) -> void;
+    auto create_frame_resources_() -> result<void>;
+    auto destroy_frame_resources_() -> void;
 
-    platform::IWindowSurface*         mWindowSurface{nullptr};
-    std::unique_ptr<VulkanContext>    mContext;
-    std::unique_ptr<VulkanDevice>     mDevice;
-    std::unique_ptr<VulkanSwapchain>  mSwapchain;
-    std::unique_ptr<TextureCache>     mTextureCache;
-    std::unique_ptr<RenderCompositor> mRenderCompositor;
-    std::unique_ptr<MeshCache>        mMeshCache;
-    std::unique_ptr<MaterialCache>    mMaterialCache;
-    std::unique_ptr<ModelCache>       mModelCache;
+    platform::i_window_surface*        m_window_surface{nullptr};
+    std::unique_ptr<vulkan_context>    m_context;
+    std::unique_ptr<vulkan_device>     m_device;
+    std::unique_ptr<vulkan_swapchain>  m_swapchain;
+    std::unique_ptr<texture_cache>     m_texture_cache;
+    std::unique_ptr<render_compositor> m_render_compositor;
+    std::unique_ptr<mesh_cache>        m_mesh_cache;
+    std::unique_ptr<material_cache>    m_material_cache;
+    std::unique_ptr<model_cache>       m_model_cache;
 
-    std::array<VkFence, Settings::kMaxFramesInFlight>     mFrameFences{};
-    std::array<VkSemaphore, Settings::kMaxFramesInFlight> mAcqSemaphores{};
-    std::vector<VkSemaphore>                              mSubmitSemaphores;
-    std::uint32_t                                         mCurrentFrameIndex{0U};
-    std::uint32_t                                         mSwapchainImageIndex{0U};
+    std::array<VkFence, settings::kMaxFramesInFlight>     m_frame_fences{};
+    std::array<VkSemaphore, settings::kMaxFramesInFlight> m_acq_semaphores{};
+    std::vector<VkSemaphore>                              m_submit_semaphores;
+    std::uint32_t                                         m_current_frame_index{0U};
+    std::uint32_t                                         m_swapchain_image_index{0U};
 
-    std::array<FrameData, Settings::kMaxFramesInFlight> mFrameData;
+    std::array<frame_data, settings::kMaxFramesInFlight> m_frame_data;
 
-    std::array<SubsystemEntry, 9U> mSubsystems{};
-    std::size_t                    mInitializedSubsystems{0U};
+    std::array<subsystem_entry, 9U> m_subsystems{};
+    std::size_t                     m_initialized_subsystems{0U};
 
 #if defined(ENABLE_PROFILING)
-    tracy::VkCtx* mGpuProfileContext{nullptr};
+    tracy::VkCtx* m_gpu_profile_context{nullptr};
 #endif
 
-    bool mNeedsSwapchainRebuild{false};
+    bool m_needs_swapchain_rebuild{false};
 
-    bool mIsInitialized{false};
-    bool mIsRecording{false};
+    bool m_is_initialized{false};
+    bool m_is_recording{false};
 };
 
 }// namespace polos::rendering

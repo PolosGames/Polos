@@ -33,86 +33,86 @@
 namespace polos::core
 {
 
-MainLoop::MainLoop()
+main_loop::main_loop()
 {
     LogInfo("MainLoop constructed!");
 
     using namespace polos::communication;
 
-    Subscribe<platform::WindowClose>([this](platform::WindowClose&) {
-        on_window_close();
+    subscribe<platform::window_close>([this](platform::window_close&) {
+        on_window_close_();
     });
 
-    Subscribe<EngineTerminate>([this](EngineTerminate&) {
-        on_engine_terminate();
+    subscribe<engine_terminate>([this](engine_terminate&) {
+        on_engine_terminate_();
     });
 }
 
-void MainLoop::Run() const
+void main_loop::run() const
 {
-    TimePoint start = utils::GetTimeNow();
+    time_point start = utils::get_time_now();
 #if !defined(ENABLE_PROFILING)
     // constexpr std::int32_t const kTargetFrames{120};
     // constexpr Duration const     kTimestep{1_sec / kTargetFrames};
 #endif
 
-    ecs::SystemRegistry& systems = ecs::SystemRegistry::Get();
-    systems.Register([system = ecs::EditorCameraSystem{}](scene::Scene* tScene, float tDeltaTime) mutable {
-        system.Update(tScene, tDeltaTime, platform::PlatformManager::Get().GetMainWindow());
+    ecs::system_registry& systems = ecs::system_registry::get();
+    systems.register_system([system = ecs::editor_camera_system{}](scene::scene* t_scene, float t_delta_time) mutable {
+        system.update(t_scene, t_delta_time, platform::platform_manager::get().get_main_window());
     });
-    systems.Register([system = ecs::CameraViewProjectionSystem{}](scene::Scene* tScene, float) mutable {
-        system.Update(tScene);
+    systems.register_system([system = ecs::camera_view_projection_system{}](scene::scene* t_scene, float) mutable {
+        system.update(t_scene);
     });
-    systems.Register([system = ecs::MeshInstanceSyncSystem{}](scene::Scene* tScene, float) mutable {
-        system.Update(tScene);
+    systems.register_system([system = ecs::mesh_instance_sync_system{}](scene::scene* t_scene, float) mutable {
+        system.update(t_scene);
     });
-    systems.Register([system = ecs::LightCollectionSystem{}](scene::Scene* tScene, float) mutable {
-        system.Update(tScene);
+    systems.register_system([system = ecs::light_collection_system{}](scene::scene* t_scene, float) mutable {
+        system.update(t_scene);
     });
 
-    while (mIsRunning)
+    while (m_is_running)
     {
         POLOS_PROFILE_ZONE("Engine frame");
-        auto const current_time       = utils::GetTimeNow();
-        auto const delta_time_in_secs = utils::ConvertToSeconds(current_time - start);
+        auto const current_time       = utils::get_time_now();
+        auto const delta_time_in_secs = utils::convert_to_seconds(current_time - start);
         start                         = current_time;
 
         {
             POLOS_PROFILE_ZONE("Engine update callbacks");
-            communication::DispatchNow<EngineUpdate>(delta_time_in_secs);
+            communication::dispatch_now<engine_update>(delta_time_in_secs);
         }
-        if (!mIsRunning)
+        if (!m_is_running)
         {
             break;
         }
-        auto* scene = scene::SceneManager::Get().GetCurrentScene();
+        auto* scene = scene::scene_manager::get().get_current_scene();
         {
             POLOS_PROFILE_ZONE("ECS system updates");
-            systems.UpdateAll(scene, delta_time_in_secs);
+            systems.update_all(scene, delta_time_in_secs);
         }
 
-        auto const frameReady = rendering::RenderingApi::Get().BeginFrame() != nullptr;
+        auto const frame_ready = rendering::rendering_api::get().begin_frame() != nullptr;
         if (nullptr != scene)
         {
-            scene->ClearDirtyEntities();
+            scene->clear_dirty_entities();
         }
-        if (frameReady)
+        if (frame_ready)
         {
             {
                 POLOS_PROFILE_ZONE("Render update callbacks");
-                communication::DispatchNow<rendering::RenderUpdate>(delta_time_in_secs);
+                communication::dispatch_now<rendering::render_update>(delta_time_in_secs);
             }
 
-            rendering::RenderingApi::Get().EndFrame();
+            rendering::rendering_api::get().end_frame();
             POLOS_PROFILE_FRAME();
-            communication::DispatchNow<EndFrame>();
+            communication::dispatch_now<end_frame>();
         }
 
         {
             POLOS_PROFILE_ZONE("Deferred events and input");
-            platform::PlatformManager::Get().ProcessWindowEvents(!frameReady);
-            communication::DispatchNow<input::ProcessInput>();
-            communication::DispatchDeferredEvents();
+            platform::platform_manager::get().process_window_events(!frame_ready);
+            communication::dispatch_now<input::process_input>();
+            communication::dispatch_deferred_events();
         }
 
 
@@ -131,14 +131,14 @@ void MainLoop::Run() const
 #endif
 }
 
-void MainLoop::on_window_close()
+void main_loop::on_window_close_()
 {
-    mIsRunning = false;
+    m_is_running = false;
 }
 
-void MainLoop::on_engine_terminate()
+void main_loop::on_engine_terminate_()
 {
-    mIsRunning = false;
+    m_is_running = false;
 }
 
 }// namespace polos::core

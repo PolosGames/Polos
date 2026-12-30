@@ -12,114 +12,114 @@ namespace polos::scene
 {
 namespace
 {
-auto ExpectEntity(ecs::EntityHandle const tActual, ecs::EntityHandle const tExpected) -> void
+auto expect_entity(ecs::entity_handle const t_actual, ecs::entity_handle const t_expected) -> void
 {
-    EXPECT_EQ(tActual.index, tExpected.index);
-    EXPECT_EQ(tActual.version, tExpected.version);
+    EXPECT_EQ(t_actual.index, t_expected.index);
+    EXPECT_EQ(t_actual.version, t_expected.version);
 }
 
 TEST(SceneGraph, LinksAndMiddleSiblingRemoval)
 {
-    SceneGraph         graph;
-    ecs::EntityHandle const a{1U, 3U};
-    ecs::EntityHandle const b{2U, 4U};
-    ecs::EntityHandle const c{3U, 5U};
-    auto const         handleA = graph.AddChild(0U, a);
-    auto const         handleB = graph.AddChild(0U, b);
-    auto const         handleC = graph.AddChild(0U, c);
-    ExpectEntity(graph.GetChild(0U), c);
-    ExpectEntity(graph.GetNextSibling(handleC), b);
-    ExpectEntity(graph.GetNextSibling(handleB), a);
-    ExpectEntity(graph.GetParent(handleA), (ecs::EntityHandle{0U, 0U}));
+    scene_graph              graph;
+    ecs::entity_handle const a{1U, 3U};
+    ecs::entity_handle const b{2U, 4U};
+    ecs::entity_handle const c{3U, 5U};
+    auto const               handle_a = graph.add_child(0U, a);
+    auto const               handle_b = graph.add_child(0U, b);
+    auto const               handle_c = graph.add_child(0U, c);
+    expect_entity(graph.get_child(0U), c);
+    expect_entity(graph.get_next_sibling(handle_c), b);
+    expect_entity(graph.get_next_sibling(handle_b), a);
+    expect_entity(graph.get_parent(handle_a), (ecs::entity_handle{0U, 0U}));
 
-    EXPECT_EQ(graph.RetireNode(handleB), 1U);
+    EXPECT_EQ(graph.retire_node(handle_b), 1U);
 
-    ExpectEntity(graph.GetNextSibling(handleC), a);
+    expect_entity(graph.get_next_sibling(handle_c), a);
 
-    EXPECT_EQ(graph.RetireNode(handleC), 1U);
+    EXPECT_EQ(graph.retire_node(handle_c), 1U);
 
-    ExpectEntity(graph.GetChild(0U), a);
+    expect_entity(graph.get_child(0U), a);
 
-    EXPECT_EQ(graph.RetireNode(handleA), 1U);
+    EXPECT_EQ(graph.retire_node(handle_a), 1U);
 
-    ExpectEntity(graph.GetChild(0U), ecs::kInvalidEntityHandle);
+    expect_entity(graph.get_child(0U), ecs::kInvalidEntityHandle);
 }
 
 TEST(SceneGraph, SubtreeRemovalAndStaleHandles)
 {
-    SceneGraph graph;
-    auto const a = graph.AddChild(0U, {1U, 0U});
-    auto const b = graph.AddChild(a, {2U, 0U});
+    scene_graph graph;
+    auto const  a = graph.add_child(0U, {1U, 0U});
+    auto const  b = graph.add_child(a, {2U, 0U});
 
-    ASSERT_NE(graph.AddChild(b, {3U, 0U}), kInvalidSceneGraphHandle);
+    ASSERT_NE(graph.add_child(b, {3U, 0U}), kInvalidSceneGraphHandle);
 
-    auto const sibling = graph.AddChild(0U, {4U, 0U});
+    auto const sibling = graph.add_child(0U, {4U, 0U});
 
-    EXPECT_EQ(graph.RetireNode(a), 3U);
+    EXPECT_EQ(graph.retire_node(a), 3U);
 
-    auto const reused = graph.AddChild(0U, {5U, 7U});
+    auto const reused = graph.add_child(0U, {5U, 7U});
 
     EXPECT_NE(reused, a);
-    EXPECT_EQ(graph.RetireNode(a), 0U);
-    EXPECT_EQ(graph.AddChild(a, {6U, 0U}), kInvalidSceneGraphHandle);
+    EXPECT_EQ(graph.retire_node(a), 0U);
+    EXPECT_EQ(graph.add_child(a, {6U, 0U}), kInvalidSceneGraphHandle);
 
-    ExpectEntity(graph.GetParent(a), ecs::kInvalidEntityHandle);
-    ExpectEntity(graph.GetChild(b), ecs::kInvalidEntityHandle);
-    ExpectEntity(graph.GetParent(sibling), (ecs::EntityHandle{0U, 0U}));
+    expect_entity(graph.get_parent(a), ecs::kInvalidEntityHandle);
+    expect_entity(graph.get_child(b), ecs::kInvalidEntityHandle);
+    expect_entity(graph.get_parent(sibling), (ecs::entity_handle{0U, 0U}));
 
-    EXPECT_TRUE(graph.RetireChild(0U));
+    EXPECT_TRUE(graph.retire_child(0U));
 
-    ExpectEntity(graph.GetChild(0U), (ecs::EntityHandle{4U, 0U}));
+    expect_entity(graph.get_child(0U), (ecs::entity_handle{4U, 0U}));
 
-    EXPECT_EQ(graph.RetireAllChildren(0U), 1U);
-    EXPECT_FALSE(graph.RetireChild(0U));
-    EXPECT_EQ(graph.RetireNode(0U), 0U);
-    EXPECT_EQ(graph.RetireAllChildren(kInvalidSceneGraphHandle), 0U);
-    EXPECT_EQ(graph.AddChild(0U, ecs::kInvalidEntityHandle), kInvalidSceneGraphHandle);
+    EXPECT_EQ(graph.retire_all_children(0U), 1U);
+    EXPECT_FALSE(graph.retire_child(0U));
+    EXPECT_EQ(graph.retire_node(0U), 0U);
+    EXPECT_EQ(graph.retire_all_children(kInvalidSceneGraphHandle), 0U);
+    EXPECT_EQ(graph.add_child(0U, ecs::kInvalidEntityHandle), kInvalidSceneGraphHandle);
 
-    ExpectEntity(graph.GetNextSibling(kInvalidSceneGraphHandle), ecs::kInvalidEntityHandle);
+    expect_entity(graph.get_next_sibling(kInvalidSceneGraphHandle), ecs::kInvalidEntityHandle);
 }
 
 TEST(SceneGraph, FullCapacityDeepTreeAndReuse)
 {
-    SceneGraph       graph;
-    SceneGraphHandle parent = 0U;
-    for (ecs::EntityIndex i = 1U; i < ecs::Settings::kMaxEntities; ++i)
+    scene_graph        graph;
+    scene_graph_handle parent = 0U;
+    for (ecs::entity_index i = 1U; i < ecs::settings::kMaxEntities; ++i)
     {
-        parent = graph.AddChild(parent, {i, 0U});
+        parent = graph.add_child(parent, {i, 0U});
         ASSERT_NE(parent, kInvalidSceneGraphHandle);
     }
 
-    EXPECT_EQ(graph.AddChild(0U, {1U, 0U}), kInvalidSceneGraphHandle);
-    EXPECT_EQ(graph.RetireAllChildren(0U), ecs::Settings::kMaxEntities - 1U);
-    EXPECT_EQ(graph.RetireAllChildren(0U), 0U);
-    EXPECT_NE(graph.AddChild(0U, {1U, 1U}), kInvalidSceneGraphHandle);
+    EXPECT_EQ(graph.add_child(0U, {1U, 0U}), kInvalidSceneGraphHandle);
+    EXPECT_EQ(graph.retire_all_children(0U), ecs::settings::kMaxEntities - 1U);
+    EXPECT_EQ(graph.retire_all_children(0U), 0U);
+    EXPECT_NE(graph.add_child(0U, {1U, 1U}), kInvalidSceneGraphHandle);
 }
 
 TEST(SceneGraph, RandomTreeMatchesParentModel)
 {
-    SceneGraph                    graph;
-    std::mt19937                  random{42U};
-    constexpr ecs::EntityIndex    count = 4096U;
-    std::vector<SceneGraphHandle> handles{0U};
-    std::vector<ecs::EntityIndex> parents{0U};
-    std::vector<bool>             alive(count, true);
-    for (ecs::EntityIndex i = 1U; i < count; ++i)
+    scene_graph                     graph;
+    std::mt19937                    random{42U};
+    constexpr ecs::entity_index     kCount = 4096U;
+    std::vector<scene_graph_handle> handles{0U};
+    std::vector<ecs::entity_index>  parents{0U};
+    std::vector<bool>               alive(kCount, true);
+    for (ecs::entity_index i = 1U; i < kCount; ++i)
     {
         auto const parent = random() % i;
         parents.push_back(parent);
-        handles.push_back(graph.AddChild(handles[parent], {i, 0U}));
+        handles.push_back(graph.add_child(handles[parent], {i, 0U}));
     }
 
-    for (ecs::EntityIndex iteration = 0U; iteration < 256U; ++iteration)
+    for (ecs::entity_index iteration = 0U; iteration < 256U; ++iteration)
     {
         SCOPED_TRACE(iteration);
 
-        auto const    root     = 1U + random() % (count - 1U);
+        auto const    root     = 1U + random() % (kCount - 1U);
         std::uint32_t expected = 0U;
         if (alive[root])
         {
-            for (ecs::EntityIndex i = root; i < count; ++i)
+            for (ecs::entity_index i = root; i < kCount; ++i)
             {
                 auto ancestor = i;
                 while (ancestor > root)
@@ -133,10 +133,10 @@ TEST(SceneGraph, RandomTreeMatchesParentModel)
                 }
             }
         }
-        ASSERT_EQ(graph.RetireNode(handles[root]), expected);
+        ASSERT_EQ(graph.retire_node(handles[root]), expected);
     }
 
-    for (ecs::EntityIndex parent = 0U; parent < count; ++parent)
+    for (ecs::entity_index parent = 0U; parent < kCount; ++parent)
     {
         SCOPED_TRACE(parent);
 
@@ -144,58 +144,58 @@ TEST(SceneGraph, RandomTreeMatchesParentModel)
         {
             continue;
         }
-        auto child = graph.GetChild(handles[parent]);
-        for (ecs::EntityIndex i = count - 1U; i > parent; --i)
+        auto child = graph.get_child(handles[parent]);
+        for (ecs::entity_index i = kCount - 1U; i > parent; --i)
         {
             if (alive[i] && parents[i] == parent)
             {
-                ExpectEntity(child, (ecs::EntityHandle{i, 0U}));
-                child = graph.GetNextSibling(handles[i]);
+                expect_entity(child, (ecs::entity_handle{i, 0U}));
+                child = graph.get_next_sibling(handles[i]);
             }
         }
-        ExpectEntity(child, ecs::kInvalidEntityHandle);
+        expect_entity(child, ecs::kInvalidEntityHandle);
     }
 }
 
 TEST(SceneHierarchy, RetiresDescendantsAndReusesEntities)
 {
-    auto       scene   = std::make_unique<Scene>();
-    auto const a       = scene->NewEntity();
-    auto const b       = scene->NewEntity(a);
-    auto const c       = scene->NewEntity(b);
-    auto const sibling = scene->NewEntity();
-    ExpectEntity(scene->GetParent(a), scene->sceneRoot);
-    ExpectEntity(scene->GetChild(a), b);
-    ExpectEntity(scene->GetNextSibling(sibling), a);
+    auto       scene   = std::make_unique<polos::scene::scene>();
+    auto const a       = scene->new_entity();
+    auto const b       = scene->new_entity(a);
+    auto const c       = scene->new_entity(b);
+    auto const sibling = scene->new_entity();
+    expect_entity(scene->get_parent(a), scene->scene_root);
+    expect_entity(scene->get_child(a), b);
+    expect_entity(scene->get_next_sibling(sibling), a);
 
-    EXPECT_FALSE(scene->RemoveComponent(a, ecs::ComponentType::kInfo));
-    ASSERT_NE(scene->AddComponent(c, ecs::CameraComponent{}), nullptr);
-    ASSERT_TRUE(scene->SetActiveCamera(c));
-    EXPECT_TRUE(scene->RetireEntity(a));
+    EXPECT_FALSE(scene->remove_component(a, ecs::component_type::kInfo));
+    ASSERT_NE(scene->add_component(c, ecs::camera_component{}), nullptr);
+    ASSERT_TRUE(scene->set_active_camera(c));
+    EXPECT_TRUE(scene->retire_entity(a));
 
-    ExpectEntity(scene->activeCamera, ecs::kInvalidEntityHandle);
-    ExpectEntity(scene->GetChild(scene->sceneRoot), sibling);
+    expect_entity(scene->active_camera, ecs::kInvalidEntityHandle);
+    expect_entity(scene->get_child(scene->scene_root), sibling);
     for (auto const handle : {a, b, c})
     {
         SCOPED_TRACE(handle.index);
 
-        auto const* data = scene->GetEntityDataByIndex(handle.index);
+        auto const* data = scene->get_entity_data_by_index(handle.index);
         ASSERT_NE(data, nullptr);
         EXPECT_EQ(data->handle.index, ecs::kInvalidEntityIndex);
-        EXPECT_TRUE(data->componentMask.none());
-        ExpectEntity(scene->GetParent(handle), ecs::kInvalidEntityHandle);
+        EXPECT_TRUE(data->component_mask.none());
+        expect_entity(scene->get_parent(handle), ecs::kInvalidEntityHandle);
     }
 
-    auto const reused = scene->NewEntity();
+    auto const reused = scene->new_entity();
 
     EXPECT_EQ(reused.index, c.index);
     EXPECT_NE(reused.version, c.version);
 
-    ExpectEntity(scene->GetParent(reused), scene->sceneRoot);
+    expect_entity(scene->get_parent(reused), scene->scene_root);
 
-    EXPECT_FALSE(scene->RetireEntity(scene->sceneRoot));
+    EXPECT_FALSE(scene->retire_entity(scene->scene_root));
 
-    ExpectEntity(scene->GetParent(scene->sceneRoot), ecs::kInvalidEntityHandle);
+    expect_entity(scene->get_parent(scene->scene_root), ecs::kInvalidEntityHandle);
 }
 }// namespace
 }// namespace polos::scene

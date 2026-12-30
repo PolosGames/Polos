@@ -11,19 +11,19 @@
 namespace polos::platform
 {
 
-struct WindowFocus final : communication::BaseEvent
+struct window_focus final : communication::base_event
 {
-    DECLARE_POLOS_EVENT(WindowFocus);
+    DECLARE_POLOS_EVENT(window_focus);
 
-    explicit WindowFocus(std::int32_t tIsFocused)
-        : isFocused{tIsFocused}
+    explicit window_focus(std::int32_t t_is_focused)
+        : is_focused{t_is_focused}
     {}
 
-    std::int32_t isFocused{0U};
+    std::int32_t is_focused{0U};
 };
 
 }// namespace polos::platform
 
-DEFINE_EVENT_LOG_FORMAT(::polos::platform::WindowFocus, "Is Window Focused: {}", tEvent.isFocused);
+DEFINE_EVENT_LOG_FORMAT(::polos::platform::window_focus, "Is Window Focused: {}", t_event.is_focused);
 
 #endif// POLOS_PLATFORM_EVENTS_WINDOW_FOCUS_HPP

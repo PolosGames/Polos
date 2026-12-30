@@ -16,33 +16,33 @@
 namespace polos::ecs
 {
 
-template<Component... C>
-struct Read
+template<component... C>
+struct read
 {
 };
 
-template<Component... C>
-struct Write
+template<component... C>
+struct write
 {
 };
 
 namespace detail
 {
 template<typename T>
-    requires(Component<T> || std::same_as<T, EntityHandle>)
-auto ViewElements(std::type_identity<T>) -> std::tuple<T>;
+    requires(component<T> || std::same_as<T, entity_handle>)
+auto view_elements(std::type_identity<T>) -> std::tuple<T>;
 
-template<Component... C>
-auto ViewElements(std::type_identity<Read<C...>>) -> std::tuple<C const...>;
+template<component... C>
+auto view_elements(std::type_identity<read<C...>>) -> std::tuple<C const...>;
 
-template<Component... C>
-auto ViewElements(std::type_identity<Write<C...>>) -> std::tuple<C...>;
+template<component... C>
+auto view_elements(std::type_identity<write<C...>>) -> std::tuple<C...>;
 
 template<typename... C>
-auto IteratorFor(std::tuple<C...>) -> ViewIterator<C...>;
+auto iterator_for(std::tuple<C...>) -> view_iterator<C...>;
 
 template<typename... Access>
-using ViewIteratorFor = decltype(IteratorFor(std::tuple_cat(ViewElements(std::type_identity<Access>{})...)));
+using view_iterator_for = decltype(iterator_for(std::tuple_cat(view_elements(std::type_identity<Access>{})...)));
 }// namespace detail
 
 // A handle-only view yields EntityHandle values. Other views yield tuples in
@@ -51,17 +51,17 @@ using ViewIteratorFor = decltype(IteratorFor(std::tuple_cat(ViewElements(std::ty
 // View<EntityHandle, Read<TransformComponent>, Write<MeshRendererComponent>>
 // View<Write<TransformComponent, MeshRendererComponent>, Read<VisibilityComponent>>
 template<typename... Access>
-class View : public BaseView<detail::ViewIteratorFor<Access...>>
+class view : public base_view<detail::view_iterator_for<Access...>>
 {
-    using Iterator = detail::ViewIteratorFor<Access...>;
+    using iterator = detail::view_iterator_for<Access...>;
 public:
-    View() = delete;
+    view() = delete;
 
-    explicit View(scene::Scene* tScene)
-        : BaseView<Iterator>{tScene, Iterator::MakeMask()}
+    explicit view(scene::scene* t_scene)
+        : base_view<iterator>{t_scene, iterator::make_mask()}
     {}
 
-    ~View() override = default;
+    ~view() override = default;
 };
 
 }// namespace polos::ecs

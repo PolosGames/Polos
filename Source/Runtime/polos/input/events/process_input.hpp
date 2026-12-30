@@ -13,9 +13,9 @@ namespace polos::input
 
 /// Dispatched once per frame after this frame's KeyPress/KeyRelease events have been applied,
 /// marking the point where input state should settle (e.g. snapshotting edge-detection state).
-struct ProcessInput final : communication::BaseEvent
+struct process_input final : communication::base_event
 {
-    DECLARE_POLOS_EVENT(ProcessInput)
+    DECLARE_POLOS_EVENT(process_input)
 };
 
 }// namespace polos::input

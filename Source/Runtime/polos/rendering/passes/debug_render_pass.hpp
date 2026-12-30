@@ -20,54 +20,51 @@
 
 namespace polos::rendering
 {
-class CommandBuffer;
-struct FrameTargets;
+class command_buffer;
+struct frame_targets;
 
-class DebugRenderPass
+class debug_render_pass
 {
 public:
-    struct Inputs
+    struct inputs
     {
-        uint32_t          frameSlot;
-        CommandBuffer&    cmdBuf;
-        VkRect2D const&   renderArea;
+        uint32_t          frame_slot;
+        command_buffer&   cmd_buf;
+        VkRect2D const&   render_area;
         VkRect2D const&   scissor;
         VkViewport const& viewport;
     };
 
-    DebugRenderPass(
-        std::shared_ptr<Shader const> tVertexShader,
-        std::shared_ptr<Shader const> tFragmentShader,
-        std::span<Buffer*>            tCameraUniforms);
-    ~DebugRenderPass();
+    debug_render_pass(std::shared_ptr<shader const> t_vertex_shader, std::shared_ptr<shader const> t_fragment_shader, std::span<buffer*> t_camera_uniforms);
+    ~debug_render_pass();
 
-    auto CreateFramebuffers(std::span<FrameTargets const> tTargets, VkExtent2D const& tExtent) -> void;
-    auto ReleaseFramebuffers() -> void;
+    auto create_framebuffers(std::span<frame_targets const> t_targets, VkExtent2D const& t_extent) -> void;
+    auto release_framebuffers() -> void;
 
-    auto Prepare(uint32_t tFrameSlot, DebugDrawQueue const& tQueue) -> void;
-    auto Record(Inputs const& tInputs) -> int32_t;
+    auto prepare(uint32_t t_frame_slot, debug_draw_queue const& t_queue) -> void;
+    auto record(inputs const& t_inputs) -> int32_t;
 private:
-    VulkanRenderPass                                        mRenderPass;
-    std::array<VkFramebuffer, Settings::kMaxFramesInFlight> mFramebuffers{};
+    vulkan_render_pass                                      m_render_pass;
+    std::array<VkFramebuffer, settings::kMaxFramesInFlight> m_framebuffers{};
 
-    VulkanPipeline mDebugPipeline;
-    DescriptorPool mDescPool;
+    vulkan_pipeline m_debug_pipeline;
+    descriptor_pool m_desc_pool;
 
-    struct WireMesh
+    struct wire_mesh
     {
-        std::unique_ptr<Buffer> vertices;
-        std::unique_ptr<Buffer> indices;
-        uint32_t                indexCount{0U};
+        std::unique_ptr<buffer> vertices;
+        std::unique_ptr<buffer> indices;
+        uint32_t                index_count{0U};
     };
 
-    struct InstanceBatch
+    struct instance_batch
     {
-        std::unique_ptr<Buffer> buffer;
+        std::unique_ptr<buffer> buffer;
         uint32_t                count{0U};
     };
 
-    std::array<WireMesh, kDebugPrimitiveCount>                                                mMeshes;
-    std::array<std::array<InstanceBatch, kDebugPrimitiveCount>, Settings::kMaxFramesInFlight> mInstanceBatches;
+    std::array<wire_mesh, kDebugPrimitiveCount>                                                m_meshes;
+    std::array<std::array<instance_batch, kDebugPrimitiveCount>, settings::kMaxFramesInFlight> m_instance_batches;
 };
 }// namespace polos::rendering
 

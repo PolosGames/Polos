@@ -11,13 +11,13 @@
 namespace polos::platform
 {
 
-struct WindowFramebufferResize final : communication::BaseEvent
+struct window_framebuffer_resize final : communication::base_event
 {
-    DECLARE_POLOS_EVENT(WindowFramebufferResize);
+    DECLARE_POLOS_EVENT(window_framebuffer_resize);
 
-    explicit WindowFramebufferResize(std::int32_t tWidth, std::int32_t tHeight)
-        : width{tWidth},
-          height{tHeight}
+    explicit window_framebuffer_resize(std::int32_t t_width, std::int32_t t_height)
+        : width{t_width},
+          height{t_height}
     {}
 
     std::int32_t width{0U};
@@ -26,9 +26,6 @@ struct WindowFramebufferResize final : communication::BaseEvent
 
 }// namespace polos::platform
 
-DEFINE_EVENT_LOG_FORMAT(::polos::platform::WindowFramebufferResize,
-                        "New Framebuffer dimensions: {}, {}",
-                        tEvent.width,
-                        tEvent.height);
+DEFINE_EVENT_LOG_FORMAT(::polos::platform::window_framebuffer_resize, "New Framebuffer dimensions: {}, {}", t_event.width, t_event.height);
 
 #endif// POLOS_PLATFORM_EVENTS_WINDOW_FRAMEBUFFER_RESIZE_HPP

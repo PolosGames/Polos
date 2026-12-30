@@ -34,23 +34,22 @@ namespace
 constexpr std::uint32_t const kVendorNvidia{0x10DEU};
 constexpr std::uint32_t const kVendorAmd{0x1002U};
 
-auto FindGraphicsQueueFamily(VkPhysicalDevice tDevice, VkSurfaceKHR tSurface) -> std::uint32_t
+auto find_graphics_queue_family(VkPhysicalDevice t_device, VkSurfaceKHR t_surface) -> std::uint32_t
 {
-    constexpr VkQueueFlags required = VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT;
+    constexpr VkQueueFlags kRequired = VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT;
 
     std::uint32_t count{0U};
-    vkGetPhysicalDeviceQueueFamilyProperties(tDevice, &count, nullptr);
+    vkGetPhysicalDeviceQueueFamilyProperties(t_device, &count, nullptr);
 
     std::vector<VkQueueFamilyProperties> families(count);
-    vkGetPhysicalDeviceQueueFamilyProperties(tDevice, &count, families.data());
+    vkGetPhysicalDeviceQueueFamilyProperties(t_device, &count, families.data());
 
     for (std::uint32_t index = 0U; index < count; ++index)
     {
-        VkBool32 canPresent{VK_FALSE};
+        VkBool32 can_present{VK_FALSE};
 
-        if ((families[index].queueFlags & required) == required &&
-            vkGetPhysicalDeviceSurfaceSupportKHR(tDevice, index, tSurface, &canPresent) == VK_SUCCESS &&
-            canPresent == VK_TRUE)
+        if ((families[index].queueFlags & kRequired) == kRequired &&
+            vkGetPhysicalDeviceSurfaceSupportKHR(t_device, index, t_surface, &can_present) == VK_SUCCESS && can_present == VK_TRUE)
         {
             return index;
         }
@@ -58,11 +57,11 @@ auto FindGraphicsQueueFamily(VkPhysicalDevice tDevice, VkSurfaceKHR tSurface) ->
     return VK_QUEUE_FAMILY_IGNORED;
 }
 
-auto DecodeDriverVersion(std::uint32_t tVendorId, std::uint32_t tDriverVersion) -> std::string
+auto decode_driver_version(std::uint32_t t_vendor_id, std::uint32_t t_driver_version) -> std::string
 {
-    if (tVendorId == kVendorNvidia)
+    if (t_vendor_id == kVendorNvidia)
     {
-        std::uint32_t const driver_version = tDriverVersion;
+        std::uint32_t const driver_version = t_driver_version;
 
         std::uint32_t major = (driver_version >> 22) & 0x3FF;// NOLINT 10 bits for major
         std::uint32_t minor = (driver_version >> 14) & 0xFF; // NOLINT 6 bits for minor
@@ -70,9 +69,9 @@ auto DecodeDriverVersion(std::uint32_t tVendorId, std::uint32_t tDriverVersion) 
 
         return std::format("{}.{}.{}", major, minor, patch);
     }
-    if (tVendorId == kVendorAmd)// AMD
+    if (t_vendor_id == kVendorAmd)// AMD
     {
-        std::uint32_t const driver_version = tDriverVersion;
+        std::uint32_t const driver_version = t_driver_version;
 
         // Extract version components for AMD
         std::uint32_t major = (driver_version >> 22U) & 0x3FF;// NOLINT 10 bits for major
@@ -84,67 +83,65 @@ auto DecodeDriverVersion(std::uint32_t tVendorId, std::uint32_t tDriverVersion) 
     return "Not Found";
 }
 
-auto QueryDeviceFeatures(
-    VkPhysicalDevice                  tDevice,
-    VkPhysicalDeviceVulkan13Features& tVulkan13,
-    VkPhysicalDeviceVulkan12Features& tVulkan12) -> VkPhysicalDeviceFeatures2
+auto query_device_features(VkPhysicalDevice t_device, VkPhysicalDeviceVulkan13Features& t_vulkan13, VkPhysicalDeviceVulkan12Features& t_vulkan12)
+    -> VkPhysicalDeviceFeatures2
 {
-    tVulkan12.pNext = nullptr;
-    tVulkan13.pNext = &tVulkan12;
+    t_vulkan12.pNext = nullptr;
+    t_vulkan13.pNext = &t_vulkan12;
 
     VkPhysicalDeviceFeatures2 features{
         .sType    = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
-        .pNext    = &tVulkan13,
+        .pNext    = &t_vulkan13,
         .features = {},
     };
-    vkGetPhysicalDeviceFeatures2(tDevice, &features);
+    vkGetPhysicalDeviceFeatures2(t_device, &features);
     return features;
 }
 
-auto SupportsDeviceExtensions(VkPhysicalDevice tDevice, std::span<char const* const> tRequired) -> bool
+auto supports_device_extensions(VkPhysicalDevice t_device, std::span<char const* const> t_required) -> bool
 {
     std::uint32_t count{0U};
-    if (vkEnumerateDeviceExtensionProperties(tDevice, nullptr, &count, nullptr) != VK_SUCCESS)
+    if (vkEnumerateDeviceExtensionProperties(t_device, nullptr, &count, nullptr) != VK_SUCCESS)
     {
         return false;
     }
     std::vector<VkExtensionProperties> extensions(count);
-    if (vkEnumerateDeviceExtensionProperties(tDevice, nullptr, &count, extensions.data()) != VK_SUCCESS)
+    if (vkEnumerateDeviceExtensionProperties(t_device, nullptr, &count, extensions.data()) != VK_SUCCESS)
     {
         return false;
     }
 
-    return std::ranges::all_of(tRequired, [&extensions](std::string_view tName) {
-        return std::ranges::any_of(extensions, [tName](VkExtensionProperties const& tExtension) {
-            return tName == tExtension.extensionName;
+    return std::ranges::all_of(t_required, [&extensions](std::string_view t_name) {
+        return std::ranges::any_of(extensions, [t_name](VkExtensionProperties const& t_extension) {
+            return t_name == t_extension.extensionName;
         });
     });
 }
 
-struct PhysicalDeviceSelection
+struct physical_device_selection
 {
     VkPhysicalDevice           device;
     VkPhysicalDeviceProperties properties;
-    std::uint32_t              graphicsQueueFamily;
+    std::uint32_t              graphics_queue_family;
 };
 
-auto SelectPhysicalDevice(VkInstance tInstance, VkSurfaceKHR tSurface, std::span<char const* const> tExtensions)
-    -> std::optional<PhysicalDeviceSelection>
+auto select_physical_device(VkInstance t_instance, VkSurfaceKHR t_surface, std::span<char const* const> t_extensions)
+    -> std::optional<physical_device_selection>
 {
     std::uint32_t count{0U};
-    if (VK_SUCCESS != vkEnumeratePhysicalDevices(tInstance, &count, nullptr) || count == 0U)
+    if (VK_SUCCESS != vkEnumeratePhysicalDevices(t_instance, &count, nullptr) || count == 0U)
     {
         return std::nullopt;
     }
 
     std::vector<VkPhysicalDevice> devices(count);
-    if (VK_SUCCESS != vkEnumeratePhysicalDevices(tInstance, &count, devices.data()))
+    if (VK_SUCCESS != vkEnumeratePhysicalDevices(t_instance, &count, devices.data()))
     {
         return std::nullopt;
     }
     devices.resize(count);
 
-    std::optional<PhysicalDeviceSelection> fallback;
+    std::optional<physical_device_selection> fallback;
     for (auto* const device : devices)
     {
         VkPhysicalDeviceProperties properties{};
@@ -152,11 +149,8 @@ auto SelectPhysicalDevice(VkInstance tInstance, VkSurfaceKHR tSurface, std::span
         if (properties.apiVersion < kVulkanApiVersion)
         {
             LogInfo(
-                "Skipping GPU '{}' because it reports Vulkan {}.{}.{} and Polos requires Vulkan 1.3.",
-                properties.deviceName,
-                VK_API_VERSION_MAJOR(properties.apiVersion),
-                VK_API_VERSION_MINOR(properties.apiVersion),
-                VK_API_VERSION_PATCH(properties.apiVersion));
+                "Skipping GPU '{}' because it reports Vulkan {}.{}.{} and Polos requires Vulkan 1.3.", properties.deviceName,
+                VK_API_VERSION_MAJOR(properties.apiVersion), VK_API_VERSION_MINOR(properties.apiVersion), VK_API_VERSION_PATCH(properties.apiVersion));
             continue;
         }
 
@@ -166,36 +160,34 @@ auto SelectPhysicalDevice(VkInstance tInstance, VkSurfaceKHR tSurface, std::span
         VkPhysicalDeviceVulkan13Features vulkan13{};
         vulkan13.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
 
-        auto const features    = QueryDeviceFeatures(device, vulkan13, vulkan12).features;
-        bool const hasBindless = vulkan12.descriptorIndexing && vulkan12.shaderSampledImageArrayNonUniformIndexing &&
-                                 vulkan12.descriptorBindingSampledImageUpdateAfterBind &&
-                                 vulkan12.descriptorBindingPartiallyBound && vulkan12.runtimeDescriptorArray;
-        if (!vulkan13.synchronization2 || !vulkan13.shaderTerminateInvocation || !features.multiDrawIndirect ||
-            !features.drawIndirectFirstInstance || !hasBindless)
+        auto const features     = query_device_features(device, vulkan13, vulkan12).features;
+        bool const has_bindless = vulkan12.descriptorIndexing && vulkan12.shaderSampledImageArrayNonUniformIndexing &&
+                                  vulkan12.descriptorBindingSampledImageUpdateAfterBind && vulkan12.descriptorBindingPartiallyBound &&
+                                  vulkan12.runtimeDescriptorArray;
+        if (!vulkan13.synchronization2 || !vulkan13.shaderTerminateInvocation || !features.multiDrawIndirect || !features.drawIndirectFirstInstance ||
+            !has_bindless)
         {
             LogInfo("Skipping GPU '{}' because it lacks required feature support.", properties.deviceName);
             continue;
         }
-        if (!SupportsDeviceExtensions(device, tExtensions))
+        if (!supports_device_extensions(device, t_extensions))
         {
             LogInfo("Skipping GPU '{}' because it lacks a required device extension.", properties.deviceName);
             continue;
         }
 
         // Compute dispatch, rendering and presentation all use the same graphics queue.
-        auto const graphics = FindGraphicsQueueFamily(device, tSurface);
+        auto const graphics = find_graphics_queue_family(device, t_surface);
         if (graphics == VK_QUEUE_FAMILY_IGNORED)
         {
-            LogInfo(
-                "Skipping GPU '{}' because it has no graphics/compute queue with presentation support.",
-                properties.deviceName);
+            LogInfo("Skipping GPU '{}' because it has no graphics/compute queue with presentation support.", properties.deviceName);
             continue;
         }
 
-        PhysicalDeviceSelection const selected{
-            .device              = device,
-            .properties          = properties,
-            .graphicsQueueFamily = graphics,
+        physical_device_selection const selected{
+            .device                = device,
+            .properties            = properties,
+            .graphics_queue_family = graphics,
         };
         if (properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU)
         {
@@ -210,21 +202,21 @@ auto SelectPhysicalDevice(VkInstance tInstance, VkSurfaceKHR tSurface, std::span
     return fallback;
 }
 
-auto CreateCommandPool(VmaAllocator tAllocator, std::uint32_t const tGfxQ, VkDevice tDevice) -> VkCommandPool
+auto create_command_pool(VmaAllocator t_allocator, std::uint32_t const t_gfx_q, VkDevice t_device) -> VkCommandPool
 {
-    Image::SetAllocator(tAllocator);
-    Buffer::SetAllocator(tAllocator);
+    image::set_allocator(t_allocator);
+    buffer::set_allocator(t_allocator);
 
     // --- Command Pool creation ---
     VkCommandPoolCreateInfo const pool_info{
         .sType            = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
         .pNext            = nullptr,
         .flags            = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT,
-        .queueFamilyIndex = tGfxQ,
+        .queueFamilyIndex = t_gfx_q,
     };
 
     VkCommandPool pool{VK_NULL_HANDLE};
-    if (VK_SUCCESS != vkCreateCommandPool(tDevice, &pool_info, nullptr, &pool))
+    if (VK_SUCCESS != vkCreateCommandPool(t_device, &pool_info, nullptr, &pool))
     {
         return nullptr;
     }
@@ -234,44 +226,41 @@ auto CreateCommandPool(VmaAllocator tAllocator, std::uint32_t const tGfxQ, VkDev
 
 }// namespace
 
-VulkanDevice* VulkanDevice::sInstance{nullptr};
+vulkan_device* vulkan_device::s_instance{nullptr};
 
-auto VulkanDevice::Get() -> VulkanDevice&
+auto vulkan_device::get() -> vulkan_device&
 {
-    return *sInstance;
+    return *s_instance;
 }
 
-VulkanDevice::VulkanDevice()
+vulkan_device::vulkan_device()
 {
-    sInstance = this;
+    s_instance = this;
 }
 
-VulkanDevice::~VulkanDevice()
+vulkan_device::~vulkan_device()
 {
-    sInstance = nullptr;
+    s_instance = nullptr;
 }
 
-auto VulkanDevice::Create(CreationDetails const& tInfo) -> Result<void>
+auto vulkan_device::create(creation_details const& t_info) -> result<void>
 {
-    mInstance = VulkanContext::Get().mInstance;
-    mSurface  = VulkanContext::Get().surface;
+    m_instance = vulkan_context::get().m_instance;
+    m_surface  = vulkan_context::get().surface;
 
-    auto const selected = SelectPhysicalDevice(mInstance, mSurface, tInfo.enabledExtensions);
+    auto const selected = select_physical_device(m_instance, m_surface, t_info.enabled_extensions);
     if (!selected)
     {
-        return ErrorType{RenderingErrc::kFailedFindPhysDevice};
+        return error_type{rendering_errc::kFailedFindPhysDevice};
     }
 
-    physDevice              = selected->device;
-    mQueueIndices.gfxQIndex = selected->graphicsQueueFamily;
-    auto const& properties  = selected->properties;
+    phys_device                 = selected->device;
+    m_queue_indices.gfx_q_index = selected->graphics_queue_family;
+    auto const& properties      = selected->properties;
     LogInfo(
-        "Selected GPU:\n- Device Name: {}\n- Driver Version: {}\n- Vulkan API Version: {}.{}.{}",
-        properties.deviceName,
-        DecodeDriverVersion(properties.vendorID, properties.driverVersion),
-        VK_API_VERSION_MAJOR(properties.apiVersion),
-        VK_API_VERSION_MINOR(properties.apiVersion),
-        VK_API_VERSION_PATCH(properties.apiVersion));
+        "Selected GPU:\n- Device Name: {}\n- Driver Version: {}\n- Vulkan API Version: {}.{}.{}", properties.deviceName,
+        decode_driver_version(properties.vendorID, properties.driverVersion), VK_API_VERSION_MAJOR(properties.apiVersion),
+        VK_API_VERSION_MINOR(properties.apiVersion), VK_API_VERSION_PATCH(properties.apiVersion));
 
     VkPhysicalDeviceVulkan12Features vulkan12_features{};
     vulkan12_features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
@@ -279,14 +268,14 @@ auto VulkanDevice::Create(CreationDetails const& tInfo) -> Result<void>
     VkPhysicalDeviceVulkan13Features vulkan13_features{};
     vulkan13_features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
 
-    auto const device_features = QueryDeviceFeatures(physDevice, vulkan13_features, vulkan12_features);
+    auto const device_features = query_device_features(phys_device, vulkan13_features, vulkan12_features);
 
     constexpr float const         kQueuePrio{1.0F};
     VkDeviceQueueCreateInfo const queue_info{
         .sType            = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
         .pNext            = nullptr,
         .flags            = 0U,
-        .queueFamilyIndex = mQueueIndices.gfxQIndex,
+        .queueFamilyIndex = m_queue_indices.gfx_q_index,
         .queueCount       = 1U,
         .pQueuePriorities = &kQueuePrio,
     };
@@ -299,116 +288,114 @@ auto VulkanDevice::Create(CreationDetails const& tInfo) -> Result<void>
         .pQueueCreateInfos       = &queue_info,
         .enabledLayerCount       = 0U,     // deprecated
         .ppEnabledLayerNames     = nullptr,// deprecated
-        .enabledExtensionCount   = ToVkSize(tInfo.enabledExtensions.size()),
-        .ppEnabledExtensionNames = tInfo.enabledExtensions.data(),
+        .enabledExtensionCount   = to_vk_size(t_info.enabled_extensions.size()),
+        .ppEnabledExtensionNames = t_info.enabled_extensions.data(),
         .pEnabledFeatures        = nullptr,
     };
 
-    CHECK_VK_SUCCESS_OR_ERR(
-        vkCreateDevice(physDevice, &device_create_info, nullptr, &logiDevice),
-        RenderingErrc::kFailedCreateDevice);
+    CHECK_VK_SUCCESS_OR_ERR(vkCreateDevice(phys_device, &device_create_info, nullptr, &logi_device), rendering_errc::kFailedCreateDevice);
 
     // Create VMA allocator
     VmaAllocatorCreateInfo allocator_info{};
     allocator_info.flags            = 0U;
-    allocator_info.physicalDevice   = physDevice;
-    allocator_info.device           = logiDevice;
-    allocator_info.instance         = mInstance;
+    allocator_info.physicalDevice   = phys_device;
+    allocator_info.device           = logi_device;
+    allocator_info.instance         = m_instance;
     allocator_info.vulkanApiVersion = kVulkanApiVersion;
 
     if (VK_SUCCESS != vmaCreateAllocator(&allocator_info, &allocator))
     {
-        Destroy();
-        return ErrorType{RenderingErrc::kFailedCreateDevice};
+        destroy();
+        return error_type{rendering_errc::kFailedCreateDevice};
     }
 
     LogDebug("Created VMA allocator");
 
-    vkGetDeviceQueue(logiDevice, mQueueIndices.gfxQIndex, 0U, &gfxQueue);
+    vkGetDeviceQueue(logi_device, m_queue_indices.gfx_q_index, 0U, &gfx_queue);
 
-    if (commandPool = CreateCommandPool(allocator, mQueueIndices.gfxQIndex, logiDevice); VK_NULL_HANDLE == commandPool)
+    if (command_pool = create_command_pool(allocator, m_queue_indices.gfx_q_index, logi_device); VK_NULL_HANDLE == command_pool)
     {
-        Destroy();
-        return ErrorType{RenderingErrc::kFailedCreateCmdPool};
+        destroy();
+        return error_type{rendering_errc::kFailedCreateCmdPool};
     }
 
     return {};
 }
 
-auto VulkanDevice::Destroy() -> void
+auto vulkan_device::destroy() -> void
 {
     LogInfo("Destroying VkDevice...");
 
-    if (mSurface != VK_NULL_HANDLE)
+    if (m_surface != VK_NULL_HANDLE)
     {
-        vkDestroySurfaceKHR(mInstance, mSurface, nullptr);
-        mSurface = VK_NULL_HANDLE;
+        vkDestroySurfaceKHR(m_instance, m_surface, nullptr);
+        m_surface = VK_NULL_HANDLE;
     }
     if (allocator != VK_NULL_HANDLE)
     {
         vmaDestroyAllocator(allocator);
         allocator = VK_NULL_HANDLE;
     }
-    if (commandPool != VK_NULL_HANDLE)
+    if (command_pool != VK_NULL_HANDLE)
     {
-        vkDestroyCommandPool(logiDevice, commandPool, nullptr);
-        commandPool = VK_NULL_HANDLE;
+        vkDestroyCommandPool(logi_device, command_pool, nullptr);
+        command_pool = VK_NULL_HANDLE;
     }
-    if (logiDevice != VK_NULL_HANDLE)
+    if (logi_device != VK_NULL_HANDLE)
     {
-        vkDestroyDevice(logiDevice, nullptr);
-        logiDevice = VK_NULL_HANDLE;
+        vkDestroyDevice(logi_device, nullptr);
+        logi_device = VK_NULL_HANDLE;
     }
-    Image::SetAllocator(VK_NULL_HANDLE);
-    Buffer::SetAllocator(VK_NULL_HANDLE);
-    physDevice    = VK_NULL_HANDLE;
-    mInstance     = VK_NULL_HANDLE;
-    mQueueIndices = {};
+    image::set_allocator(VK_NULL_HANDLE);
+    buffer::set_allocator(VK_NULL_HANDLE);
+    phys_device     = VK_NULL_HANDLE;
+    m_instance      = VK_NULL_HANDLE;
+    m_queue_indices = {};
 }
 
-auto VulkanDevice::GetLogicalDevice() const -> VkDevice
+auto vulkan_device::get_logical_device() const -> VkDevice
 {
-    return logiDevice;
+    return logi_device;
 }
 
-auto VulkanDevice::GetPhysicalDevice() const -> VkPhysicalDevice
+auto vulkan_device::get_physical_device() const -> VkPhysicalDevice
 {
-    return physDevice;
+    return phys_device;
 }
 
-auto VulkanDevice::GetGraphicsQueueFamily() const -> std::uint32_t
+auto vulkan_device::get_graphics_queue_family() const -> std::uint32_t
 {
-    return mQueueIndices.gfxQIndex;
+    return m_queue_indices.gfx_q_index;
 }
 
-auto VulkanDevice::GetAllocator() const -> VmaAllocator
+auto vulkan_device::get_allocator() const -> VmaAllocator
 {
     return allocator;
 }
 
-auto VulkanDevice::CheckSurfaceFormatSupport(VkSurfaceFormatKHR const& tRequiredFormat) const -> bool
+auto vulkan_device::check_surface_format_support(VkSurfaceFormatKHR const& t_required_format) const -> bool
 {
     std::uint32_t format_count{0U};
-    vkGetPhysicalDeviceSurfaceFormatsKHR(physDevice, mSurface, &format_count, nullptr);
+    vkGetPhysicalDeviceSurfaceFormatsKHR(phys_device, m_surface, &format_count, nullptr);
 
     std::vector<VkSurfaceFormatKHR> formats(format_count);
-    vkGetPhysicalDeviceSurfaceFormatsKHR(physDevice, mSurface, &format_count, formats.data());
+    vkGetPhysicalDeviceSurfaceFormatsKHR(phys_device, m_surface, &format_count, formats.data());
 
-    return std::ranges::any_of(formats, [&req_format = tRequiredFormat](VkSurfaceFormatKHR const& tFormat) {
-        return tFormat.format == req_format.format && tFormat.colorSpace == req_format.colorSpace;
+    return std::ranges::any_of(formats, [&req_format = t_required_format](VkSurfaceFormatKHR const& t_format) {
+        return t_format.format == req_format.format && t_format.colorSpace == req_format.colorSpace;
     });
 }
 
-auto VulkanDevice::CheckPresentModeSupport(VkPresentModeKHR tRequiredMode) const -> bool
+auto vulkan_device::check_present_mode_support(VkPresentModeKHR t_required_mode) const -> bool
 {
     std::uint32_t mode_count{0U};
-    vkGetPhysicalDeviceSurfacePresentModesKHR(physDevice, mSurface, &mode_count, nullptr);
+    vkGetPhysicalDeviceSurfacePresentModesKHR(phys_device, m_surface, &mode_count, nullptr);
 
     std::vector<VkPresentModeKHR> modes(mode_count);
-    vkGetPhysicalDeviceSurfacePresentModesKHR(physDevice, mSurface, &mode_count, modes.data());
+    vkGetPhysicalDeviceSurfacePresentModesKHR(phys_device, m_surface, &mode_count, modes.data());
 
-    return std::ranges::any_of(modes, [tRequiredMode](VkPresentModeKHR const tMode) {
-        return tMode == tRequiredMode;
+    return std::ranges::any_of(modes, [t_required_mode](VkPresentModeKHR const t_mode) {
+        return t_mode == t_required_mode;
     });
 }
 

@@ -16,34 +16,34 @@
 namespace polos::rendering
 {
 
-struct AABB
+struct aabb
 {
     glm::vec3 max;
     glm::vec3 min;
 };
 
-struct MeshPrimitiveData
+struct mesh_primitive_data
 {
     std::string                name;
-    std::vector<MeshVertex>    primitiveVertices{};
-    std::vector<std::uint32_t> primitiveIndices{};
-    ResourceId                 material{kDefaultMaterial};
-    std::optional<AABB>        bounds{};
+    std::vector<mesh_vertex>   primitive_vertices{};
+    std::vector<std::uint32_t> primitive_indices{};
+    resource_id                material{kDefaultMaterial};
+    std::optional<aabb>        bounds{};
 };
 
-struct MeshPrimitive
+struct mesh_primitive
 {
-    ResourceId name;
-    MeshIndex  index;
-    ResourceId material;
-    AABB       bounds;
+    resource_id name;
+    mesh_index  index;
+    resource_id material;
+    aabb        bounds;
 };
 
-struct Mesh
+struct mesh
 {
-    std::string             name;
-    std::vector<ResourceId> primitives;
-    AABB                    bounds;
+    std::string              name;
+    std::vector<resource_id> primitives;
+    aabb                     bounds;
 };
 
 }// namespace polos::rendering

@@ -12,11 +12,11 @@
 namespace polos::rendering
 {
 
-struct alignas(16) QueueFamilyIndices// NOLINT
+struct alignas(16) queue_family_indices// NOLINT
 {
-    std::uint32_t gfxQIndex{std::numeric_limits<std::uint32_t>::max()};
-    std::uint32_t transferQIndex{std::numeric_limits<std::uint32_t>::max()};
-    std::uint32_t computeQIndex{std::numeric_limits<std::uint32_t>::max()};
+    std::uint32_t gfx_q_index{std::numeric_limits<std::uint32_t>::max()};
+    std::uint32_t transfer_q_index{std::numeric_limits<std::uint32_t>::max()};
+    std::uint32_t compute_q_index{std::numeric_limits<std::uint32_t>::max()};
 };
 
 }// namespace polos::rendering

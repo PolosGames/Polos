@@ -17,47 +17,47 @@ namespace polos::resource
 {
 
 template<typename T>
-class POLOS_API Storage
+class POLOS_API storage
 {
 public:
-    using ResourceType = T;
-    using Pointer      = std::shared_ptr<T>;
-    using Deleter      = void (*)(ResourceType*);
+    using resource_type = T;
+    using pointer       = std::shared_ptr<T>;
+    using deleter       = void (*)(resource_type*);
 
-    Storage()  = default;
-    ~Storage() = default;
+    storage()  = default;
+    ~storage() = default;
 
-    Storage(Storage const&)                    = delete;
-    Storage(Storage&&)                         = delete;
-    auto operator=(Storage const&) -> Storage& = delete;
-    auto operator=(Storage&&) -> Storage&      = delete;
+    storage(storage const&)                    = delete;
+    storage(storage&&)                         = delete;
+    auto operator=(storage const&) -> storage& = delete;
+    auto operator=(storage&&) -> storage&      = delete;
 
-    [[nodiscard]] auto Add(ResourceId const tKey, Pointer tResource) -> bool
+    [[nodiscard]] auto add(resource_id const t_key, pointer t_resource) -> bool
     {
-        return nullptr != tResource && mResources.emplace(tKey, std::move(tResource)).second;
+        return nullptr != t_resource && m_resources.emplace(t_key, std::move(t_resource)).second;
     }
 
-    [[nodiscard]] auto Get(ResourceId const tKey) const -> Pointer
+    [[nodiscard]] auto get(resource_id const t_key) const -> pointer
     {
-        return Exists(tKey) ? mResources.at(tKey) : nullptr;
+        return exists(t_key) ? m_resources.at(t_key) : nullptr;
     }
 
-    [[nodiscard]] auto Exists(ResourceId const tKey) const -> bool
+    [[nodiscard]] auto exists(resource_id const t_key) const -> bool
     {
-        return mResources.contains(tKey);
+        return m_resources.contains(t_key);
     }
 
-    auto Swap(Storage& tOther) -> void
+    auto swap(storage& t_other) -> void
     {
-        mResources.swap(tOther.mResources);
+        m_resources.swap(t_other.m_resources);
     }
 
-    auto Clear() -> void
+    auto clear() -> void
     {
-        mResources.clear();
+        m_resources.clear();
     }
 private:
-    std::unordered_map<ResourceId, Pointer> mResources;
+    std::unordered_map<resource_id, pointer> m_resources;
 };
 }// namespace polos::resource
 

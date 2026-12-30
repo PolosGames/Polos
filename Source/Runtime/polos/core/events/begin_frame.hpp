@@ -11,9 +11,9 @@
 namespace polos::core
 {
 
-struct BeginFrame final : communication::BaseEvent
+struct begin_frame final : communication::base_event
 {
-    DECLARE_POLOS_EVENT(BeginFrame)
+    DECLARE_POLOS_EVENT(begin_frame)
 };
 
 }// namespace polos::core

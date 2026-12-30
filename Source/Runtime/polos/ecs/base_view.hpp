@@ -15,13 +15,13 @@ namespace polos::ecs
 {
 
 template<typename Iterator>
-class BaseView
+class base_view
 {
 public:
     using iterator       = Iterator;
     using const_iterator = Iterator;
 
-    virtual ~BaseView() = default;
+    virtual ~base_view() = default;
 
     [[nodiscard]] auto begin() const -> iterator
     {
@@ -30,7 +30,7 @@ public:
 
     [[nodiscard]] auto end() const -> iterator
     {
-        return iterator(this, scene->GetEntityPoolSize());
+        return iterator(this, m_scene->get_entity_pool_size());
     }
 
     [[nodiscard]] auto cbegin() const -> const_iterator
@@ -43,23 +43,22 @@ public:
         return end();
     }
 protected:
-    explicit BaseView(scene::Scene* tScene, std::bitset<kMaxComponents> tMask)
-        : scene{tScene},
-          mask{tMask}
+    explicit base_view(scene::scene* t_scene, std::bitset<kMaxComponents> t_mask)
+        : m_scene{t_scene},
+          m_mask{t_mask}
     {}
 private:
     friend Iterator;
-    friend class scene::Scene;
+    friend class scene::scene;
 
-    [[nodiscard]] auto Matches(EntityIndex tIndex) const -> bool
+    [[nodiscard]] auto matches_(entity_index t_index) const -> bool
     {
-        auto const* entity = scene->GetEntityDataByIndex(tIndex);
-        return entity != nullptr && IsEntityValid(entity->handle) && entity->handle.index == tIndex &&
-               (entity->componentMask & mask) == mask;
+        auto const* entity = m_scene->get_entity_data_by_index(t_index);
+        return entity != nullptr && is_entity_valid(entity->handle) && entity->handle.index == t_index && (entity->component_mask & m_mask) == m_mask;
     }
 
-    scene::Scene*               scene;
-    std::bitset<kMaxComponents> mask;
+    scene::scene*               m_scene;
+    std::bitset<kMaxComponents> m_mask;
 };
 
 }// namespace polos::ecs

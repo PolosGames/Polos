@@ -10,14 +10,14 @@
 
 namespace polos::rendering
 {
-auto CreateCameraUniformBuffer() -> std::unique_ptr<Buffer>
+auto create_camera_uniform_buffer() -> std::unique_ptr<buffer>
 {
-    auto buffer = Buffer::Create(
-        BufferDescription{
-            .size       = sizeof(CameraUniform),
-            .usage      = VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
-            .residence  = MemoryResidence::kHost,
-            .hostAccess = HostAccessFlags::kSeqWrite,
+    auto buffer = buffer::create(
+        buffer_description{
+            .size        = sizeof(camera_uniform),
+            .usage       = VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
+            .residence   = memory_residence::kHost,
+            .host_access = host_access_flags::kSeqWrite,
         });
     PL_ASSERT(nullptr != buffer, "Camera uniform buffer could not be created");
 

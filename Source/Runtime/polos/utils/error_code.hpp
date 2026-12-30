@@ -18,15 +18,15 @@ namespace polos::utils
 {
 
 template<typename T>
-concept HasMakeErrorCode = requires { std::is_same_v<T, decltype(MakeErrorCode(std::declval<T>()))>; };
+concept has_make_error_code = requires { std::is_same_v<T, decltype(make_error_code(std::declval<T>()))>; };
 
 ///
 /// @brief A wrapper for Enum-typed error codes
 ///
-class ErrorCode
+class error_code
 {
 public:
-    using CodeType = typename ErrorDomain::CodeType;
+    using code_type = typename error_domain::code_type;
 
     ///
     /// @brief Constructs a ErrorCode with the given raw error code.
@@ -36,62 +36,74 @@ public:
     ///         Requires MakeErrorCode to be present
     /// @param tCode An enum-typed error code that belongs to a specific domain.
     template<typename EnumT>
-        requires(HasMakeErrorCode<EnumT> && !std::is_same_v<EnumT, ErrorCode>)
-    constexpr explicit ErrorCode(EnumT tCode)
-        : ErrorCode(MakeErrorCode(tCode))
+        requires(has_make_error_code<EnumT> && !std::is_same_v<EnumT, error_code>)
+    constexpr explicit error_code(EnumT t_code)
+        : error_code(make_error_code(t_code))
     {}
 
-    constexpr explicit ErrorCode(CodeType tCode, ErrorDomain const& tDomain)
-        : mCode{tCode},
-          mDomain{tDomain}
+    constexpr explicit error_code(code_type t_code, error_domain const& t_domain)
+        : m_code{t_code},
+          m_domain{t_domain}
     {}
 
     ///
     /// @brief Return the raw error code enum.
     /// @return Raw error code value
     ///
-    [[nodiscard]] constexpr auto Code() const -> CodeType
-    { return mCode; }
+    [[nodiscard]] constexpr auto code() const -> code_type
+    {
+        return m_code;
+    }
 
     ///
     /// @brief Return the domain that this ErrorCode object belongs to.
     /// @return ErrorDomain.
     ///
-    [[nodiscard]] constexpr auto Domain() const -> ErrorDomain const&
-    { return mDomain.get(); }
+    [[nodiscard]] constexpr auto domain() const -> error_domain const&
+    {
+        return m_domain.get();
+    }
 
     ///
     /// @brief Return the message for this error code, that is determined by the ErrorDomain
     /// @return Error message asssociated with this error code.
     ///
-    [[nodiscard]] constexpr auto Message() const -> std::string_view
-    { return Domain().Message(Code()); }
+    [[nodiscard]] constexpr auto message() const -> std::string_view
+    {
+        return domain().message(code());
+    }
 
     ///
     /// @brief Return the message for this error code, that is determined by the ErrorDomain
     /// @return Error message asssociated with this error code.
     ///
     [[nodiscard]] constexpr explicit operator std::string_view() const
-    { return Message(); }
+    {
+        return message();
+    }
 private:
-    CodeType                                  mCode;
-    std::reference_wrapper<ErrorDomain const> mDomain;
+    code_type                                  m_code;
+    std::reference_wrapper<error_domain const> m_domain;
 };
 
-constexpr bool operator==(ErrorCode const& tLhs, ErrorCode const& tRhs)
-{ return (tLhs.Domain() == tRhs.Domain()) && (tLhs.Code() == tRhs.Code()); }
+constexpr bool operator==(error_code const& t_lhs, error_code const& t_rhs)
+{
+    return (t_lhs.domain() == t_rhs.domain()) && (t_lhs.code() == t_rhs.code());
+}
 
-constexpr bool operator!=(ErrorCode const& tLhs, ErrorCode const& tRhs)
-{ return !operator==(tLhs, tRhs); }
+constexpr bool operator!=(error_code const& t_lhs, error_code const& t_rhs)
+{
+    return !operator==(t_lhs, t_rhs);
+}
 
 }// namespace polos::utils
 
 template<>
-struct std::formatter<polos::utils::ErrorCode> : std::formatter<std::string_view>
+struct std::formatter<polos::utils::error_code> : std::formatter<std::string_view>
 {
-    auto format(polos::utils::ErrorCode const& tError, std::format_context& tCtx) const
+    auto format(polos::utils::error_code const& t_error, std::format_context& t_ctx) const
     {
-        return std::formatter<std::string_view>::format(tError.Message(), tCtx);
+        return std::formatter<std::string_view>::format(t_error.message(), t_ctx);
     }
 };
 
@@ -101,11 +113,11 @@ namespace polos
 /// @brief Fallible return values without an unambiguous failure sentinel, including void.
 /// Use plain return types for nullable pointers, handles, and indices with a reserved invalid value.
 /// Operations with one failure condition use bool instead of Result<void>.
-template<typename ExpectedT, typename Unexpected = utils::ErrorCode>
-using Result = std::expected<ExpectedT, Unexpected>;
+template<typename ExpectedT, typename Unexpected = utils::error_code>
+using result = std::expected<ExpectedT, Unexpected>;
 
 /// @brief Helper alias for returning std::unexpected.
-using ErrorType = std::unexpected<utils::ErrorCode>;
+using error_type = std::unexpected<utils::error_code>;
 
 }// namespace polos
 

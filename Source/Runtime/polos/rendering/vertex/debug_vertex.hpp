@@ -12,12 +12,12 @@
 
 namespace polos::rendering
 {
-struct DebugVertex
+struct debug_vertex
 {
     glm::vec3 position{1.0F};
     glm::vec3 color{1.0F};
 
-    static auto CreateVertexInputDescription() -> VertexInputDescription;
+    static auto create_vertex_input_description() -> vertex_input_description;
 };
 }// namespace polos::rendering
 

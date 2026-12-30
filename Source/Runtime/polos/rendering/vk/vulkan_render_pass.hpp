@@ -15,33 +15,33 @@
 namespace polos::rendering
 {
 
-class CommandBuffer;
+class command_buffer;
 
-class POLOS_API VulkanRenderPass
+class POLOS_API vulkan_render_pass
 {
 public:
-    VulkanRenderPass()                        = default;
-    VulkanRenderPass(VulkanRenderPass const&) = delete;
-    VulkanRenderPass(VulkanRenderPass&& tOther) noexcept;
-    auto operator=(VulkanRenderPass const&) -> VulkanRenderPass& = delete;
-    auto operator=(VulkanRenderPass&& tOther) noexcept -> VulkanRenderPass&;
-    ~VulkanRenderPass();
+    vulkan_render_pass()                          = default;
+    vulkan_render_pass(vulkan_render_pass const&) = delete;
+    vulkan_render_pass(vulkan_render_pass&& t_other) noexcept;
+    auto operator=(vulkan_render_pass const&) -> vulkan_render_pass& = delete;
+    auto operator=(vulkan_render_pass&& t_other) noexcept -> vulkan_render_pass&;
+    ~vulkan_render_pass();
 
-    [[nodiscard]] auto GetHandle() const -> VkRenderPass;
+    [[nodiscard]] auto get_handle() const -> VkRenderPass;
 
-    void Begin(
-        CommandBuffer& tCmdBuf,
-        VkFramebuffer                 tFramebuffer,
-        VkRect2D const&               tRenderArea,
-        std::span<VkClearValue const> tClearValues = {},
-        VkSubpassContents             tContents    = VK_SUBPASS_CONTENTS_INLINE) const;
+    void begin(
+        command_buffer&               t_cmd_buf,
+        VkFramebuffer                 t_framebuffer,
+        VkRect2D const&               t_render_area,
+        std::span<VkClearValue const> t_clear_values = {},
+        VkSubpassContents             t_contents     = VK_SUBPASS_CONTENTS_INLINE) const;
 private:
-    friend class RenderPassBuilder;
+    friend class render_pass_builder;
 
-    VulkanRenderPass(VkDevice tDevice, VkRenderPass tHandle);
+    vulkan_render_pass(VkDevice t_device, VkRenderPass t_handle);
 
-    VkDevice     mDevice{VK_NULL_HANDLE};
-    VkRenderPass mHandle{VK_NULL_HANDLE};
+    VkDevice     m_device{VK_NULL_HANDLE};
+    VkRenderPass m_handle{VK_NULL_HANDLE};
 };
 
 }// namespace polos::rendering

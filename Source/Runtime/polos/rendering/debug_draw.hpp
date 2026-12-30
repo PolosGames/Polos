@@ -18,7 +18,7 @@
 namespace polos::rendering
 {
 
-enum class DebugPrimitive : std::size_t
+enum class debug_primitive : std::size_t
 {
     kSphere,
     kCircle,
@@ -26,25 +26,25 @@ enum class DebugPrimitive : std::size_t
     kCount,
 };
 
-inline constexpr std::size_t kDebugPrimitiveCount = static_cast<std::size_t>(DebugPrimitive::kCount);
+inline constexpr std::size_t kDebugPrimitiveCount = static_cast<std::size_t>(debug_primitive::kCount);
 
 // Matches DebugInstance in debug_draw.vert (std430).
-struct alignas(16) DebugInstance
+struct alignas(16) debug_instance
 {
     glm::mat4 transform{1.0F};
     glm::vec4 color{1.0F};
 };
 
-struct DebugDrawQueue
+struct debug_draw_queue
 {
-    std::array<std::vector<DebugInstance>, kDebugPrimitiveCount> batches;
+    std::array<std::vector<debug_instance>, kDebugPrimitiveCount> batches;
 
-    void Push(DebugPrimitive tPrimitive, DebugInstance const& tInstance)
+    void push(debug_primitive t_primitive, debug_instance const& t_instance)
     {
-        batches[static_cast<std::size_t>(tPrimitive)].push_back(tInstance);
+        batches[static_cast<std::size_t>(t_primitive)].push_back(t_instance);
     }
 
-    void Clear()
+    void clear()
     {
         for (auto& batch : batches)
         {
@@ -54,16 +54,16 @@ struct DebugDrawQueue
 };
 
 // Submit on the main thread before EndFrame. Shapes last for one frame.
-class POLOS_API DebugDraw
+class POLOS_API debug_draw
 {
 public:
-    static void Sphere(glm::vec3 tPosition, float tRadius, glm::vec4 tColor = glm::vec4{1.0F});
+    static void sphere(glm::vec3 t_position, float t_radius, glm::vec4 t_color = glm::vec4{1.0F});
 
     // The unit circle lies in the XY plane, facing local +Z.
-    static void Circle(glm::vec3 tPosition, glm::quat tRotation, float tRadius, glm::vec4 tColor = glm::vec4{1.0F});
+    static void circle(glm::vec3 t_position, glm::quat t_rotation, float t_radius, glm::vec4 t_color = glm::vec4{1.0F});
 
     // Size is the full extent along each local axis.
-    static void Cube(glm::vec3 tPosition, glm::quat tRotation, glm::vec3 tSize, glm::vec4 tColor = glm::vec4{1.0F});
+    static void cube(glm::vec3 t_position, glm::quat t_rotation, glm::vec3 t_size, glm::vec4 t_color = glm::vec4{1.0F});
 };
 
 }// namespace polos::rendering

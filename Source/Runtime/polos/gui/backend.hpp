@@ -15,16 +15,16 @@
 
 namespace polos::rendering
 {
-class CommandBuffer;
+class command_buffer;
 }
 
 namespace polos::gui::backend
 {
-auto           Initialize(VkRenderPass tRenderPass) -> bool;
-auto           Shutdown() -> void;
-auto           BeginFrame() -> void;
-auto           RecordDrawData(rendering::CommandBuffer& tCmdBuf) -> void;
-auto POLOS_API GetImageTexture(resource::ResourceId tTexture) -> std::uint64_t;
+auto           initialize(VkRenderPass t_render_pass) -> bool;
+auto           shutdown() -> void;
+auto           begin_frame() -> void;
+auto           record_draw_data(rendering::command_buffer& t_cmd_buf) -> void;
+auto POLOS_API get_image_texture(resource::resource_id t_texture) -> std::uint64_t;
 }// namespace polos::gui::backend
 
 #endif// POLOS_GUI_BACKEND_HPP

@@ -13,27 +13,27 @@ namespace polos::utils
 {
 
 template<typename F, typename S>
-struct Pair
+struct pair
 {
     F first;
     S second;
 
-    auto operator<=>(Pair const&) const = default;
+    auto operator<=>(pair const&) const = default;
 };
 
 template<typename F, typename S>
-Pair(F, S) -> Pair<F, S>;
+pair(F, S) -> pair<F, S>;
 
 template<typename F, typename S>
-constexpr auto MakePair(F& tFirst, S& tSecond) -> Pair<F, S>
+constexpr auto make_pair(F& t_first, S& t_second) -> pair<F, S>
 {
-    return Pair<F, S>{.first = tFirst, .second = tSecond};
+    return pair<F, S>{.first = t_first, .second = t_second};
 }
 
 template<typename F, typename S>
-constexpr auto MakePair(F&& tFirst, S&& tSecond) -> Pair<F, S>
+constexpr auto make_pair(F&& t_first, S&& t_second) -> pair<F, S>
 {
-    return Pair<F, S>{.first = std::forward<F>(tFirst), .second = std::forward<S>(tSecond)};
+    return pair<F, S>{.first = std::forward<F>(t_first), .second = std::forward<S>(t_second)};
 }
 
 

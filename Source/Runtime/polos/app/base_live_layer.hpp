@@ -12,16 +12,16 @@
 namespace polos::app
 {
 
-class POLOS_API BaseLiveLayer : public ILiveLayer
+class POLOS_API base_live_layer : public i_live_layer
 {
 public:
-    BaseLiveLayer();
-    ~BaseLiveLayer() override;
+    base_live_layer();
+    ~base_live_layer() override;
 
-    auto Create() -> void override;
-    auto Destroy() -> void override;
+    auto create() -> void override;
+    auto destroy() -> void override;
 
-    [[nodiscard]] auto Name() const -> char const* override;
+    [[nodiscard]] auto name() const -> char const* override;
 };
 
 }// namespace polos::app

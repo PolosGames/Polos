@@ -19,34 +19,33 @@
 namespace polos::rendering
 {
 
-struct Shader;
+struct shader;
 
-class POLOS_API ComputePipelineBuilder
+class POLOS_API compute_pipeline_builder
 {
 public:
-    ComputePipelineBuilder()                              = default;
-    ComputePipelineBuilder(ComputePipelineBuilder const&) = delete;
-    ComputePipelineBuilder(ComputePipelineBuilder&&)      = default;
-    ~ComputePipelineBuilder()                             = default;
+    compute_pipeline_builder()                                = default;
+    compute_pipeline_builder(compute_pipeline_builder const&) = delete;
+    compute_pipeline_builder(compute_pipeline_builder&&)      = default;
+    ~compute_pipeline_builder()                               = default;
 
-    auto operator=(ComputePipelineBuilder const&) -> ComputePipelineBuilder& = delete;
-    auto operator=(ComputePipelineBuilder&&) -> ComputePipelineBuilder&      = default;
+    auto operator=(compute_pipeline_builder const&) -> compute_pipeline_builder& = delete;
+    auto operator=(compute_pipeline_builder&&) -> compute_pipeline_builder&      = default;
 
-    void SetShader(std::shared_ptr<Shader const> tShader);
-    void SetFlags(VkPipelineCreateFlags tFlags);
-    void AddDescriptorSetLayout(VkDescriptorSetLayout tLayout);
-    void AddPushConstantRange(VkPushConstantRange tRange);
-    void
-    SetSpecializationConstants(std::span<VkSpecializationMapEntry const> tEntries, std::span<std::byte const> tData);
+    void set_shader(std::shared_ptr<shader const> t_shader);
+    void set_flags(VkPipelineCreateFlags t_flags);
+    void add_descriptor_set_layout(VkDescriptorSetLayout t_layout);
+    void add_push_constant_range(VkPushConstantRange t_range);
+    void set_specialization_constants(std::span<VkSpecializationMapEntry const> t_entries, std::span<std::byte const> t_data);
 
-    [[nodiscard]] auto Finalize() const -> VulkanPipeline;
+    [[nodiscard]] auto finalize() const -> vulkan_pipeline;
 private:
-    std::shared_ptr<Shader const>         mShader;
-    VkPipelineCreateFlags                 mFlags{0U};
-    std::vector<VkDescriptorSetLayout>    mLayouts;
-    std::vector<VkPushConstantRange>      mPushConstants;
-    std::vector<VkSpecializationMapEntry> mSpecializationEntries;
-    std::vector<std::byte>                mSpecializationData;
+    std::shared_ptr<shader const>         m_shader;
+    VkPipelineCreateFlags                 m_flags{0U};
+    std::vector<VkDescriptorSetLayout>    m_layouts;
+    std::vector<VkPushConstantRange>      m_push_constants;
+    std::vector<VkSpecializationMapEntry> m_specialization_entries;
+    std::vector<std::byte>                m_specialization_data;
 };
 
 }// namespace polos::rendering

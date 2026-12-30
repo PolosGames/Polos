@@ -15,32 +15,32 @@
 namespace polos::rendering
 {
 
-class POLOS_API MaterialCache
+class POLOS_API material_cache
 {
 public:
-    [[nodiscard]] static auto Get() -> MaterialCache&;
+    [[nodiscard]] static auto get() -> material_cache&;
 
-    struct CreationDetails
+    struct creation_details
     {
     };
 
-    MaterialCache();
-    ~MaterialCache();
+    material_cache();
+    ~material_cache();
 
-    auto Create(CreationDetails const&) -> Result<void>;
-    auto Destroy() -> void;
+    auto create(creation_details const&) -> result<void>;
+    auto destroy() -> void;
 
-    MaterialCache(MaterialCache const&)            = delete;
-    MaterialCache(MaterialCache&&)                 = delete;
-    MaterialCache& operator=(MaterialCache const&) = delete;
-    MaterialCache& operator=(MaterialCache&&)      = delete;
+    material_cache(material_cache const&)            = delete;
+    material_cache(material_cache&&)                 = delete;
+    material_cache& operator=(material_cache const&) = delete;
+    material_cache& operator=(material_cache&&)      = delete;
 
-    [[nodiscard]] auto AddMaterial(ResourceId tId, Material const& tMat) -> ResourceId;
-    [[nodiscard]] auto GetMaterial(ResourceId tId) const -> Material const*;
+    [[nodiscard]] auto add_material(resource_id t_id, material const& t_mat) -> resource_id;
+    [[nodiscard]] auto get_material(resource_id t_id) const -> material const*;
 private:
-    static MaterialCache* sInstance;
+    static material_cache* s_instance;
 
-    std::unordered_map<ResourceId, Material> mMaterials;
+    std::unordered_map<resource_id, material> m_materials;
 };
 
 }// namespace polos::rendering

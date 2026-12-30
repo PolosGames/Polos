@@ -16,43 +16,43 @@
 namespace polos::ecs
 {
 
-template<ComponentType T>
-struct ComponentEnumToType;
+template<component_type T>
+struct component_enum_to_type;
 
 template<>
-struct ComponentEnumToType<ComponentType::kInfo>
+struct component_enum_to_type<component_type::kInfo>
 {
-    using Type = InfoComponent;
+    using type = info_component;
 };
 
 template<>
-struct ComponentEnumToType<ComponentType::kVisibility>
+struct component_enum_to_type<component_type::kVisibility>
 {
-    using Type = VisibilityComponent;
+    using type = visibility_component;
 };
 
 template<>
-struct ComponentEnumToType<ComponentType::kCamera>
+struct component_enum_to_type<component_type::kCamera>
 {
-    using Type = CameraComponent;
+    using type = camera_component;
 };
 
 template<>
-struct ComponentEnumToType<ComponentType::kTransform>
+struct component_enum_to_type<component_type::kTransform>
 {
-    using Type = TransformComponent;
+    using type = transform_component;
 };
 
 template<>
-struct ComponentEnumToType<ComponentType::kEditorCameraController>
+struct component_enum_to_type<component_type::kEditorCameraController>
 {
-    using Type = EditorCameraControllerComponent;
+    using type = editor_camera_controller_component;
 };
 
 template<>
-struct ComponentEnumToType<ComponentType::kMeshRenderer>
+struct component_enum_to_type<component_type::kMeshRenderer>
 {
-    using Type = MeshRendererComponent;
+    using type = mesh_renderer_component;
 };
 
 }// namespace polos::ecs

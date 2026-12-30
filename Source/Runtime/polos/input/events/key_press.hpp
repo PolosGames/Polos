@@ -11,12 +11,12 @@
 namespace polos::input
 {
 
-struct KeyPress final : communication::BaseEvent
+struct key_press final : communication::base_event
 {
-    DECLARE_POLOS_EVENT(KeyPress);
+    DECLARE_POLOS_EVENT(key_press);
 
-    explicit KeyPress(std::int32_t const tKey)
-        : key{tKey}
+    explicit key_press(std::int32_t const t_key)
+        : key{t_key}
     {}
 
     std::int32_t key{0};
@@ -24,6 +24,6 @@ struct KeyPress final : communication::BaseEvent
 
 }// namespace polos::input
 
-DEFINE_EVENT_LOG_FORMAT(::polos::input::KeyPress, "Pressed Key: {}", tEvent.key);
+DEFINE_EVENT_LOG_FORMAT(::polos::input::key_press, "Pressed Key: {}", t_event.key);
 
 #endif// POLOS_INPUT_EVENTS_KEY_PRESS_HPP

@@ -18,336 +18,337 @@
 namespace polos::scene
 {
 
-Scene::Scene(utils::string_id const tName)
-    : Scene(tName, true)
+scene::scene(utils::string_id const t_name)
+    : scene(t_name, true)
 {}
 
-Scene::Scene(utils::string_id const tName, bool const tCreateEditorCamera)
-    : name(tName)
+scene::scene(utils::string_id const t_name, bool const t_create_editor_camera)
+    : name(t_name)
 {
-    mRenderData.meshInstances.resize(ecs::Settings::kMaxEntities);
+    m_render_data.mesh_instances.resize(ecs::settings::kMaxEntities);
 
-    sceneRoot = newEntity();
+    scene_root = new_entity_();
 
-    addComponent(
-        sceneRoot.index, ecs::InfoComponent{
-                             .debugName   = "SceneRoot"_sid,
-                             .graphHandle = SceneGraphHandle{0U},
-                             .isTreeOpen  = true,
-                         });
+    add_component_(
+        scene_root.index, ecs::info_component{
+                              .debug_name   = "SceneRoot"_sid,
+                              .graph_handle = scene_graph_handle{0U},
+                              .is_tree_open = true,
+                          });
 
-    if (tCreateEditorCamera)
+    if (t_create_editor_camera)
     {
-        auto const camera = NewEntity(sceneRoot, "Editor Camera"_sid);
-        AddComponent(camera, ecs::TransformComponent{.position = {0.0F, 0.0F, 5.0F}});
-        AddComponent(camera, ecs::CameraComponent{.nearZ = 0.1F, .farZ = 10000.0F});
-        AddComponent(camera, ecs::EditorCameraControllerComponent{});
-        SetActiveCamera(camera);
+        auto const camera = new_entity(scene_root, "Editor Camera"_sid);
+        add_component(camera, ecs::transform_component{.position = {0.0F, 0.0F, 5.0F}});
+        add_component(camera, ecs::camera_component{.near_z = 0.1F, .far_z = 10000.0F});
+        add_component(camera, ecs::editor_camera_controller_component{});
+        set_active_camera(camera);
     }
 }
 
-Scene::~Scene() = default;
+scene::~scene() = default;
 
-auto Scene::NewEntity(ecs::EntityHandle const tParent, utils::string_id const tName) -> ecs::EntityHandle
+auto scene::new_entity(ecs::entity_handle const t_parent, utils::string_id const t_name) -> ecs::entity_handle
 {
-    if (!isEntityValid(tParent))
+    if (!is_entity_valid_(t_parent))
     {
         LogError("Entity is not valid.");
         return ecs::kInvalidEntityHandle;
     }
 
-    auto*      parentInfo     = getComponent<ecs::InfoComponent>(tParent.index);
-    auto const parentPosGraph = parentInfo->graphHandle;
+    auto*      parent_info      = get_component_<ecs::info_component>(t_parent.index);
+    auto const parent_pos_graph = parent_info->graph_handle;
 
-    auto child = newEntity();
-    if (!ecs::IsEntityValid(child))
+    auto child = new_entity_();
+    if (!ecs::is_entity_valid(child))
     {
         return ecs::kInvalidEntityHandle;
     }
-    auto const graphHandle = mSceneGraph.AddChild(parentPosGraph, child);
-    if (graphHandle == kInvalidSceneGraphHandle)
+    auto const graph_handle = m_scene_graph.add_child(parent_pos_graph, child);
+    if (graph_handle == kInvalidSceneGraphHandle)
     {
-        auto& entity        = mEntities[child.index];
+        auto& entity        = m_entities[child.index];
         entity.handle.index = ecs::kInvalidEntityIndex;
-        mFreeIndices.push_back(child.index);
-        --mTotalEntities;
+        m_free_indices.push_back(child.index);
+        --m_total_entities;
         return ecs::kInvalidEntityHandle;
     }
-    addComponent(
-        child.index, ecs::InfoComponent{
-                         .debugName   = tName,
-                         .graphHandle = graphHandle,
+    add_component_(
+        child.index, ecs::info_component{
+                         .debug_name   = t_name,
+                         .graph_handle = graph_handle,
                      });
 
-    ++parentInfo->childCount;
-    mRenderData.meshInstanceChanges.push_back(child);
+    ++parent_info->child_count;
+    m_render_data.mesh_instance_changes.push_back(child);
 
     return child;
 }
 
-auto Scene::RetireEntity(ecs::EntityHandle const tHandle) -> bool
+auto scene::retire_entity(ecs::entity_handle const t_handle) -> bool
 {
-    if (!isEntityValid(tHandle))
+    if (!is_entity_valid_(t_handle))
     {
         LogError("Entity is not valid.");
         return false;
     }
 
-    if (tHandle.index == sceneRoot.index)
+    if (t_handle.index == scene_root.index)
     {
         return false;
     }
 
-    auto const graphHandle = getComponent<ecs::InfoComponent>(tHandle.index)->graphHandle;
-    auto const root        = static_cast<SceneGraph::Index>(graphHandle);
-    auto       current     = root;
+    auto const graph_handle = get_component_<ecs::info_component>(t_handle.index)->graph_handle;
+    auto const root         = static_cast<scene_graph::index>(graph_handle);
+    auto       current      = root;
     while (true)
     {
-        auto const& node   = mSceneGraph.mNodes[current];
+        auto const& node   = m_scene_graph.m_nodes[current];
         auto const  handle = node.entity;
-        auto&       entity = mEntities[handle.index];
+        auto&       entity = m_entities[handle.index];
 
-        mRenderData.meshInstanceChanges.push_back(handle);
-        discardDirtyEntity(handle.index);
+        m_render_data.mesh_instance_changes.push_back(handle);
+        discard_dirty_entity_(handle.index);
         entity.handle.index = ecs::kInvalidEntityIndex;
         for (std::size_t i{0}; i < ecs::kMaxComponents; ++i)
         {
-            if (entity.componentMask.test(i))
+            if (entity.component_mask.test(i))
             {
-                --mComponentPools[i].mTotalComponents;
+                --m_component_pools[i].m_total_components;
             }
         }
-        entity.componentMask.reset();
+        entity.component_mask.reset();
 
         ++entity.handle.version;
 
         if (entity.handle.version < ecs::kInvalidEntityVersion)
         {
-            mFreeIndices.push_back(handle.index);
+            m_free_indices.push_back(handle.index);
         }
-        if (activeCamera.index == handle.index && activeCamera.version == handle.version)
+        if (active_camera.index == handle.index && active_camera.version == handle.version)
         {
-            activeCamera = ecs::kInvalidEntityHandle;
+            active_camera = ecs::kInvalidEntityHandle;
         }
-        --mTotalEntities;
+        --m_total_entities;
 
-        if (node.leftChild != SceneGraph::kInvalidIndex)
+        if (node.left_child != scene_graph::kInvalidIndex)
         {
-            current = node.leftChild;
+            current = node.left_child;
             continue;
         }
-        while (current != root && mSceneGraph.mNodes[current].rightSibling == SceneGraph::kInvalidIndex)
+        while (current != root && m_scene_graph.m_nodes[current].right_sibling == scene_graph::kInvalidIndex)
         {
-            current = mSceneGraph.mNodes[current].parent;
+            current = m_scene_graph.m_nodes[current].parent;
         }
         if (current == root)
         {
             break;
         }
-        current = mSceneGraph.mNodes[current].rightSibling;
+        current = m_scene_graph.m_nodes[current].right_sibling;
     }
 
-    --getComponent<ecs::InfoComponent>(mSceneGraph.GetParent(graphHandle).index)->childCount;
-    mSceneGraph.RetireNode(graphHandle);
+    --get_component_<ecs::info_component>(m_scene_graph.get_parent(graph_handle).index)->child_count;
+    m_scene_graph.retire_node(graph_handle);
 
     return true;
 }
 
-auto Scene::GetParent(ecs::EntityHandle const tChild) -> ecs::EntityHandle
+auto scene::get_parent(ecs::entity_handle const t_child) -> ecs::entity_handle
 {
-    return isEntityValid(tChild) ? mSceneGraph.GetParent(getComponent<ecs::InfoComponent>(tChild.index)->graphHandle) : ecs::kInvalidEntityHandle;
+    return is_entity_valid_(t_child) ? m_scene_graph.get_parent(get_component_<ecs::info_component>(t_child.index)->graph_handle) : ecs::kInvalidEntityHandle;
 }
 
-auto Scene::GetChild(ecs::EntityHandle const tParent) -> ecs::EntityHandle
+auto scene::get_child(ecs::entity_handle const t_parent) -> ecs::entity_handle
 {
-    return isEntityValid(tParent) ? mSceneGraph.GetChild(getComponent<ecs::InfoComponent>(tParent.index)->graphHandle) : ecs::kInvalidEntityHandle;
+    return is_entity_valid_(t_parent) ? m_scene_graph.get_child(get_component_<ecs::info_component>(t_parent.index)->graph_handle) : ecs::kInvalidEntityHandle;
 }
 
-auto Scene::GetNextSibling(ecs::EntityHandle const tChild) -> ecs::EntityHandle
+auto scene::get_next_sibling(ecs::entity_handle const t_child) -> ecs::entity_handle
 {
-    return isEntityValid(tChild) ? mSceneGraph.GetNextSibling(getComponent<ecs::InfoComponent>(tChild.index)->graphHandle) : ecs::kInvalidEntityHandle;
+    return is_entity_valid_(t_child) ? m_scene_graph.get_next_sibling(get_component_<ecs::info_component>(t_child.index)->graph_handle)
+                                     : ecs::kInvalidEntityHandle;
 }
 
-auto Scene::HasComponent(ecs::EntityHandle const tHandle, ecs::ComponentType tCompType) -> bool
+auto scene::has_component(ecs::entity_handle const t_handle, ecs::component_type t_comp_type) -> bool
 {
-    if (!isEntityValid(tHandle))
+    if (!is_entity_valid_(t_handle))
     {
         LogError("Entity is not valid.");
         return false;
     }
 
-    return mEntities[tHandle.index].componentMask[static_cast<std::size_t>(tCompType)];
+    return m_entities[t_handle.index].component_mask[static_cast<std::size_t>(t_comp_type)];
 }
 
-auto Scene::RemoveComponent(ecs::EntityHandle const tHandle, ecs::ComponentType tCompType) -> bool
+auto scene::remove_component(ecs::entity_handle const t_handle, ecs::component_type t_comp_type) -> bool
 {
-    if (!isEntityValid(tHandle))
+    if (!is_entity_valid_(t_handle))
     {
         LogError("Entity is not valid.");
         return false;
     }
 
-    if (tCompType == ecs::ComponentType::kInfo)
+    if (t_comp_type == ecs::component_type::kInfo)
     {
         return false;
     }
 
-    if (!HasComponent(tHandle, tCompType))
+    if (!has_component(t_handle, t_comp_type))
     {
-        LogError("Entity do not have the requested component {}.", static_cast<std::uint32_t>(tCompType));
+        LogError("Entity do not have the requested component {}.", static_cast<std::uint32_t>(t_comp_type));
         return false;
     }
 
-    auto const componentIndex = static_cast<std::size_t>(tCompType);
-    mEntities[tHandle.index].componentMask.reset(componentIndex);
-    --mComponentPools[componentIndex].mTotalComponents;
-    if (tCompType == ecs::ComponentType::kTransform || tCompType == ecs::ComponentType::kMeshRenderer)
+    auto const component_index = static_cast<std::size_t>(t_comp_type);
+    m_entities[t_handle.index].component_mask.reset(component_index);
+    --m_component_pools[component_index].m_total_components;
+    if (t_comp_type == ecs::component_type::kTransform || t_comp_type == ecs::component_type::kMeshRenderer)
     {
-        mRenderData.meshInstanceChanges.push_back(tHandle);
+        m_render_data.mesh_instance_changes.push_back(t_handle);
     }
 
-    auto const dirtyIndex = mDirtyIndexByEntity[tHandle.index];
-    if (dirtyIndex != kNoDirtyEntry && mDirtyEntities[dirtyIndex].componentMask.reset(componentIndex).none())
+    auto const dirty_index = m_dirty_index_by_entity[t_handle.index];
+    if (dirty_index != kNoDirtyEntry && m_dirty_entities[dirty_index].component_mask.reset(component_index).none())
     {
-        discardDirtyEntity(tHandle.index);
+        discard_dirty_entity_(t_handle.index);
     }
 
     return true;
 }
 
-auto Scene::GetDirtyEntities() const -> std::span<ecs::DirtyEntity const>
+auto scene::get_dirty_entities() const -> std::span<ecs::dirty_entity const>
 {
-    return mDirtyEntities;
+    return m_dirty_entities;
 }
 
-auto Scene::GetRenderData() -> SceneRenderData&
+auto scene::get_render_data() -> scene_render_data&
 {
-    return mRenderData;
+    return m_render_data;
 }
 
-auto Scene::GetRenderData() const -> SceneRenderData const&
+auto scene::get_render_data() const -> scene_render_data const&
 {
-    return mRenderData;
+    return m_render_data;
 }
 
 
-auto Scene::ClearDirtyEntities() -> void
+auto scene::clear_dirty_entities() -> void
 {
-    for (auto const& dirty : mDirtyEntities)
+    for (auto const& dirty : m_dirty_entities)
     {
-        mDirtyIndexByEntity[dirty.handle.index] = kNoDirtyEntry;
+        m_dirty_index_by_entity[dirty.handle.index] = kNoDirtyEntry;
     }
-    mDirtyEntities.clear();
+    m_dirty_entities.clear();
 }
 
-auto Scene::markDirty(ecs::EntityHandle tHandle, ecs::ComponentType tType) -> void
+auto scene::mark_dirty_(ecs::entity_handle t_handle, ecs::component_type t_type) -> void
 {
-    auto& dirtyIndex = mDirtyIndexByEntity[tHandle.index];
-    if (dirtyIndex == kNoDirtyEntry)
+    auto& dirty_index = m_dirty_index_by_entity[t_handle.index];
+    if (dirty_index == kNoDirtyEntry)
     {
-        mDirtyEntities.push_back({.handle = tHandle, .componentMask = {}});
-        dirtyIndex = mDirtyEntities.size() - 1U;
+        m_dirty_entities.push_back({.handle = t_handle, .component_mask = {}});
+        dirty_index = m_dirty_entities.size() - 1U;
     }
-    mDirtyEntities[dirtyIndex].componentMask.set(static_cast<std::size_t>(tType));
+    m_dirty_entities[dirty_index].component_mask.set(static_cast<std::size_t>(t_type));
 }
 
-auto Scene::discardDirtyEntity(ecs::EntityIndex tIndex) -> void
+auto scene::discard_dirty_entity_(ecs::entity_index t_index) -> void
 {
-    auto& dirtyIndex = mDirtyIndexByEntity[tIndex];
-    if (dirtyIndex == kNoDirtyEntry)
+    auto& dirty_index = m_dirty_index_by_entity[t_index];
+    if (dirty_index == kNoDirtyEntry)
     {
         return;
     }
 
-    mDirtyEntities[dirtyIndex]                                   = mDirtyEntities.back();
-    mDirtyIndexByEntity[mDirtyEntities[dirtyIndex].handle.index] = dirtyIndex;
-    mDirtyEntities.pop_back();
-    dirtyIndex = kNoDirtyEntry;
+    m_dirty_entities[dirty_index]                                       = m_dirty_entities.back();
+    m_dirty_index_by_entity[m_dirty_entities[dirty_index].handle.index] = dirty_index;
+    m_dirty_entities.pop_back();
+    dirty_index = kNoDirtyEntry;
 }
 
-auto Scene::isEntityDirty(ecs::EntityIndex tIndex) -> bool
+auto scene::is_entity_dirty_(ecs::entity_index t_index) -> bool
 {
-    return mDirtyIndexByEntity[tIndex] != kNoDirtyEntry;
+    return m_dirty_index_by_entity[t_index] != kNoDirtyEntry;
 }
 
-auto Scene::GetEntityAtIndex(ecs::EntityIndex const tIndex) const -> ecs::EntityHandle
+auto scene::get_entity_at_index(ecs::entity_index const t_index) const -> ecs::entity_handle
 {
-    auto const* entity = GetEntityDataByIndex(tIndex);
+    auto const* entity = get_entity_data_by_index(t_index);
     return entity != nullptr ? entity->handle : ecs::kInvalidEntityHandle;
 }
 
-auto Scene::GetEntityPoolSize() const -> ecs::EntityIndex
+auto scene::get_entity_pool_size() const -> ecs::entity_index
 {
-    return mEntitiesHead;
+    return m_entities_head;
 }
 
-auto Scene::GetEntityDataByIndex(ecs::EntityIndex const tIndex) const -> ecs::EntityData const*
+auto scene::get_entity_data_by_index(ecs::entity_index const t_index) const -> ecs::entity_data const*
 {
-    return tIndex < mEntitiesHead ? &mEntities[tIndex] : nullptr;
+    return t_index < m_entities_head ? &m_entities[t_index] : nullptr;
 }
 
-auto Scene::GetObjectsByLayer() -> std::vector<uint32_t> const&
+auto scene::get_objects_by_layer() -> std::vector<uint32_t> const&
 {
-    return mSceneGraph.mObjectCountByLayer;
+    return m_scene_graph.m_object_count_by_layer;
 }
 
-auto Scene::SetActiveCamera(ecs::EntityHandle tHandle) -> bool
+auto scene::set_active_camera(ecs::entity_handle t_handle) -> bool
 {
-    if (!isEntityValid(tHandle))
+    if (!is_entity_valid_(t_handle))
     {
         LogError("Camera is not a valid entity.");
         return false;
     }
 
-    if (!HasComponent(tHandle, ecs::ComponentType::kCamera))
+    if (!has_component(t_handle, ecs::component_type::kCamera))
     {
         LogError("Trying to set the active camera, but provided entity does not have a camera component");
         return false;
     }
 
-    activeCamera = tHandle;
+    active_camera = t_handle;
 
     return true;
 }
 
-auto Scene::newEntity() -> ecs::EntityHandle
+auto scene::new_entity_() -> ecs::entity_handle
 {
-    if (mEntitiesHead >= ecs::Settings::kMaxEntities && mFreeIndices.empty())
+    if (m_entities_head >= ecs::settings::kMaxEntities && m_free_indices.empty())
     {
         LogError("AT MAX ENTITIES! Cannot add more.");
         return ecs::kInvalidEntityHandle;
     }
 
-    ecs::EntityIndex  index  = ecs::kInvalidEntityIndex;
-    ecs::EntityHandle handle = ecs::kInvalidEntityHandle;
-    if (mFreeIndices.empty())
+    ecs::entity_index  index  = ecs::kInvalidEntityIndex;
+    ecs::entity_handle handle = ecs::kInvalidEntityHandle;
+    if (m_free_indices.empty())
     {
-        mDirtyIndexByEntity.push_back(kNoDirtyEntry);
-        index  = mEntitiesHead++;
-        handle = ecs::EntityHandle{.index = index, .version = 0U};
+        m_dirty_index_by_entity.push_back(kNoDirtyEntry);
+        index  = m_entities_head++;
+        handle = ecs::entity_handle{.index = index, .version = 0U};
 
-        mEntities[index].handle = handle;
-        mEntities[index].componentMask.reset();
+        m_entities[index].handle = handle;
+        m_entities[index].component_mask.reset();
     }
     else
     {
-        index = mFreeIndices.back();
-        mFreeIndices.pop_back();
+        index = m_free_indices.back();
+        m_free_indices.pop_back();
 
-        handle                  = ecs::EntityHandle{.index = index, .version = mEntities[index].handle.version};
-        mEntities[index].handle = handle;
-        mEntities[index].componentMask.reset();
+        handle                   = ecs::entity_handle{.index = index, .version = m_entities[index].handle.version};
+        m_entities[index].handle = handle;
+        m_entities[index].component_mask.reset();
     }
 
-    ++mTotalEntities;
+    ++m_total_entities;
 
     return handle;
 }
 
-auto Scene::isEntityValid(ecs::EntityHandle const tHandle) -> bool
+auto scene::is_entity_valid_(ecs::entity_handle const t_handle) -> bool
 {
-    return ecs::IsEntityValid(tHandle) && tHandle.index < mEntitiesHead && mEntities[tHandle.index].handle.index == tHandle.index &&
-           mEntities[tHandle.index].handle.version == tHandle.version;
+    return ecs::is_entity_valid(t_handle) && t_handle.index < m_entities_head && m_entities[t_handle.index].handle.index == t_handle.index &&
+           m_entities[t_handle.index].handle.version == t_handle.version;
 }
 
 }// namespace polos::scene
