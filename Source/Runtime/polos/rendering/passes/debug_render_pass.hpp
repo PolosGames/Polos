@@ -59,7 +59,7 @@ private:
 
     struct instance_batch
     {
-        std::unique_ptr<buffer> buffer;
+        std::unique_ptr<buffer> buf;
         uint32_t                count{0U};
     };
 

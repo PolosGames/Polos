@@ -167,7 +167,7 @@ auto write_components(scene& t_scene, ecs::entity_handle t_handle, ryml::NodeRef
         auto const& value = *t_scene.get_component<ecs::camera_component>(t_handle);
         auto        node  = t_entity["camera"];
         node |= ryml::MAP;
-        node["cameraType"].set_val(value.camera_type == ecs::camera_type::kOrtho ? ryml::csubstr{"orthographic"} : ryml::csubstr{"perspective"});
+        node["cameraType"].set_val(value.type == ecs::camera_type::kOrtho ? ryml::csubstr{"orthographic"} : ryml::csubstr{"perspective"});
         node["nearZ"] << value.near_z;
         node["farZ"] << value.far_z;
         node["fov"] << value.fov;
@@ -251,7 +251,7 @@ auto read_components(scene& t_scene, ecs::entity_handle t_handle, ryml::ConstNod
     }) && read("camera", [&](ryml::ConstNodeRef t_node) {
         ecs::camera_component const defaults{};
         return ecs::camera_component{
-            .camera_type = camera_type == "orthographic" ? ecs::camera_type::kOrtho : ecs::camera_type::kPerspective,
+            .type   = camera_type == "orthographic" ? ecs::camera_type::kOrtho : ecs::camera_type::kPerspective,
             .near_z      = read_field(t_node, "nearZ", defaults.near_z),
             .far_z       = read_field(t_node, "farZ", defaults.far_z),
             .fov         = read_field(t_node, "fov", defaults.fov),

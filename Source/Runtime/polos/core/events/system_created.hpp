@@ -33,14 +33,14 @@ struct system_created final : communication::base_event
     DECLARE_POLOS_EVENT(system_created)
 
     explicit system_created(system_type t_system_type)
-        : system_type{t_system_type}
+        : type{t_system_type}
     {}
 
-    system_type system_type;
+    system_type type;
 };
 
 }// namespace polos::core
 
-DEFINE_EVENT_LOG_FORMAT(::polos::core::system_created, "System Created: {}", ::polos::core::system_type_to_string(t_event.system_type));
+DEFINE_EVENT_LOG_FORMAT(::polos::core::system_created, "System Created: {}", ::polos::core::system_type_to_string(t_event.type));
 
 #endif// POLOS_CORE_EVENTS_SYSTEM_CREATED_HPP

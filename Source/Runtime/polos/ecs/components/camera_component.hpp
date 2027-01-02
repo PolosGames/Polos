@@ -36,7 +36,7 @@ struct camera_component
 {
     static constexpr component_type kType = component_type::kCamera;
 
-    camera_type camera_type{camera_type::kPerspective};
+    camera_type type{camera_type::kPerspective};
     float       near_z{0.1F};
     float       far_z{1000.0F};
     float       fov{60.0F}; // perspective
@@ -50,7 +50,7 @@ struct camera_component
 DEFINE_COMPONENT_LOG_FORMAT(
     ::polos::ecs::camera_component,
     "Camera Type: {}, Near Z: {}, Far Z: {}, FOV: {}, Size: {}",
-    ::polos::ecs::camera_type_to_string(t_component.camera_type),
+    ::polos::ecs::camera_type_to_string(t_component.type),
     t_component.near_z,
     t_component.far_z,
     t_component.fov,

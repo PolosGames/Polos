@@ -66,7 +66,7 @@ auto texture::create(resource_id const t_name, std::unique_ptr<rendering::image>
     return std::make_unique<texture>(texture{
         .name    = t_name,
         .details = t_details,
-        .image   = std::move(t_img),
+        .img     = std::move(t_img),
         .view    = view,
         .sampler = sampler,
     });
