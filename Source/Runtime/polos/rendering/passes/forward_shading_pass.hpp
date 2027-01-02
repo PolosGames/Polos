@@ -42,7 +42,7 @@ public:
 
         uint32_t slot_count{0U};
 
-        scene_info const& scene_info;
+        scene_info const& scene;
     };
 
     forward_shading_pass(

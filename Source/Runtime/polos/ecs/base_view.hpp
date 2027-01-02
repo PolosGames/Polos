@@ -53,8 +53,8 @@ private:
 
     [[nodiscard]] auto matches_(entity_index t_index) const -> bool
     {
-        auto const* entity = m_scene->get_entity_data_by_index(t_index);
-        return entity != nullptr && is_entity_valid(entity->handle) && entity->handle.index == t_index && (entity->component_mask & m_mask) == m_mask;
+        auto const* entt = m_scene->get_entity_data_by_index(t_index);
+        return entt != nullptr && is_entity_valid(entt->handle) && entt->handle.index == t_index && (entt->component_mask & m_mask) == m_mask;
     }
 
     scene::scene*               m_scene;

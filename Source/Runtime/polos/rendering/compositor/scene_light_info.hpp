@@ -19,7 +19,7 @@ namespace polos::rendering
 {
 struct scene_light_info
 {
-    polos::ecs::entity_index                                         sky;
+    std::uint32_t                                                    sky{0U};
     std::uint8_t                                                     light_count{0U};
     std::array<rendering::light_instance, ecs::settings::kMaxLights> light_instances;
 };

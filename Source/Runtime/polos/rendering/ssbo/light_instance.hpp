@@ -10,10 +10,11 @@
 
 namespace polos::rendering
 {
-struct light_instance
+struct alignas(16) light_instance
 {
-    glm::vec3 color{1.0F};
+    glm::vec3 position{0.0F};
     float     ambient_factor{1.0F};
+    glm::vec3 color{1.0F};
     float     specular_factor{1.0F};
 };
 

@@ -486,7 +486,7 @@ auto forward_shading_pass::record(inputs const& t_inputs) -> int32_t
     {
         cmd_buf.bind_pipeline(VK_PIPELINE_BIND_POINT_GRAPHICS, m_pbr_pipeline.pipeline);
 
-        cmd_buf.push_constants(m_pbr_pipeline.layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0U, std::as_bytes(std::span{&t_inputs.scene_info, 1U}));
+        cmd_buf.push_constants(m_pbr_pipeline.layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0U, std::as_bytes(std::span{&t_inputs.scene, 1U}));
         cmd_buf.bind_descriptor_sets(VK_PIPELINE_BIND_POINT_GRAPHICS, m_pbr_pipeline.layout, 0U, graphics_sets);
 
         VkDeviceSize const offset{0U};
