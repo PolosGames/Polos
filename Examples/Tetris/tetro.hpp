@@ -3,8 +3,8 @@
 /// Permission is hereby granted under the MIT License - see LICENSE for details.
 ///
 
-#ifndef CTC_TETRO_HPP
-#define CTC_TETRO_HPP
+#ifndef TETRIS_TETRO_HPP
+#define TETRIS_TETRO_HPP
 
 #include "polos/ecs/entity.hpp"
 #include "polos/rendering/common.hpp"
@@ -20,10 +20,10 @@ namespace polos::scene
 class scene;
 }// namespace polos::scene
 
-namespace ctc
+namespace tetris
 {
 
-enum class PieceType : std::uint8_t
+enum class piece_type : std::uint8_t
 {
     kHero,
     kSmashboy,
@@ -34,35 +34,35 @@ enum class PieceType : std::uint8_t
     kClevelandZ,
 };
 
-struct Tetromino
+struct tetromino
 {
-    PieceType                                 type{PieceType::kHero};
+    piece_type                                type{piece_type::kHero};
     glm::vec2                                 center{0.0F};
     std::array<glm::vec2, 4U>                 offsets{};
     std::array<polos::ecs::entity_handle, 4U> entities{};
 };
 
-struct TetrominoDefinition
+struct tetromino_definition
 {
-    PieceType                     type;
+    piece_type                    type;
     glm::vec2                     center;
     std::array<glm::vec2, 4U>     offsets;
     polos::rendering::resource_id material;
     std::string_view              name;
 };
 
-using PieceFactory = TetrominoDefinition (*)(glm::vec2);
+using piece_factory = tetromino_definition (*)(glm::vec2);
 
-auto CreateHero(glm::vec2 tSpawn) -> TetrominoDefinition;
-auto CreateSmashboy(glm::vec2 tSpawn) -> TetrominoDefinition;
-auto CreateBlueRicky(glm::vec2 tSpawn) -> TetrominoDefinition;
-auto CreateOrangeRicky(glm::vec2 tSpawn) -> TetrominoDefinition;
-auto CreateRhodeIslandZ(glm::vec2 tSpawn) -> TetrominoDefinition;
-auto CreateTeewee(glm::vec2 tSpawn) -> TetrominoDefinition;
-auto CreateClevelandZ(glm::vec2 tSpawn) -> TetrominoDefinition;
+auto create_hero(glm::vec2 t_spawn) -> tetromino_definition;
+auto create_smashboy(glm::vec2 t_spawn) -> tetromino_definition;
+auto create_blue_ricky(glm::vec2 t_spawn) -> tetromino_definition;
+auto create_orange_ricky(glm::vec2 t_spawn) -> tetromino_definition;
+auto create_rhode_island_z(glm::vec2 t_spawn) -> tetromino_definition;
+auto create_teewee(glm::vec2 t_spawn) -> tetromino_definition;
+auto create_cleveland_z(glm::vec2 t_spawn) -> tetromino_definition;
 
-auto CreateTetromino(TetrominoDefinition const& tPiece, float tZ) -> Tetromino;
+auto create_tetromino(tetromino_definition const& t_piece, float t_z_pos) -> tetromino;
 
-}// namespace ctc
+}// namespace tetris
 
-#endif// CTC_TETRO_HPP
+#endif// TETRIS_TETRO_HPP
