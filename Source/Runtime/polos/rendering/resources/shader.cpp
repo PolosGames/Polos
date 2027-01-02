@@ -5,6 +5,7 @@
 
 #include "polos/rendering/resources/shader.hpp"
 
+#include "polos/filesystem/file_manip.hpp"
 #include "polos/logging/log_macros.hpp"
 #include "polos/rendering/vk/vulkan_device.hpp"
 
@@ -13,6 +14,17 @@
 
 namespace polos::rendering
 {
+
+auto shader::create(std::filesystem::path const& t_path, shader_stage const t_stage) -> std::shared_ptr<shader>
+{
+    auto file = fs::read_file(t_path);
+    if (!file)
+    {
+        LogError("Failed to read shader file: {}", t_path.string());
+        return nullptr;
+    }
+    return create(file->data, t_stage);
+}
 
 auto shader::create(std::span<std::byte const> t_data, shader_stage t_stage) -> std::shared_ptr<shader>
 {
