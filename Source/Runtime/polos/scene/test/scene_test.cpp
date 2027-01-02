@@ -30,7 +30,7 @@ TEST(SceneTest, CreatesAnActiveEditorCameraUnderTheRoot)
     auto const* transform = scene->get_component<ecs::transform_component>(camera);
     ASSERT_NE(settings, nullptr);
     ASSERT_NE(transform, nullptr);
-    EXPECT_EQ(settings->camera_type, ecs::camera_type::kPerspective);
+    EXPECT_EQ(settings->type, ecs::camera_type::kPerspective);
     EXPECT_GT(settings->near_z, 0.0F);
     EXPECT_GT(settings->far_z, settings->near_z);
     EXPECT_EQ(transform->position, (glm::vec3{0.0F, 0.0F, 5.0F}));

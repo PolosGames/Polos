@@ -33,11 +33,11 @@ struct texture
     sampler_details details;
     texture_index   index{kDefaultTextureIndex};
 
-    std::unique_ptr<image> image;
+    std::unique_ptr<image> img;
     VkImageView            view{VK_NULL_HANDLE};
     VkSampler              sampler{VK_NULL_HANDLE};
 
-    [[nodiscard]] static auto create(resource_id t_name, std::unique_ptr<rendering::image> t_img, sampler_details const& t_details) -> std::unique_ptr<texture>;
+    [[nodiscard]] static auto create(resource_id t_name, std::unique_ptr<image> t_img, sampler_details const& t_details) -> std::unique_ptr<texture>;
 };
 
 }// namespace polos::rendering

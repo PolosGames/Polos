@@ -207,11 +207,11 @@ auto debug_render_pass::prepare(uint32_t t_frame_slot, debug_draw_queue const& t
         }
 
         VkDeviceSize const required_bytes = instances.size() * sizeof(debug_instance);
-        if (!batch.buffer || batch.buffer->size < required_bytes)
+        if (!batch.buf || batch.buf->size < required_bytes)
         {
             // Only this frame slot's buffer is replaced, after its fence has completed.
-            VkDeviceSize const capacity = std::max(required_bytes, batch.buffer ? batch.buffer->size * 2U : 0U);
-            batch.buffer                = buffer::create({
+            VkDeviceSize const capacity = std::max(required_bytes, batch.buf ? batch.buf->size * 2U : 0U);
+            batch.buf                   = buffer::create({
                 .size                = capacity,
                 .usage               = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
                 .residence           = memory_residence::kHost,
@@ -219,14 +219,14 @@ auto debug_render_pass::prepare(uint32_t t_frame_slot, debug_draw_queue const& t
                 .persistently_mapped = true,
                 .resizable           = false,
             });
-            PL_ASSERT(batch.buffer != nullptr, "Failed to create debug instance buffer");
+            PL_ASSERT(batch.buf != nullptr, "Failed to create debug instance buffer");
             m_desc_pool.update_buffers(
                 kSet0, descriptor_index(t_frame_slot, primitive),
                 {
-                    {.binding = kBindingSsboInstances.binding, .buffer = batch.buffer->buf},
+                    {.binding = kBindingSsboInstances.binding, .buffer = batch.buf->buf},
                 });
         }
-        PL_ASSERT(batch.buffer->write(instances.data(), required_bytes), "Failed to upload debug instances");
+        PL_ASSERT(batch.buf->write(instances.data(), required_bytes), "Failed to upload debug instances");
     }
 }
 

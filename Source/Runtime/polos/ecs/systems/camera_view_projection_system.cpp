@@ -41,7 +41,7 @@ auto calculate_view(scene::scene& t_scene, entity_handle t_camera) -> glm::mat4
 
 auto calculate_projection(camera_component const& t_camera, float const t_aspect) -> glm::mat4
 {
-    if (t_camera.camera_type == camera_type::kOrtho)
+    if (t_camera.type == camera_type::kOrtho)
     {
         auto const half_height = t_camera.size * 0.5F;
         auto const half_width  = half_height * t_aspect;

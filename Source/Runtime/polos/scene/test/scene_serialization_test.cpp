@@ -93,7 +93,7 @@ auto expect_component_equal(ecs::visibility_component const& t_expected, ecs::vi
 
 auto expect_component_equal(ecs::camera_component const& t_expected, ecs::camera_component const& t_actual) -> void
 {
-    EXPECT_EQ(t_actual.camera_type, t_expected.camera_type);
+    EXPECT_EQ(t_actual.type, t_expected.type);
     EXPECT_FLOAT_EQ(t_actual.near_z, t_expected.near_z);
     EXPECT_FLOAT_EQ(t_actual.far_z, t_expected.far_z);
     EXPECT_FLOAT_EQ(t_actual.fov, t_expected.fov);
@@ -350,18 +350,18 @@ TEST_F(scene_serialization_test, LoadRestoresEveryImplementedComponentInEntityOr
     auto const c = m_scene->new_entity(a, "C"_sid);
 
     ecs::camera_component const camera_b{
-        .camera_type = ecs::camera_type::kOrtho,
-        .near_z      = 0.25F,
-        .far_z       = 500.0F,
-        .fov         = 75.0F,
-        .size        = 22.0F,
+        .type   = ecs::camera_type::kOrtho,
+        .near_z = 0.25F,
+        .far_z  = 500.0F,
+        .fov    = 75.0F,
+        .size   = 22.0F,
     };
     ecs::camera_component const camera_c{
-        .camera_type = ecs::camera_type::kPerspective,
-        .near_z      = 0.5F,
-        .far_z       = 1000.0F,
-        .fov         = 90.0F,
-        .size        = 3.0F,
+        .type   = ecs::camera_type::kPerspective,
+        .near_z = 0.5F,
+        .far_z  = 1000.0F,
+        .fov    = 90.0F,
+        .size   = 3.0F,
     };
 
     ecs::transform_component const transform_a{

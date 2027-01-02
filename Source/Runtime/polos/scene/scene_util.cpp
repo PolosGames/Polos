@@ -295,7 +295,7 @@ auto create_camera(camera_details const& t_details, ecs::entity_handle const t_p
     }
     {
         auto* camera        = add_component_camera(entity);
-        camera->camera_type = t_details.camera_type;
+        camera->type   = t_details.camera_type;
         camera->near_z      = t_details.near_z;
         camera->far_z       = t_details.far_z;
 
