@@ -102,6 +102,7 @@ auto POLOS_API set_active_camera(camera_handle t_camera) -> bool;
 
 struct sky_light_details
 {
+    glm::vec3 position{0.0F, 1000.0F, 0.0F};
     glm::vec3 color{1.0F};
     float     ambient_factor{1.0F};
     float     specular_factor{1.0F};

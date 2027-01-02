@@ -325,7 +325,7 @@ auto create_sky_light(sky_light_details const& t_details) -> ecs::entity_handle
 
     {
         auto* transform     = add_component_transform(entity);
-        transform->position = {0.0F, 1000.0F, 0.0F};
+        transform->position = t_details.position;
         transform->rotation = {0.0F, 0.0F, 0.0F};
         transform->scale    = {1.0F};
     }

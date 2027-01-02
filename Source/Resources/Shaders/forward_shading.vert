@@ -58,10 +58,11 @@ void main()
 
     gl_Position      = ubo.view_proj * world_matrix * vec4(i_pos, 1.0);
     o_frag_world_pos = vec3(world_matrix * vec4(i_pos, 1.0));
+    o_cam_pos        = ubo.camera_pos;
 
     o_vert_out.color     = i_color_0;
     o_vert_out.tex_coord = i_tex_coord_0;
-    o_world_norm         = vec3(world_matrix * vec4(i_norm, 1.0));
+    o_world_norm         = mat3(world_matrix) * i_norm;
     o_tex_idx            = inst.texture_idx;
     o_tex_repeat         = inst.tiling_factor;
 }

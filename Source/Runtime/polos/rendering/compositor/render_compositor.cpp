@@ -31,12 +31,12 @@ namespace polos::rendering
 
 auto render_compositor::create(creation_details const& /*t_details*/) -> result<void>
 {
-    auto const shaders_dir     = resource::resource_manager::get().root() / "Shaders";
-    auto vertex_shader         = shader::create(shaders_dir / "forward_shading.vert.spv", shader_stage::kVertex);
-    auto fragment_shader       = shader::create(shaders_dir / "forward_shading.frag.spv", shader_stage::kFragment);
-    auto compute_shader        = shader::create(shaders_dir / "main_compute.comp.spv", shader_stage::kCompute);
-    auto debug_vertex_shader   = shader::create(shaders_dir / "debug_draw.vert.spv", shader_stage::kVertex);
-    auto debug_fragment_shader = shader::create(shaders_dir / "debug_draw.frag.spv", shader_stage::kFragment);
+    auto const shaders_dir           = resource::resource_manager::get().root() / "Shaders";
+    auto       vertex_shader         = shader::create(shaders_dir / "forward_shading.vert.spv", shader_stage::kVertex);
+    auto       fragment_shader       = shader::create(shaders_dir / "forward_shading.frag.spv", shader_stage::kFragment);
+    auto       compute_shader        = shader::create(shaders_dir / "main_compute.comp.spv", shader_stage::kCompute);
+    auto       debug_vertex_shader   = shader::create(shaders_dir / "debug_draw.vert.spv", shader_stage::kVertex);
+    auto       debug_fragment_shader = shader::create(shaders_dir / "debug_draw.frag.spv", shader_stage::kFragment);
     if (!vertex_shader || !fragment_shader || !compute_shader || !debug_vertex_shader || !debug_fragment_shader)
     {
         return error_type{rendering_errc::kFailedCreateShaderModule};
@@ -147,8 +147,7 @@ auto render_compositor::prepare(frame_data const& t_frame_data) -> void
     scene::scene* scene       = scene::scene_manager::get().get_current_scene();
     auto&         render_data = scene->get_render_data();
 
-    if (m_uploaded_camera_scenes[t_frame_data.frame_slot] != scene ||
-        m_uploaded_camera_versions[t_frame_data.frame_slot] != render_data.camera_version)
+    if (m_uploaded_camera_scenes[t_frame_data.frame_slot] != scene || m_uploaded_camera_versions[t_frame_data.frame_slot] != render_data.camera_version)
     {
         m_camera_uniforms[t_frame_data.frame_slot]->write(&render_data.camera, sizeof(camera_uniform));
         m_uploaded_camera_scenes[t_frame_data.frame_slot]   = scene;
@@ -199,7 +198,7 @@ auto render_compositor::record(frame_data& t_frame_data) -> int32_t
             .scissor     = vulkan_swapchain::get().get_scissor(),
             .viewport    = vulkan_swapchain::get().get_viewport(),
             .slot_count  = scene->get_entity_pool_size(),
-            .scene_info  = scene_info{.entity_idx = scene->get_render_data().light_info.sky},
+            .scene       = scene_info{.sky_light_index = scene->get_render_data().light_info.sky},
         });
 
     draw_calls += m_debug_render_pass->record({

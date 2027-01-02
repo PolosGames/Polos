@@ -34,12 +34,13 @@ void light_collection_system::update(scene::scene* t_scene)
 
         if (light->is_sky)
         {
-            light_info.sky = entity.index;
+            light_info.sky = light_info.light_count;
         }
 
         light_info.light_instances[light_info.light_count++] = {
-            .color           = light->color,
+            .position        = transform->position,
             .ambient_factor  = light->ambient_factor,
+            .color           = light->color,
             .specular_factor = light->specular_factor,
         };
     }

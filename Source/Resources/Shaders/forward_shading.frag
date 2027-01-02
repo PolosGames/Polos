@@ -3,8 +3,6 @@
 #extension GL_EXT_nonuniform_qualifier : require
 #extension GL_EXT_terminate_invocation : require
 
-const vec3 scene_light_pos = vec3(1.0, 1000.0, 1.0);
-
 struct VertexOutput
 {
     vec4 color;
@@ -13,8 +11,9 @@ struct VertexOutput
 
 struct LightInstance
 {
-    vec3  color;
+    vec3  position;
     float ambient_fact;
+    vec3  color;
     float specular_fact;
 };
 
@@ -48,23 +47,19 @@ void main()
         terminateInvocation;
     }
 
-    vec3 ambient = lights[scene_info.sky_light_index].ambient_fact * lights[scene_info.sky_light_index].color;
+    LightInstance sky = lights[scene_info.sky_light_index];
 
-    vec3 result = ambient;
+    vec3 ambient = sky.ambient_fact * sky.color;
 
     vec3  norm      = normalize(i_normal);
-    vec3  light_dir = normalize(scene_light_pos - i_frag_pos);
+    vec3  light_dir = normalize(sky.position - i_frag_pos);
     float diff      = max(dot(norm, light_dir), 0.0);
-    vec3  diffuse   = diff * lights[scene_info.sky_light_index].color;
-
-    result += diffuse;
+    vec3  diffuse   = diff * sky.color;
 
     vec3  view_dir    = normalize(i_cam_pos - i_frag_pos);
     vec3  reflect_dir = reflect(-light_dir, norm);
     float spec        = pow(max(dot(view_dir, reflect_dir), 0.0), 32);
-    vec3  specular    = lights[scene_info.sky_light_index].specular_fact * spec * lights[scene_info.sky_light_index].color;
+    vec3  specular    = sky.specular_fact * spec * sky.color;
 
-    result += specular;
-
-    o_frag_out = vec4(result, 1.0) * color;
+    o_frag_out = vec4((ambient + diffuse) * color.rgb + specular, color.a);
 }
