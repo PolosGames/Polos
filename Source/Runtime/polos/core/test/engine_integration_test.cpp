@@ -4,8 +4,6 @@
 #include "polos/core/events/end_frame.hpp"
 #include "polos/core/events/engine_terminate.hpp"
 #include "polos/core/events/engine_update.hpp"
-#include "polos/ecs/components/camera_component.hpp"
-#include "polos/ecs/components/editor_camera_controller_component.hpp"
 #include "polos/ecs/components/mesh_renderer_component.hpp"
 #include "polos/ecs/components/transform_component.hpp"
 #include "polos/gui/backend.hpp"
@@ -89,19 +87,17 @@ public:
         auto const mesh_id    = meshes.add_mesh("mesh.SmokeTriangle"_sid, mesh);
         auto const mesh_index = meshes.get_mesh_index(mesh_id);
 
-        auto*      scene            = scene::scene_manager::get().create_scene("Scene", true);
-        auto const camera           = scene->active_camera;
-        auto*      camera_transform = scene->get_mutable_component<ecs::transform_component>(camera);
-        auto const triangle         = scene->new_entity(scene->scene_root, "SmokeTriangle"_sid);
+        auto*      scene    = scene::scene_manager::get().create_scene("Scene", true);
+        auto*      cam      = scene->get_mutable_camera(scene->active_camera);
+        auto const triangle = scene->new_entity(scene->scene_root, "SmokeTriangle"_sid);
 
-        if (camera_transform == nullptr || !scene->has_component(camera, ecs::camera_component::kType) ||
-            !scene->has_component(camera, ecs::editor_camera_controller_component::kType) || mesh_index == rendering::kInvalidMeshId ||
+        if (cam == nullptr || !cam->controller.enabled || mesh_index == rendering::kInvalidMeshId ||
             scene->add_component(triangle, ecs::transform_component{}) == nullptr ||
             scene->add_component(triangle, ecs::mesh_renderer_component{.mesh_id = mesh_id}) == nullptr)
         {
             throw std::runtime_error{"Could not create the integration-test scene"};
         }
-        camera_transform->position = {0.0F, 0.0F, 2.0F};
+        cam->position = {0.0F, 0.0F, 2.0F};
 
         communication::subscribe<engine_update>([&state = m_state, scene, triangle, mesh_id](engine_update&) {
             ++state.updates;
@@ -136,16 +132,15 @@ public:
                 communication::dispatch_now<engine_terminate>();
             }
         });
-        communication::subscribe<rendering::render_update>([&state = m_state, scene, triangle, mesh_index, camera_transform](rendering::render_update&) {
+        communication::subscribe<rendering::render_update>([&state = m_state, scene, triangle, mesh_index, cam](rendering::render_update&) {
             auto const expected_mesh = state.completed_frames == 1U ? rendering::kInvalidMeshId : mesh_index;
             EXPECT_EQ(scene->get_render_data().mesh_instances[triangle.index].mesh_id, expected_mesh) << "Frame " << state.completed_frames;
-            auto const* active_camera = scene->get_component<ecs::camera_component>(scene->active_camera);
-            ASSERT_NE(active_camera, nullptr);
-            auto const clip_at_camera = active_camera->view_proj * glm::vec4{camera_transform->position, 1.0F};
+            auto const& active_camera  = scene->get_render_data().camera;
+            auto const  clip_at_camera = active_camera.view_proj * glm::vec4{cam->position, 1.0F};
             EXPECT_NEAR(clip_at_camera.w, 0.0F, 1.0e-5F);
             ++state.render_updates;
             state.lifecycle.push_back("render");
-            state.camera_moved     = state.camera_moved || camera_transform->position.z < 2.0F;
+            state.camera_moved     = state.camera_moved || cam->position.z < 2.0F;
             auto const cursor_mode = glfwGetInputMode(platform::platform_manager::get().get_main_window(), GLFW_CURSOR);
             state.cursor_captured  = state.cursor_captured || cursor_mode == GLFW_CURSOR_DISABLED;
             state.cursor_released  = state.cursor_released || (state.cursor_captured && cursor_mode == GLFW_CURSOR_NORMAL);

@@ -1,5 +1,3 @@
-#include "polos/ecs/components/camera_component.hpp"
-#include "polos/ecs/components/editor_camera_controller_component.hpp"
 #include "polos/ecs/components/info_component.hpp"
 #include "polos/ecs/components/transform_component.hpp"
 #include "polos/ecs/components/visibility_component.hpp"
@@ -15,26 +13,24 @@ namespace polos::scene
 {
 namespace
 {
-TEST(SceneTest, CreatesAnActiveEditorCameraUnderTheRoot)
+TEST(SceneTest, CreatesAnActiveEditorCameraOutsideTheEntityHierarchy)
 {
     auto       scene  = std::make_unique<polos::scene::scene>();
     auto const camera = scene->active_camera;
 
-    ASSERT_TRUE(ecs::is_entity_valid(camera));
-    EXPECT_TRUE(camera != scene->scene_root);
-    EXPECT_TRUE(scene->get_parent(camera) == scene->scene_root);
-    EXPECT_EQ(scene->get_component<ecs::info_component>(camera)->debug_name, "Editor Camera"_sid);
-    EXPECT_TRUE(scene->has_component(camera, ecs::component_type::kEditorCameraController));
+    ASSERT_TRUE(is_camera_valid(camera));
+    EXPECT_EQ(scene->get_entity_pool_size(), 1U);
+    EXPECT_TRUE(scene->get_child(scene->scene_root) == ecs::kInvalidEntityHandle);
 
-    auto const* settings  = scene->get_component<ecs::camera_component>(camera);
-    auto const* transform = scene->get_component<ecs::transform_component>(camera);
+    auto const* settings = scene->get_camera(camera);
     ASSERT_NE(settings, nullptr);
-    ASSERT_NE(transform, nullptr);
-    EXPECT_EQ(settings->type, ecs::camera_type::kPerspective);
+    EXPECT_EQ(settings->name, "Editor Camera"_sid);
+    EXPECT_TRUE(settings->controller.enabled);
+    EXPECT_EQ(settings->type, camera_type::kPerspective);
     EXPECT_GT(settings->near_z, 0.0F);
     EXPECT_GT(settings->far_z, settings->near_z);
-    EXPECT_EQ(transform->position, (glm::vec3{0.0F, 0.0F, 5.0F}));
-    EXPECT_EQ(transform->rotation, glm::vec3{0.0F});
+    EXPECT_EQ(settings->position, (glm::vec3{0.0F, 0.0F, 5.0F}));
+    EXPECT_EQ(settings->rotation, glm::vec3{0.0F});
 }
 
 TEST(SceneTest, ComponentRemovalAllowsReaddingWithoutAffectingOtherEntities)
@@ -91,12 +87,14 @@ TEST(SceneTest, RecycledSlotsRejectOldHandlesWithoutChangingTheNewEntity)
 TEST(SceneTest, RepeatedWritesShareOneDirtyEntryAndClearingAllowsNewWrites)
 {
     auto       scene  = std::make_unique<polos::scene::scene>();
-    auto const entity = scene->active_camera;
+    auto const entity = scene->new_entity();
+    ASSERT_NE(scene->add_component(entity, ecs::transform_component{}), nullptr);
+    ASSERT_NE(scene->add_component(entity, ecs::visibility_component{}), nullptr);
     EXPECT_NE(scene->get_component<ecs::transform_component>(entity), nullptr);
     EXPECT_TRUE(scene->get_dirty_entities().empty());
 
     ASSERT_NE(scene->get_mutable_component<ecs::transform_component>(entity), nullptr);
-    ASSERT_NE(scene->get_mutable_component<ecs::camera_component>(entity), nullptr);
+    ASSERT_NE(scene->get_mutable_component<ecs::visibility_component>(entity), nullptr);
     ASSERT_NE(scene->get_mutable_component<ecs::transform_component>(entity), nullptr);
 
     auto dirty = scene->get_dirty_entities();
@@ -104,16 +102,16 @@ TEST(SceneTest, RepeatedWritesShareOneDirtyEntryAndClearingAllowsNewWrites)
     EXPECT_TRUE(dirty.front().handle == entity);
     EXPECT_EQ(dirty.front().component_mask.count(), 2U);
     EXPECT_TRUE(dirty.front().component_mask.test(static_cast<std::size_t>(ecs::component_type::kTransform)));
-    EXPECT_TRUE(dirty.front().component_mask.test(static_cast<std::size_t>(ecs::component_type::kCamera)));
+    EXPECT_TRUE(dirty.front().component_mask.test(static_cast<std::size_t>(ecs::component_type::kVisibility)));
 
     scene->clear_dirty_entities();
     EXPECT_TRUE(scene->get_dirty_entities().empty());
 
-    ASSERT_NE(scene->get_mutable_component<ecs::camera_component>(entity), nullptr);
+    ASSERT_NE(scene->get_mutable_component<ecs::visibility_component>(entity), nullptr);
     dirty = scene->get_dirty_entities();
     ASSERT_EQ(dirty.size(), 1U);
     EXPECT_EQ(dirty.front().component_mask.count(), 1U);
-    EXPECT_TRUE(dirty.front().component_mask.test(static_cast<std::size_t>(ecs::component_type::kCamera)));
+    EXPECT_TRUE(dirty.front().component_mask.test(static_cast<std::size_t>(ecs::component_type::kVisibility)));
 }
 
 TEST(SceneTest, RemovingDirtyEntriesKeepsLookupValidForSurvivorsAndRecycledSlots)
@@ -188,18 +186,25 @@ TEST(SceneTest, MeshInstancesFollowComponentRemovalAndRecycledEntitySlots)
     EXPECT_EQ(pending_uploads.count(replacement.index), 1U);
 }
 
-TEST(SceneTest, ActiveCameraSelectionRejectsEntitiesWithoutCameraComponents)
+TEST(SceneTest, ActiveCameraSelectionAndCameraSlotRecycling)
 {
     auto       scene  = std::make_unique<polos::scene::scene>();
-    auto const camera = scene->new_entity();
-    auto const other  = scene->new_entity();
-    ASSERT_NE(scene->add_component(camera, ecs::camera_component{}), nullptr);
+    auto const camera = scene->create_camera(polos::scene::camera{.fov = 75.0F});
     ASSERT_TRUE(scene->set_active_camera(camera));
+    EXPECT_TRUE(scene->active_camera == camera);
 
-    EXPECT_FALSE(scene->set_active_camera(other));
+    EXPECT_FALSE(scene->set_active_camera(kInvalidCameraHandle));
     EXPECT_TRUE(scene->active_camera == camera);
-    EXPECT_FALSE(scene->set_active_camera(ecs::kInvalidEntityHandle));
-    EXPECT_TRUE(scene->active_camera == camera);
+
+    ASSERT_TRUE(scene->retire_camera(camera));
+    EXPECT_TRUE(scene->active_camera == kInvalidCameraHandle);
+    EXPECT_EQ(scene->get_camera(camera), nullptr);
+    EXPECT_FALSE(scene->set_active_camera(camera));
+
+    auto const replacement = scene->create_camera(polos::scene::camera{.fov = 90.0F});
+    EXPECT_EQ(replacement.index, camera.index);
+    EXPECT_NE(replacement.version, camera.version);
+    EXPECT_FLOAT_EQ(scene->get_camera(replacement)->fov, 90.0F);
 }
 
 }// namespace

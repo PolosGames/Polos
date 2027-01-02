@@ -5,7 +5,6 @@
 
 #include "polos/scene/scene_util.hpp"
 
-#include "polos/ecs/components/camera_component.hpp"
 #include "polos/ecs/components/info_component.hpp"
 #include "polos/ecs/components/light_component.hpp"
 #include "polos/ecs/components/mesh_renderer_component.hpp"
@@ -282,31 +281,41 @@ auto create_model(model_details const& t_details, ecs::entity_handle const t_par
     return entity;
 }
 
-auto create_camera(camera_details const& t_details, ecs::entity_handle const t_parent) -> ecs::entity_handle
+auto create_camera(camera_details const& t_details) -> camera_handle
 {
-    auto const name_hash = utils::register_string(t_details.name);
-    auto const entity    = new_entity(t_parent, name_hash);
+    auto* scene = scene_manager::get().get_current_scene();
+    return scene->create_camera(
+        camera{
+            .name       = utils::register_string(t_details.name),
+            .position   = t_details.position,
+            .rotation   = t_details.rotation,
+            .type       = t_details.type,
+            .near_z     = t_details.near_z,
+            .far_z      = t_details.far_z,
+            .fov        = t_details.fov,
+            .size       = t_details.size,
+            .controller = {.enabled = t_details.editor_controller},
+        });
+}
 
-    {
-        auto* transform     = add_component_transform(entity);
-        transform->position = t_details.position;
-        transform->rotation = t_details.rotation;
-        transform->scale    = t_details.scale;
-    }
-    {
-        auto* camera        = add_component_camera(entity);
-        camera->type   = t_details.camera_type;
-        camera->near_z      = t_details.near_z;
-        camera->far_z       = t_details.far_z;
+auto retire_camera(camera_handle const t_camera) -> bool
+{
+    return scene_manager::get().get_current_scene()->retire_camera(t_camera);
+}
 
-        switch (t_details.camera_type)
-        {
-            case ecs::camera_type::kPerspective: camera->fov = t_details.fov; break;
-            case ecs::camera_type::kOrtho: camera->size = t_details.size; break;
-        }
-    }
+auto get_camera(camera_handle const t_camera) -> camera*
+{
+    return scene_manager::get().get_current_scene()->get_mutable_camera(t_camera);
+}
 
-    return entity;
+auto get_const_camera(camera_handle const t_camera) -> camera const*
+{
+    return scene_manager::get().get_current_scene()->get_camera(t_camera);
+}
+
+auto set_active_camera(camera_handle const t_camera) -> bool
+{
+    return scene_manager::get().get_current_scene()->set_active_camera(t_camera);
 }
 
 auto create_sky_light(sky_light_details const& t_details) -> ecs::entity_handle
@@ -329,24 +338,6 @@ auto create_sky_light(sky_light_details const& t_details) -> ecs::entity_handle
     }
 
     return entity;
-}
-
-auto add_component_camera(ecs::entity_handle const t_entity) -> ecs::camera_component*
-{
-    auto* scene = scene_manager::get().get_current_scene();
-    return scene->add_component(t_entity, ecs::camera_component{});
-}
-
-auto get_component_camera(ecs::entity_handle const t_entity) -> ecs::camera_component*
-{
-    auto* scene = scene_manager::get().get_current_scene();
-    return scene->get_mutable_component<ecs::camera_component>(t_entity);
-}
-
-auto get_const_component_camera(ecs::entity_handle const t_entity) -> ecs::camera_component const*
-{
-    auto* scene = scene_manager::get().get_current_scene();
-    return scene->get_component<ecs::camera_component>(t_entity);
 }
 
 auto add_component_mesh_renderer(ecs::entity_handle const t_entity) -> ecs::mesh_renderer_component*

@@ -43,14 +43,14 @@ void game::setup(polos::scene::scene* t_scene)
 
     auto const camera = scene::create_camera(
         scene::camera_details{
-            .name        = "Camera",
-            .position    = {0.0F, 10.F, 10.F},
-            .camera_type = polos::ecs::camera_type::kPerspective,
-            .near_z      = 1.0F,
-            .far_z       = 30.0F,
+            .name     = "Camera",
+            .position = {0.0F, 10.F, 10.F},
+            .type     = polos::scene::camera_type::kPerspective,
+            .near_z   = 1.0F,
+            .far_z    = 30.0F,
             // .size       = 32.0F,
         });
-    m_scene->active_camera = camera;
+    m_scene->set_active_camera(camera);
 
     constexpr auto kBackdropMat = "material.Aurora_Backdrop"_sid;
     constexpr auto kBorderMat   = "material.GridBorder"_sid;

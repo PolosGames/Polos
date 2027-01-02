@@ -5,9 +5,6 @@
 
 #include "polos/ecs/systems/camera_view_projection_system.hpp"
 
-#include "polos/ecs/components/camera_component.hpp"
-#include "polos/ecs/components/transform_component.hpp"
-#include "polos/ecs/view.hpp"
 #include "polos/rendering/vk/vulkan_swapchain.hpp"
 #include "polos/scene/scene.hpp"
 #include "polos/utils/profiling.hpp"
@@ -22,26 +19,16 @@ namespace polos::ecs
 {
 namespace
 {
-auto calculate_view(scene::scene& t_scene, entity_handle t_camera) -> glm::mat4
+auto calculate_view(scene::camera const& t_camera) -> glm::mat4
 {
-    glm::vec3 position{0.0F};
-    glm::quat orientation{1.0F, 0.0F, 0.0F, 0.0F};
-    for (auto entity = t_camera; entity != t_scene.scene_root && is_entity_valid(entity); entity = t_scene.get_parent(entity))
-    {
-        auto const&     transform = *t_scene.get_component<transform_component>(entity);
-        glm::quat const rotation{glm::radians(transform.rotation)};
-
-        position    = transform.position + rotation * (transform.scale * position);
-        orientation = rotation * orientation;
-    }
-
-    auto const inverse_rotation = glm::conjugate(glm::normalize(orientation));
-    return glm::translate(glm::mat4_cast(inverse_rotation), -position);
+    glm::quat const orientation{glm::radians(t_camera.rotation)};
+    auto const      inverse_rotation = glm::conjugate(orientation);
+    return glm::translate(glm::mat4_cast(inverse_rotation), -t_camera.position);
 }
 
-auto calculate_projection(camera_component const& t_camera, float const t_aspect) -> glm::mat4
+auto calculate_projection(scene::camera const& t_camera, float const t_aspect) -> glm::mat4
 {
-    if (t_camera.type == camera_type::kOrtho)
+    if (t_camera.type == scene::camera_type::kOrtho)
     {
         auto const half_height = t_camera.size * 0.5F;
         auto const half_width  = half_height * t_aspect;
@@ -88,21 +75,63 @@ auto extract_frustum_planes(glm::mat4 const& t_view_proj) -> std::array<glm::vec
 auto camera_view_projection_system::update(scene::scene* t_scene) -> void
 {
     auto const& extent = rendering::vulkan_swapchain::get().get_extent();
+    update(t_scene, extent.width, extent.height);
+}
+
+auto camera_view_projection_system::update(scene::scene* t_scene, std::uint32_t const t_width, std::uint32_t const t_height) -> void
+{
     POLOS_PROFILE_ZONE("Update camera view projections");
-    if (extent.width == 0U || extent.height == 0U)
+    if (t_scene == nullptr)
+    {
+        reset_();
+        return;
+    }
+
+    if (t_width == 0U || t_height == 0U)
     {
         return;
     }
 
-    auto const aspect = static_cast<float>(extent.width) / static_cast<float>(extent.height);
-    for (auto [entity, camera] : view<entity_handle, write<camera_component>>{t_scene})
+    auto const  active_camera = t_scene->active_camera;
+    auto const* cam           = t_scene->get_camera(active_camera);
+    if (cam == nullptr)
     {
-        auto projection = calculate_projection(*camera, aspect);
-        projection[1][1] *= -1.0F;
-
-        camera->view_proj      = projection * calculate_view(*t_scene, entity);
-        camera->frustum_planes = extract_frustum_planes(camera->view_proj);
+        reset_();
+        return;
     }
+
+    bool const camera_changed = m_scene != t_scene || m_camera != active_camera;
+    bool const extent_changed = m_extent_width != t_width || m_extent_height != t_height;
+    if (!camera_changed && !extent_changed && !t_scene->is_camera_dirty(active_camera))
+    {
+        return;
+    }
+
+    auto const aspect     = static_cast<float>(t_width) / static_cast<float>(t_height);
+    auto       projection = calculate_projection(*cam, aspect);
+    projection[1][1] *= -1.0F;
+
+    auto const view_proj = projection * calculate_view(*cam);
+
+    auto& render_data  = t_scene->get_render_data();
+    render_data.camera = rendering::camera_uniform{
+        .view_proj      = view_proj,
+        .frustum_planes = extract_frustum_planes(view_proj),
+    };
+    ++render_data.camera_version;
+
+    m_scene         = t_scene;
+    m_camera        = active_camera;
+    m_extent_width  = t_width;
+    m_extent_height = t_height;
+}
+
+auto camera_view_projection_system::reset_() -> void
+{
+    m_scene         = nullptr;
+    m_camera        = scene::kInvalidCameraHandle;
+    m_extent_width  = 0U;
+    m_extent_height = 0U;
 }
 
 }// namespace polos::ecs

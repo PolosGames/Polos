@@ -10,7 +10,6 @@
 #include "forward_shading.frag.cpp"
 #include "forward_shading.vert.cpp"
 #include "main_compute.comp.cpp"
-#include "polos/ecs/components/camera_component.hpp"
 #include "polos/logging/log_macros.hpp"
 #include "polos/rendering/common.hpp"
 #include "polos/rendering/rendering_api.hpp"
@@ -105,6 +104,8 @@ auto render_compositor::destroy() -> void
     m_ui_render_pass.reset();
     m_debug_render_pass.reset();
     m_forward_shading_pass.reset();
+    m_uploaded_camera_scenes.fill(nullptr);
+    m_uploaded_camera_versions.fill(0U);
     for (auto& buffer : m_camera_uniforms)
     {
         buffer.reset();
@@ -145,19 +146,20 @@ auto render_compositor::recreate_targets() -> result<void>
 auto render_compositor::prepare(frame_data const& t_frame_data) -> void
 {
     POLOS_PROFILE_ZONE("Prepare render compositor");
-    scene::scene* scene  = scene::scene_manager::get().get_current_scene();
-    auto const*   camera = scene->get_component<ecs::camera_component>(scene->active_camera);
+    scene::scene* scene       = scene::scene_manager::get().get_current_scene();
+    auto&         render_data = scene->get_render_data();
 
-    camera_uniform const camera_ubo{
-        .view_proj      = camera->view_proj,
-        .frustum_planes = camera->frustum_planes,
-    };
-    m_camera_uniforms[t_frame_data.frame_slot]->write(&camera_ubo, sizeof(camera_ubo));
+    if (m_uploaded_camera_scenes[t_frame_data.frame_slot] != scene ||
+        m_uploaded_camera_versions[t_frame_data.frame_slot] != render_data.camera_version)
+    {
+        m_camera_uniforms[t_frame_data.frame_slot]->write(&render_data.camera, sizeof(camera_uniform));
+        m_uploaded_camera_scenes[t_frame_data.frame_slot]   = scene;
+        m_uploaded_camera_versions[t_frame_data.frame_slot] = render_data.camera_version;
+    }
 
     {
         POLOS_PROFILE_ZONE("Upload changed mesh instances");
-        auto& render_data = scene->get_render_data();
-        auto& changes     = render_data.pending_mesh_uploads;
+        auto& changes = render_data.pending_mesh_uploads;
         POLOS_PROFILE_PLOT("Changed mesh instances", static_cast<std::int64_t>(changes.size()));
 
         for (auto const index : changes)
@@ -168,8 +170,7 @@ auto render_compositor::prepare(frame_data const& t_frame_data) -> void
         changes.clear();
     }
 
-    auto const& render_data  = scene->get_render_data();
-    auto&       light_buffer = *m_light_instances[t_frame_data.frame_slot];
+    auto& light_buffer = *m_light_instances[t_frame_data.frame_slot];
     if (render_data.light_info.light_count != 0U)
     {
         light_buffer.write(render_data.light_instances.data(), render_data.light_info.light_count * sizeof(light_instance));

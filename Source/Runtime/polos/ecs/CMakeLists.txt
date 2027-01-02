@@ -12,6 +12,7 @@ polos_sources(
 polos_tests(
     ecs
         SOURCES
+            test/camera_view_projection_system_test.cpp
             test/component_pool_test.cpp
             test/editor_camera_system_test.cpp
             test/view_test.cpp

@@ -1,5 +1,3 @@
-#include "polos/ecs/components/camera_component.hpp"
-#include "polos/ecs/components/editor_camera_controller_component.hpp"
 #include "polos/ecs/components/info_component.hpp"
 #include "polos/ecs/components/light_component.hpp"
 #include "polos/ecs/components/mesh_renderer_component.hpp"
@@ -38,8 +36,8 @@ protected:
         scene_manager::s_instance = m_manager.get();
 
         m_scene = m_manager->create_scene("SerializationTest", true);
-        // These fixtures build their own camera and hierarchy, including root-only scenes.
-        ASSERT_TRUE(m_scene->retire_entity(m_scene->active_camera));
+        // These fixtures build their own cameras and hierarchy, including root-only scenes.
+        ASSERT_TRUE(m_scene->retire_camera(m_scene->active_camera));
 
         m_directory = std::filesystem::temp_directory_path() / ("polos-save-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
         std::filesystem::create_directory(m_directory);
@@ -91,13 +89,25 @@ auto expect_component_equal(ecs::visibility_component const& t_expected, ecs::vi
     EXPECT_EQ(t_actual.is_visible, t_expected.is_visible);
 }
 
-auto expect_component_equal(ecs::camera_component const& t_expected, ecs::camera_component const& t_actual) -> void
+auto expect_camera_equal(camera const& t_expected, camera const& t_actual) -> void
 {
+    EXPECT_EQ(t_actual.name, t_expected.name);
+    for (int axis{0}; axis < 3; ++axis)
+    {
+        EXPECT_FLOAT_EQ(t_actual.position[axis], t_expected.position[axis]);
+        EXPECT_FLOAT_EQ(t_actual.rotation[axis], t_expected.rotation[axis]);
+    }
     EXPECT_EQ(t_actual.type, t_expected.type);
     EXPECT_FLOAT_EQ(t_actual.near_z, t_expected.near_z);
     EXPECT_FLOAT_EQ(t_actual.far_z, t_expected.far_z);
     EXPECT_FLOAT_EQ(t_actual.fov, t_expected.fov);
     EXPECT_FLOAT_EQ(t_actual.size, t_expected.size);
+    EXPECT_EQ(t_actual.controller.enabled, t_expected.controller.enabled);
+    if (t_expected.controller.enabled)
+    {
+        EXPECT_FLOAT_EQ(t_actual.controller.move_speed, t_expected.controller.move_speed);
+        EXPECT_FLOAT_EQ(t_actual.controller.look_sensitivity, t_expected.controller.look_sensitivity);
+    }
 }
 
 auto expect_component_equal(ecs::transform_component const& t_expected, ecs::transform_component const& t_actual) -> void
@@ -108,12 +118,6 @@ auto expect_component_equal(ecs::transform_component const& t_expected, ecs::tra
         EXPECT_FLOAT_EQ(t_actual.rotation[axis], t_expected.rotation[axis]);
     }
     EXPECT_FLOAT_EQ(t_actual.scale, t_expected.scale);
-}
-
-auto expect_component_equal(ecs::editor_camera_controller_component const& t_expected, ecs::editor_camera_controller_component const& t_actual) -> void
-{
-    EXPECT_FLOAT_EQ(t_actual.move_speed, t_expected.move_speed);
-    EXPECT_FLOAT_EQ(t_actual.look_sensitivity, t_expected.look_sensitivity);
 }
 
 auto expect_component_equal(ecs::mesh_renderer_component const& t_expected, ecs::mesh_renderer_component const& t_actual) -> void
@@ -161,11 +165,13 @@ TEST_F(scene_serialization_test, WritesEntityOrderAndRemapsChildrenAcrossRetired
     ASSERT_EQ(child.index, retired.index);
     ASSERT_NE(child.version, retired.version);
     ASSERT_LT(child.index, parent.index);
-    auto* camera = m_scene->add_component(child, ecs::camera_component{.view_proj = glm::mat4{2.0F}});
-    ASSERT_NE(camera, nullptr);
-    camera->frustum_planes.fill(glm::vec4{2.0F});
     ASSERT_NE(m_scene->add_component(child, ecs::transform_component{.position = {42.0F, 3.0F, -1.0F}}), nullptr);
-    ASSERT_TRUE(m_scene->set_active_camera(child));
+
+    auto const cam_handle = m_scene->create_camera(camera{
+        .name     = utils::register_string("Camera"),
+        .position = {1.0F, 2.0F, 3.0F},
+    });
+    ASSERT_TRUE(m_scene->set_active_camera(cam_handle));
 
     auto const path = m_directory / "test.yaml";
     ASSERT_TRUE(save_(path));
@@ -179,11 +185,11 @@ TEST_F(scene_serialization_test, WritesEntityOrderAndRemapsChildrenAcrossRetired
     EXPECT_EQ(utils::yaml::scalar(entities[1]["info"]["debugName"]), "Child");
     EXPECT_FALSE(entities[1]["info"].find_child("graphHandle").readable());
     EXPECT_EQ((utils::yaml::read_array<float, 3>(entities[1]["transform"]["position"])), (std::array{42.0F, 3.0F, -1.0F}));
-    EXPECT_FALSE(entities[1]["camera"].find_child("viewProj").readable());
-    EXPECT_FALSE(entities[1]["camera"].find_child("frustumPlanes").readable());
     EXPECT_EQ(utils::yaml::scalar(entities[2]["info"]["debugName"]), "Parent");
     EXPECT_EQ((utils::yaml::read_array<ecs::entity_index, 1>(entities[2]["info"]["children"])), (std::array<ecs::entity_index, 1>{1U}));
-    EXPECT_EQ(utils::yaml::read<ecs::entity_index>(document["activeCamera"]), 1U);
+    ASSERT_EQ(document["cameras"].num_children(), 1U);
+    EXPECT_EQ(utils::yaml::scalar(document["cameras"][0]["name"]), "Camera");
+    EXPECT_EQ(utils::yaml::read<camera_index>(document["activeCamera"]), 0U);
 
     auto* loaded = m_manager->load_scene(path.string());
     ASSERT_NE(loaded, nullptr);
@@ -191,13 +197,11 @@ TEST_F(scene_serialization_test, WritesEntityOrderAndRemapsChildrenAcrossRetired
     auto const restored_parent = loaded->get_entity_at_index(2U);
     EXPECT_TRUE(loaded->get_parent(restored_child) == restored_parent);
     EXPECT_TRUE(loaded->get_child(restored_parent) == restored_child);
-    EXPECT_TRUE(loaded->active_camera == restored_child);
+    EXPECT_TRUE(loaded->active_camera == loaded->get_camera_at_index(0U));
 
-    auto const* restored_camera = loaded->get_component<ecs::camera_component>(restored_child);
+    auto const* restored_camera = loaded->get_camera(loaded->active_camera);
     ASSERT_NE(restored_camera, nullptr);
-    ecs::camera_component const defaults{};
-    EXPECT_EQ(restored_camera->view_proj, defaults.view_proj);
-    EXPECT_EQ(restored_camera->frustum_planes, defaults.frustum_planes);
+    EXPECT_EQ(restored_camera->position, (glm::vec3{1.0F, 2.0F, 3.0F}));
 }
 
 TEST_F(scene_serialization_test, WritesRootOnlyAndTruncatesExistingFile)
@@ -262,26 +266,23 @@ TEST_F(scene_serialization_test, WorkerSavesCapturedSceneAfterLiveSceneChanges)
 
 TEST_F(scene_serialization_test, DefaultEditorCameraRoundTripsWithoutDuplication)
 {
-    m_scene                = scene_manager::get().create_scene("Scene", true);
-    auto* transform        = m_scene->get_mutable_component<ecs::transform_component>(m_scene->active_camera);
-    auto* controller       = m_scene->get_mutable_component<ecs::editor_camera_controller_component>(m_scene->active_camera);
-    transform->position    = {1.0F, 2.0F, 3.0F};
-    transform->rotation    = {-25.0F, 40.0F, 0.0F};
-    controller->move_speed = 12.0F;
-    auto const path        = m_directory / "editor-camera.yaml";
+    m_scene                         = scene_manager::get().create_scene("Scene", true);
+    auto* cam                       = m_scene->get_mutable_camera(m_scene->active_camera);
+    cam->position                   = {1.0F, 2.0F, 3.0F};
+    cam->rotation                   = {-25.0F, 40.0F, 0.0F};
+    cam->controller.move_speed      = 12.0F;
+    auto const path                 = m_directory / "editor-camera.yaml";
     ASSERT_TRUE(save_(path));
 
     auto* loaded = scene_manager::get().load_scene(path.string());
 
     ASSERT_NE(loaded, nullptr);
     EXPECT_EQ(scene_manager::get().get_current_scene(), loaded);
-    EXPECT_EQ(loaded->get_entity_pool_size(), 2U);
-    expect_children(*loaded, loaded->scene_root, {"Editor Camera"_sid});
-    auto const camera = loaded->active_camera;
-    EXPECT_TRUE(camera == loaded->get_child(loaded->scene_root));
-    expect_restored_component<ecs::camera_component>(*m_scene, m_scene->active_camera, *loaded, camera);
-    expect_restored_component<ecs::transform_component>(*m_scene, m_scene->active_camera, *loaded, camera);
-    expect_restored_component<ecs::editor_camera_controller_component>(*m_scene, m_scene->active_camera, *loaded, camera);
+    EXPECT_EQ(loaded->get_entity_pool_size(), 1U);
+    EXPECT_EQ(loaded->get_camera_pool_size(), 1U);
+    auto const loaded_cam = loaded->active_camera;
+    EXPECT_TRUE(loaded_cam == loaded->get_camera_at_index(0U));
+    expect_camera_equal(*m_scene->get_camera(m_scene->active_camera), *loaded->get_camera(loaded_cam));
 }
 
 TEST_F(scene_serialization_test, LoadPreservesSiblingOrderAndLinksAtEveryDepth)
@@ -349,20 +350,29 @@ TEST_F(scene_serialization_test, LoadRestoresEveryImplementedComponentInEntityOr
     auto const b = m_scene->new_entity(m_scene->scene_root, "B"_sid);
     auto const c = m_scene->new_entity(a, "C"_sid);
 
-    ecs::camera_component const camera_b{
-        .type   = ecs::camera_type::kOrtho,
-        .near_z = 0.25F,
-        .far_z  = 500.0F,
-        .fov    = 75.0F,
-        .size   = 22.0F,
+    camera const cam_0{
+        .name     = "OrthoCam"_sid,
+        .position = {9.0F, 8.0F, 7.0F},
+        .rotation = {6.0F, 5.0F, 4.0F},
+        .type     = camera_type::kOrtho,
+        .near_z   = 0.25F,
+        .far_z    = 500.0F,
+        .fov      = 75.0F,
+        .size     = 22.0F,
     };
-    ecs::camera_component const camera_c{
-        .type   = ecs::camera_type::kPerspective,
-        .near_z = 0.5F,
-        .far_z  = 1000.0F,
-        .fov    = 90.0F,
-        .size   = 3.0F,
+    camera const cam_1{
+        .name       = "PerspCam"_sid,
+        .type       = camera_type::kPerspective,
+        .near_z     = 0.5F,
+        .far_z      = 1000.0F,
+        .fov        = 90.0F,
+        .size       = 3.0F,
+        .controller = {.move_speed = 17.0F, .look_sensitivity = 0.75F, .enabled = true},
     };
+    auto const cam_handle_0 = m_scene->create_camera(cam_0);
+    auto const cam_handle_1 = m_scene->create_camera(cam_1);
+    ASSERT_TRUE(is_camera_valid(cam_handle_0));
+    ASSERT_TRUE(m_scene->set_active_camera(cam_handle_1));
 
     ecs::transform_component const transform_a{
         .position = {1.0F, 2.0F, 3.0F},
@@ -375,22 +385,16 @@ TEST_F(scene_serialization_test, LoadRestoresEveryImplementedComponentInEntityOr
         .scale    = 3.0F,
     };
 
-    ecs::editor_camera_controller_component const controller_c{.move_speed = 17.0F, .look_sensitivity = 0.75F};
-
     ecs::mesh_renderer_component const mesh_b{.mesh_id = utils::register_string("mesh.Panel"), .material_id = utils::register_string("material.Suzanne")};
     ecs::mesh_renderer_component const mesh_c{.mesh_id = utils::register_string("mesh.Block")};
 
     ASSERT_NE(m_scene->add_component(a, ecs::visibility_component{.is_visible = false}), nullptr);
     ASSERT_NE(m_scene->add_component(c, ecs::visibility_component{.is_visible = true}), nullptr);
-    ASSERT_NE(m_scene->add_component(b, camera_b), nullptr);
-    ASSERT_NE(m_scene->add_component(c, camera_c), nullptr);
     ASSERT_NE(m_scene->add_component(a, transform_a), nullptr);
     ASSERT_NE(m_scene->add_component(b, transform_b), nullptr);
-    ASSERT_NE(m_scene->add_component(c, controller_c), nullptr);
     ASSERT_NE(m_scene->add_component(b, mesh_b), nullptr);
     ASSERT_NE(m_scene->add_component(c, mesh_c), nullptr);
     ASSERT_NE(m_scene->add_component(c, ecs::light_component{.color = {0.4F, 0.2F, 1.0F}, .ambient_factor = 0.5F}), nullptr);
-    ASSERT_TRUE(m_scene->set_active_camera(c));
 
     auto const path = m_directory / "components.yaml";
 
@@ -399,8 +403,10 @@ TEST_F(scene_serialization_test, LoadRestoresEveryImplementedComponentInEntityOr
     auto* loaded = scene_manager::get().load_scene(path.string());
 
     ASSERT_NE(loaded, nullptr);
-    EXPECT_EQ(loaded->active_camera.index, 3U);
+    EXPECT_EQ(loaded->active_camera.index, 1U);
     EXPECT_EQ(loaded->active_camera.version, 0U);
+    expect_camera_equal(cam_0, *loaded->get_camera(loaded->get_camera_at_index(0U)));
+    expect_camera_equal(cam_1, *loaded->get_camera(loaded->get_camera_at_index(1U)));
 
     std::array<ecs::entity_handle, 3U> const originals_in_entity_order{a, b, c};
     for (ecs::entity_index i{1U}; i <= originals_in_entity_order.size(); ++i)
@@ -412,9 +418,7 @@ TEST_F(scene_serialization_test, LoadRestoresEveryImplementedComponentInEntityOr
         EXPECT_EQ(loaded->get_entity_data_by_index(i)->component_mask, original_mask);
 
         expect_restored_component<ecs::visibility_component>(*m_scene, original, *loaded, restored);
-        expect_restored_component<ecs::camera_component>(*m_scene, original, *loaded, restored);
         expect_restored_component<ecs::transform_component>(*m_scene, original, *loaded, restored);
-        expect_restored_component<ecs::editor_camera_controller_component>(*m_scene, original, *loaded, restored);
         expect_restored_component<ecs::mesh_renderer_component>(*m_scene, original, *loaded, restored);
         expect_restored_component<ecs::light_component>(*m_scene, original, *loaded, restored);
     }
@@ -471,16 +475,15 @@ TEST_F(scene_serialization_test, InvalidSceneShapeOrHierarchyLeavesCurrentSceneU
 TEST_F(scene_serialization_test, LoadedViewsFollowSubtreeRetirementAndEntityReuse)
 {
     auto const                     branch   = m_scene->new_entity(m_scene->scene_root, "Branch"_sid);
-    auto const                     camera   = m_scene->new_entity(branch, "Camera"_sid);
+    auto const                     leaf     = m_scene->new_entity(branch, "Leaf"_sid);
     auto const                     survivor = m_scene->new_entity(m_scene->scene_root, "Survivor"_sid);
-    ecs::camera_component const    branch_camera{.fov = 75.0F};
-    ecs::camera_component const    survivor_camera{.fov = 65.0F};
+    ecs::light_component const     leaf_light{.ambient_factor = 75.0F};
+    ecs::light_component const     survivor_light{.ambient_factor = 65.0F};
     ecs::transform_component const transform{.position = {10.0F, 0.0F, 0.0F}};
-    ASSERT_NE(m_scene->add_component(camera, branch_camera), nullptr);
-    ASSERT_NE(m_scene->add_component(camera, transform), nullptr);
-    ASSERT_NE(m_scene->add_component(survivor, survivor_camera), nullptr);
+    ASSERT_NE(m_scene->add_component(leaf, leaf_light), nullptr);
+    ASSERT_NE(m_scene->add_component(leaf, transform), nullptr);
+    ASSERT_NE(m_scene->add_component(survivor, survivor_light), nullptr);
     ASSERT_NE(m_scene->add_component(survivor, transform), nullptr);
-    ASSERT_TRUE(m_scene->set_active_camera(camera));
     auto const path = m_directory / "view-lifecycle.yaml";
     ASSERT_TRUE(save_(path));
 
@@ -488,71 +491,70 @@ TEST_F(scene_serialization_test, LoadedViewsFollowSubtreeRetirementAndEntityReus
     ASSERT_NE(loaded, nullptr);
     auto const         loaded_survivor = loaded->get_child(loaded->scene_root);
     auto const         loaded_branch   = loaded->get_next_sibling(loaded_survivor);
-    auto const         old_camera      = loaded->active_camera;
-    std::vector<float> observed_fovs;
+    auto const         old_leaf        = loaded->get_child(loaded_branch);
+    std::vector<float> observed_factors;
 
-    for (auto [camera_component, transform_component] : ecs::view<ecs::read<ecs::camera_component>, ecs::write<ecs::transform_component>>{loaded})
+    for (auto [light_component, transform_component] : ecs::view<ecs::read<ecs::light_component>, ecs::write<ecs::transform_component>>{loaded})
     {
-        observed_fovs.push_back(camera_component->fov);
-        transform_component->position.x += camera_component->fov;
+        observed_factors.push_back(light_component->ambient_factor);
+        transform_component->position.x += light_component->ambient_factor;
     }
 
     std::vector<float> const expected_before_removal{75.0F, 65.0F};
-    EXPECT_EQ(observed_fovs, expected_before_removal);
+    EXPECT_EQ(observed_factors, expected_before_removal);
     EXPECT_FLOAT_EQ(loaded->get_component<ecs::transform_component>(loaded_survivor)->position.x, 75.0F);
-    EXPECT_FLOAT_EQ(loaded->get_component<ecs::transform_component>(old_camera)->position.x, 85.0F);
+    EXPECT_FLOAT_EQ(loaded->get_component<ecs::transform_component>(old_leaf)->position.x, 85.0F);
 
     ASSERT_TRUE(loaded->retire_entity(loaded_branch));
-    observed_fovs.clear();
-    for (auto [camera_component, transform_component] : ecs::view<ecs::read<ecs::camera_component, ecs::transform_component>>{loaded})
+    observed_factors.clear();
+    for (auto [light_component, transform_component] : ecs::view<ecs::read<ecs::light_component, ecs::transform_component>>{loaded})
     {
-        observed_fovs.push_back(camera_component->fov);
+        observed_factors.push_back(light_component->ambient_factor);
         EXPECT_FLOAT_EQ(transform_component->position.x, 75.0F);
     }
 
     std::vector<float> const expected_after_removal{65.0F};
-    EXPECT_EQ(observed_fovs, expected_after_removal);
-    EXPECT_TRUE(loaded->active_camera == ecs::kInvalidEntityHandle);
-    EXPECT_EQ(loaded->get_component<ecs::camera_component>(old_camera), nullptr);
+    EXPECT_EQ(observed_factors, expected_after_removal);
+    EXPECT_EQ(loaded->get_component<ecs::light_component>(old_leaf), nullptr);
 
     auto const replacement = loaded->new_entity(loaded_survivor, "Replacement"_sid);
-    ASSERT_EQ(replacement.index, old_camera.index);
-    ASSERT_NE(replacement.version, old_camera.version);
-    EXPECT_FALSE(loaded->has_component(replacement, ecs::component_type::kCamera));
-    ASSERT_NE(loaded->add_component(replacement, ecs::camera_component{.fov = 95.0F}), nullptr);
+    ASSERT_EQ(replacement.index, old_leaf.index);
+    ASSERT_NE(replacement.version, old_leaf.version);
+    EXPECT_FALSE(loaded->has_component(replacement, ecs::component_type::kLight));
+    ASSERT_NE(loaded->add_component(replacement, ecs::light_component{.ambient_factor = 95.0F}), nullptr);
     ASSERT_NE(loaded->add_component(replacement, transform), nullptr);
 
-    observed_fovs.clear();
-    for (auto [camera_component] : ecs::view<ecs::read<ecs::camera_component>>{loaded})
+    observed_factors.clear();
+    for (auto [light_component] : ecs::view<ecs::read<ecs::light_component>>{loaded})
     {
-        observed_fovs.push_back(camera_component->fov);
+        observed_factors.push_back(light_component->ambient_factor);
     }
 
     std::vector<float> const expected_after_reuse{95.0F, 65.0F};
-    EXPECT_EQ(observed_fovs, expected_after_reuse);
-    EXPECT_EQ(loaded->get_component<ecs::camera_component>(old_camera), nullptr);
+    EXPECT_EQ(observed_factors, expected_after_reuse);
+    EXPECT_EQ(loaded->get_component<ecs::light_component>(old_leaf), nullptr);
 }
 
 TEST_F(scene_serialization_test, EditedLoadedScenesCanBeSavedAndLoadedAgain)
 {
-    auto const                     camera = m_scene->new_entity(m_scene->scene_root, "Camera"_sid);
-    ecs::camera_component const    original_camera{.fov = 31.0F};
-    ecs::transform_component const original_transform{.position = {3.0F, 0.0F, 0.0F}};
-    ASSERT_NE(m_scene->add_component(camera, original_camera), nullptr);
-    ASSERT_NE(m_scene->add_component(camera, original_transform), nullptr);
-    ASSERT_TRUE(m_scene->set_active_camera(camera));
+    auto const cam = m_scene->create_camera(camera{
+        .name     = "Camera"_sid,
+        .position = {3.0F, 0.0F, 0.0F},
+        .fov      = 31.0F,
+    });
+    ASSERT_TRUE(m_scene->set_active_camera(cam));
     auto const first_path = m_directory / "original.yaml";
     ASSERT_TRUE(save_(first_path));
     auto* loaded = scene_manager::get().load_scene(first_path.string());
     ASSERT_NE(loaded, nullptr);
 
-    auto const loaded_camera    = loaded->active_camera;
-    auto*      camera_component = loaded->get_mutable_component<ecs::camera_component>(loaded_camera);
-    ASSERT_NE(camera_component, nullptr);
-    camera_component->fov                = 48.0F;
-    auto const                     child = loaded->new_entity(loaded_camera, "CreatedAfterLoad"_sid);
-    ecs::transform_component const child_transform{.position = {17.0F, 0.0F, 0.0F}};
-    ASSERT_NE(loaded->add_component(child, child_transform), nullptr);
+    auto* loaded_cam = loaded->get_mutable_camera(loaded->active_camera);
+    ASSERT_NE(loaded_cam, nullptr);
+    loaded_cam->fov                       = 48.0F;
+    loaded_cam->position.x               *= 2.0F;
+    auto const                     entity = loaded->new_entity(loaded->scene_root, "CreatedAfterLoad"_sid);
+    ecs::transform_component const entity_transform{.position = {17.0F, 0.0F, 0.0F}};
+    ASSERT_NE(loaded->add_component(entity, entity_transform), nullptr);
     for (auto [transform] : ecs::view<ecs::write<ecs::transform_component>>{loaded})
     {
         transform->position.x *= 2.0F;
@@ -563,24 +565,16 @@ TEST_F(scene_serialization_test, EditedLoadedScenesCanBeSavedAndLoadedAgain)
     auto* reloaded = scene_manager::get().load_scene(second_path.string());
 
     ASSERT_NE(reloaded, nullptr);
-    auto const reloaded_camera = reloaded->active_camera;
-    auto const reloaded_child  = reloaded->get_child(reloaded_camera);
-    ASSERT_TRUE(reloaded_child != ecs::kInvalidEntityHandle);
-    auto const* restored_camera = reloaded->get_component<ecs::camera_component>(reloaded_camera);
+    auto const* restored_camera = reloaded->get_camera(reloaded->active_camera);
     ASSERT_NE(restored_camera, nullptr);
     EXPECT_FLOAT_EQ(restored_camera->fov, 48.0F);
-    EXPECT_EQ(reloaded->get_component<ecs::info_component>(reloaded_child)->debug_name, "CreatedAfterLoad"_sid);
-    EXPECT_TRUE(reloaded->get_parent(reloaded_child) == reloaded_camera);
-    EXPECT_EQ(reloaded->get_component<ecs::info_component>(reloaded_camera)->child_count, 1U);
+    EXPECT_FLOAT_EQ(restored_camera->position.x, 6.0F);
 
-    std::vector<float> positions;
-    for (auto [transform] : ecs::view<ecs::read<ecs::transform_component>>{reloaded})
-    {
-        positions.push_back(transform->position.x);
-    }
-
-    std::vector<float> const expected_positions{6.0F, 34.0F};
-    EXPECT_EQ(positions, expected_positions);
+    auto const reloaded_entity = reloaded->get_child(reloaded->scene_root);
+    ASSERT_TRUE(reloaded_entity != ecs::kInvalidEntityHandle);
+    EXPECT_EQ(reloaded->get_component<ecs::info_component>(reloaded_entity)->debug_name, "CreatedAfterLoad"_sid);
+    EXPECT_TRUE(reloaded->get_parent(reloaded_entity) == reloaded->scene_root);
+    EXPECT_FLOAT_EQ(reloaded->get_component<ecs::transform_component>(reloaded_entity)->position.x, 34.0F);
 }
 
 }// namespace polos::scene

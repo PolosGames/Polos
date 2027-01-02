@@ -18,9 +18,7 @@ enum class component_type : std::uint8_t
 {
     kInfo,
     kVisibility,
-    kCamera,
     kTransform,
-    kEditorCameraController,
     kMeshRenderer,
     kLight,
 

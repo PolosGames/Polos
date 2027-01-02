@@ -6,8 +6,8 @@
 #ifndef POLOS_ECS_SYSTEMS_EDITOR_CAMERA_SYSTEM_HPP
 #define POLOS_ECS_SYSTEMS_EDITOR_CAMERA_SYSTEM_HPP
 
-#include "polos/ecs/entity.hpp"
 #include "polos/polos_api.hpp"
+#include "polos/scene/camera.hpp"
 
 #include <glm/glm.hpp>
 
@@ -20,7 +20,7 @@ class scene;
 
 namespace polos::ecs
 {
-/// Controls the active camera when it has an EditorCameraControllerComponent.
+/// Controls the active camera when its editor controller is enabled.
 class POLOS_API editor_camera_system
 {
 public:
@@ -37,12 +37,12 @@ public:
 private:
     auto reset_() -> void;
 
-    scene::scene* m_scene{nullptr};
-    entity_handle m_camera{kInvalidEntityHandle};
-    GLFWwindow*   m_window{nullptr};
-    glm::vec2     m_target_rotation{0.0F};
-    glm::vec3     m_velocity{0.0F};
-    bool          m_was_looking{false};
+    scene::scene*        m_scene{nullptr};
+    scene::camera_handle m_camera{scene::kInvalidCameraHandle};
+    GLFWwindow*          m_window{nullptr};
+    glm::vec2            m_target_rotation{0.0F};
+    glm::vec3            m_velocity{0.0F};
+    bool                 m_was_looking{false};
 };
 
 }// namespace polos::ecs
