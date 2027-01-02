@@ -18,8 +18,9 @@ class buffer;
 
 struct camera_uniform
 {
-    glm::mat4                 view_proj;
-    std::array<glm::vec4, 6U> frustum_planes;
+    alignas(16) glm::vec3 pos{0.0F};
+    alignas(16) glm::mat4 view_proj{1.0F};
+    std::array<glm::vec4, 6U> frustum_planes{};
 };
 
 auto create_camera_uniform_buffer() -> std::unique_ptr<buffer>;

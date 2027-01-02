@@ -3,18 +3,18 @@
 struct VertexOutput
 {
     vec4 color;
-    vec2 texCoord;
+    vec2 tex_coord;
 };
 
 struct MeshInstance
 {
     vec3  position;
-    uint  parentId;
+    uint  parent_id;
     vec4  rotation;
     float scale;
-    uint  meshId;
-    uint  textureIdx;
-    float tilingFactor;
+    uint  mesh_id;
+    uint  texture_idx;
+    float tiling_factor;
 };
 
 layout(std430, set = 1, binding = 0) readonly buffer MeshInstances
@@ -23,42 +23,45 @@ layout(std430, set = 1, binding = 0) readonly buffer MeshInstances
 };
 layout(std430, set = 2, binding = 0) readonly buffer VisibleMatrixIndices
 {
-    uint visibleMatrixIndices[];
+    uint visible_matrix_indices[];
 };
 layout(std430, set = 2, binding = 1) readonly buffer OutputMatrices
 {
-    mat4 worldMatrices[];
+    mat4 world_matrices[];
 };
-
 layout(std140, set = 0, binding = 0) uniform CameraUniform
 {
-    mat4 viewProj;
-    vec4 frustumPlanes[6];
+    vec3 camera_pos;
+    mat4 view_proj;
+    vec4 frustum_planes[6];
 }
 ubo;
 
-layout(location = 0) in vec3 iPosition;
-layout(location = 1) in vec3 iNormal;
-layout(location = 2) in vec4 iTangent;
-layout(location = 3) in vec2 iTexCoord;
-layout(location = 4) in vec4 iColor;
+layout(location = 0) in vec3 i_pos;
+layout(location = 1) in vec3 i_norm;
+layout(location = 2) in vec4 i_tangent;
+layout(location = 3) in vec2 i_tex_coord_0;
+layout(location = 4) in vec4 i_color_0;
 
-layout(location = 0) out VertexOutput oVertOut;
-layout(location = 2) out flat uint oTexIndex;
-layout(location = 3) out vec3 oNormal;
-layout(location = 4) out float oRepeat;
+layout(location = 0) out VertexOutput o_vert_out;
+layout(location = 2) out flat uint o_tex_idx;
+layout(location = 3) out vec3 o_world_norm;
+layout(location = 4) out float o_tex_repeat;
+layout(location = 5) out vec3 o_frag_world_pos;
+layout(location = 6) out vec3 o_cam_pos;
 
 void main()
 {
-    uint         entityIdx   = visibleMatrixIndices[gl_InstanceIndex];
-    mat4         worldMatrix = worldMatrices[entityIdx];
-    MeshInstance inst        = instances[entityIdx];
+    uint         entity_idx   = visible_matrix_indices[gl_InstanceIndex];
+    mat4         world_matrix = world_matrices[entity_idx];
+    MeshInstance inst         = instances[entity_idx];
 
-    gl_Position = ubo.viewProj * worldMatrix * vec4(iPosition, 1.0);
+    gl_Position      = ubo.view_proj * world_matrix * vec4(i_pos, 1.0);
+    o_frag_world_pos = vec3(world_matrix * vec4(i_pos, 1.0));
 
-    oVertOut.color    = iColor;
-    oVertOut.texCoord = iTexCoord;
-    oNormal           = iNormal;
-    oTexIndex         = inst.textureIdx;
-    oRepeat           = inst.tilingFactor;
+    o_vert_out.color     = i_color_0;
+    o_vert_out.tex_coord = i_tex_coord_0;
+    o_world_norm         = vec3(world_matrix * vec4(i_norm, 1.0));
+    o_tex_idx            = inst.texture_idx;
+    o_tex_repeat         = inst.tiling_factor;
 }

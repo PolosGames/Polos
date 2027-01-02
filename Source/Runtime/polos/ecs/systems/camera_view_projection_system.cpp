@@ -115,6 +115,7 @@ auto camera_view_projection_system::update(scene::scene* t_scene, std::uint32_t 
 
     auto& render_data  = t_scene->get_render_data();
     render_data.camera = rendering::camera_uniform{
+        .pos            = cam->position,
         .view_proj      = view_proj,
         .frustum_planes = extract_frustum_planes(view_proj),
     };
