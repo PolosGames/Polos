@@ -17,21 +17,29 @@
 #include <cmath>
 #include <numbers>
 
-namespace ctc
+namespace tetris
 {
 using namespace polos;
 
 namespace
 {
+
 constexpr glm::vec3 kBackdropCenter{0.0F, 10.0F, -10.0F};
 constexpr float     kBackdropScale{96.0F};
 constexpr float     kBackdropPeriod{24.0F};
 
 }// namespace
 
-void Game::Setup(polos::scene::scene* tScene)
+void game::setup(polos::scene::scene* t_scene)
 {
-    mScene = tScene;
+    m_scene = t_scene;
+
+    m_sky_light = scene::create_sky_light(
+        scene::sky_light_details{
+            .color           = glm::vec3{1.0F},
+            .ambient_factor  = 0.8F,
+            .specular_factor = 0.5F,
+        });
 
     auto const camera = scene::create_camera(
         scene::camera_details{
@@ -42,43 +50,43 @@ void Game::Setup(polos::scene::scene* tScene)
             .far_z       = 30.0F,
             // .size       = 32.0F,
         });
-    mScene->active_camera = camera;
+    m_scene->active_camera = camera;
 
-    constexpr auto backdropMat = "material.Aurora_Backdrop"_sid;
-    constexpr auto borderMat   = "material.GridBorder"_sid;
+    constexpr auto kBackdropMat = "material.Aurora_Backdrop"_sid;
+    constexpr auto kBorderMat   = "material.GridBorder"_sid;
 
-    mBackdrop = scene::create_textured_quad(
+    m_backdrop = scene::create_textured_quad(
         scene::quad_details{
             .name     = "Background",
             .position = kBackdropCenter,
             .scale    = kBackdropScale,
-            .material = backdropMat,
+            .material = kBackdropMat,
         });
-    mBackdropTime = 0.0F;
+    m_backdrop_time = 0.0F;
 
     // Border
     for (uint32_t row{kGridH - 1}; row > 0; --row)
     {
-        mBoard[row][0U].entity = scene::create_textured_cuboid(
+        m_board[row][0U].entity = scene::create_textured_cuboid(
             scene::cuboid_details{
                 .name     = "LeftBorder",
                 .position = {-kHalfGridW, static_cast<float>(row), -9.0F},
-                .material = borderMat,
+                .material = kBorderMat,
             });
-        mBoard[row][kGridW - 1].entity = scene::create_textured_cuboid(
+        m_board[row][kGridW - 1].entity = scene::create_textured_cuboid(
             scene::cuboid_details{
                 .name     = "RightBorder",
                 .position = {kHalfGridW - 1, static_cast<float>(row), -9.0F},
-                .material = borderMat,
+                .material = kBorderMat,
             });
     }
     for (int32_t col{0}; col < kGridW; ++col)
     {
-        mBoard[0U][static_cast<uint32_t>(col)].entity = scene::create_textured_cuboid(
+        m_board[0U][static_cast<uint32_t>(col)].entity = scene::create_textured_cuboid(
             scene::cuboid_details{
                 .name     = "BottomBorder",
                 .position = {static_cast<float>(col) - static_cast<float>(kHalfGridW), 0.0F, -9.0F},
-                .material = borderMat,
+                .material = kBorderMat,
             });
     }
 
@@ -91,131 +99,132 @@ void Game::Setup(polos::scene::scene* tScene)
             .tiling_factor = {static_cast<float>(kGridW - 2), static_cast<float>(kGridH - 1)},
         });
 
-    restart();
+    restart_();
 }
 
-void Game::Update(float const tDt)
+void game::update(float const t_dt)
 {
-    moveBackground(tDt);
-    if (mGameOver)
+    move_background_(t_dt);
+    if (m_game_over)
     {
         if (input::is_key_pressed(GLFW_KEY_R))
         {
-            restart();
+            restart_();
         }
         return;
     }
 
-    handleInput();
+    handle_input_();
 
-    mAccumulatedTime += tDt;
+    m_accumulated_time += t_dt;
     auto const interval = input::is_key_down(GLFW_KEY_DOWN) ? kFastMoveInterval : kMoveInterval;
-    if (mAccumulatedTime >= interval)
+    if (m_accumulated_time >= interval)
     {
-        mAccumulatedTime = 0.0F;
-        if (!tryMove(mCurrentTetro, {0.0F, -1.0F}))
+        m_accumulated_time = 0.0F;
+        if (!try_move_(m_current_tetro, {0.0F, -1.0F}))
         {
-            lockCurrentPiece();
+            lock_current_piece_();
         }
     }
 }
 
-void Game::Render(float /*tDt*/)
+void game::render(float /*t_dt*/) const
 {
-    if (mGameOver)
+    if (m_game_over)
     {
+        constexpr auto kGameOverFlags = static_cast<ImGuiWindowFlags>(
+            static_cast<unsigned int>(ImGuiWindowFlags_NoTitleBar) | static_cast<unsigned int>(ImGuiWindowFlags_AlwaysAutoResize) |
+            static_cast<unsigned int>(ImGuiWindowFlags_NoSavedSettings) | static_cast<unsigned int>(ImGuiWindowFlags_NoMove));
         ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Always, {0.5F, 0.5F});
-        if (ImGui::Begin(
-                "Game Over", nullptr,
-                ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove))
+        if (ImGui::Begin("Game Over", nullptr, kGameOverFlags))
         {
-            float oldSize = ImGui::GetFont()->Scale;
+            float const old_size = ImGui::GetFont()->Scale;
             ImGui::GetFont()->Scale *= 2;
             ImGui::PushFont(ImGui::GetFont());
 
             ImGui::TextUnformatted("Game Over");
             ImGui::TextUnformatted("Press R to restart");
 
-            ImGui::GetFont()->Scale = oldSize;
+            ImGui::GetFont()->Scale = old_size;
             ImGui::PopFont();
         }
         ImGui::End();
     }
 }
 
-auto Game::createPiece() -> Tetromino
+auto game::create_piece_() -> tetromino
 {
-    if (mNextPiece == mPieceBag.size())
+    if (m_next_piece == m_piece_bag.size())
     {
-        std::ranges::shuffle(mPieceBag, mGenerator);
-        mNextPiece = 0U;
+        std::ranges::shuffle(m_piece_bag, m_generator);
+        m_next_piece = 0U;
     }
 
-    auto const piece = mPieceBag[mNextPiece++](glm::vec2{kHintStartPos});
+    auto const piece = m_piece_bag[m_next_piece++](glm::vec2{kHintStartPos});
 
-    Tetromino currentTet = mNextTetro;
+    tetromino current_tet = m_next_tetro;
 
-    if (!tryMove(currentTet, glm::vec2(kStartPos - kHintStartPos)))
+    if (!try_move_(current_tet, glm::vec2(kStartPos - kHintStartPos)))
     {
-        mGameOver = true;
+        m_game_over = true;
         return {};
     }
 
-    mNextTetro = CreateTetromino(piece, kHintStartPos.z);
+    m_next_tetro = create_tetromino(piece, kHintStartPos.z);
 
-    return currentTet;
+    return current_tet;
 }
 
-auto Game::toBoardCell(glm::vec2 tPosition) -> glm::ivec2
+auto game::to_board_cell_(glm::vec2 t_position) -> glm::ivec2
 {
-    return glm::ivec2{tPosition} + glm::ivec2{kHalfGridW, 0};
+    return glm::ivec2{t_position} + glm::ivec2{kHalfGridW, 0};
 }
 
-void Game::moveBackground(float const tDt)
+void game::move_background_(float const t_dt)
 {
-    mBackdropTime           = std::fmod(mBackdropTime + tDt, kBackdropPeriod);
-    float const phase       = (2.0F * std::numbers::pi_v<float> / kBackdropPeriod) * mBackdropTime;
-    auto*       bgTransform = scene::get_component_transform(mBackdrop);
-    bgTransform->position   = kBackdropCenter + glm::vec3{2.6F * std::sin(phase), 1.4F * std::cos(phase), 0.0F};
+    m_backdrop_time          = std::fmod(m_backdrop_time + t_dt, kBackdropPeriod);
+    float const phase        = (2.0F * std::numbers::pi_v<float> / kBackdropPeriod) * m_backdrop_time;
+    auto*       bg_transform = scene::get_component_transform(m_backdrop);
+    bg_transform->position   = kBackdropCenter + glm::vec3{2.6F * std::sin(phase), 1.4F * std::cos(phase), 0.0F};
 }
 
-auto Game::canPlace(glm::vec2 tCenter, std::array<glm::vec2, 4U> const& tOffsets) const -> bool
+auto game::can_place_(glm::vec2 t_center, std::array<glm::vec2, 4U> const& t_offsets) const -> bool
 {
-    return std::ranges::all_of(tOffsets, [&](glm::vec2 offset) {
-        auto const cell = toBoardCell(tCenter + offset);
+    return std::ranges::all_of(t_offsets, [&](glm::vec2 t_offset) {
+        auto const cell = to_board_cell_(t_center + t_offset);
         auto const row  = static_cast<std::size_t>(cell.y);
         auto const col  = static_cast<std::size_t>(cell.x);
-        return cell.x >= 0 && cell.x < kGridW && cell.y >= 0 && cell.y < kGridH && mBoard[row][col].entity == ecs::kInvalidEntityHandle;
+        return cell.x >= 0 && cell.x < kGridW && cell.y >= 0 && cell.y < kGridH && m_board[row][col].entity == ecs::kInvalidEntityHandle;
     });
 }
 
-auto Game::tryMove(Tetromino& tTetro, glm::vec2 tDelta) -> bool
+auto game::try_move_(tetromino& t_tetro, glm::vec2 t_delta) -> bool
 {
-    auto const center = tTetro.center + tDelta;
-    if (!canPlace(center, tTetro.offsets))
+    auto const center = t_tetro.center + t_delta;
+    if (!can_place_(center, t_tetro.offsets))
     {
         return false;
     }
 
-    tTetro.center = center;
-    updatePieceTransforms(tTetro);
+    t_tetro.center = center;
+    update_piece_transforms_(t_tetro);
     return true;
 }
 
-void Game::rotateCurrentPiece()
+void game::rotate_current_piece_()
 {
-    if (mCurrentTetro.type == PieceType::kSmashboy)
+    if (m_current_tetro.type == piece_type::kSmashboy)
     {
         return;
     }
 
-    auto offsets = mCurrentTetro.offsets;
+    auto offsets = m_current_tetro.offsets;
     for (auto& offset : offsets)
     {
         offset = {offset.y, -offset.x};
     }
 
-    constexpr std::array kicks{
+    constexpr std::array kKicks{
         glm::vec2{0, 0},
         glm::vec2{-1, 0},
         glm::vec2{1, 0},
@@ -226,66 +235,66 @@ void Game::rotateCurrentPiece()
         glm::vec2{0, 2},
         glm::vec2{0, -2},
     };
-    for (auto const kick : kicks)
+    for (auto const kick : kKicks)
     {
-        auto const center = mCurrentTetro.center + kick;
-        if (canPlace(center, offsets))
+        auto const center = m_current_tetro.center + kick;
+        if (can_place_(center, offsets))
         {
-            mCurrentTetro.center  = center;
-            mCurrentTetro.offsets = offsets;
-            updatePieceTransforms(mCurrentTetro);
+            m_current_tetro.center  = center;
+            m_current_tetro.offsets = offsets;
+            update_piece_transforms_(m_current_tetro);
             return;
         }
     }
 }
 
-void Game::handleInput()
+void game::handle_input_()
 {
     if (input::is_key_pressed(GLFW_KEY_UP))
     {
-        rotateCurrentPiece();
+        rotate_current_piece_();
     }
     if (input::is_key_pressed(GLFW_KEY_RIGHT))
     {
-        tryMove(mCurrentTetro, {1.0F, 0.0F});
+        try_move_(m_current_tetro, {1.0F, 0.0F});
     }
     else if (input::is_key_pressed(GLFW_KEY_LEFT))
     {
-        tryMove(mCurrentTetro, {-1.0F, 0.0F});
+        try_move_(m_current_tetro, {-1.0F, 0.0F});
     }
 }
 
-void Game::updatePieceTransforms(Tetromino& tTetro)
+void game::update_piece_transforms_(tetromino& t_tetro)
 {
-    for (std::size_t i{0}; i < tTetro.entities.size(); ++i)
+    for (std::size_t i{0}; i < t_tetro.entities.size(); ++i)
     {
-        scene::get_component_transform(tTetro.entities[i])->position = glm::vec3{tTetro.center + tTetro.offsets[i], kStartPos.z};
+        scene::get_component_transform(t_tetro.entities[i])->position = glm::vec3{t_tetro.center + t_tetro.offsets[i], kStartPos.z};
     }
 }
 
-void Game::lockCurrentPiece()
+void game::lock_current_piece_()
 {
-    for (std::size_t i{0}; i < mCurrentTetro.entities.size(); ++i)
+    for (std::size_t i{0}; i < m_current_tetro.entities.size(); ++i)
     {
-        auto const cell = toBoardCell(mCurrentTetro.center + mCurrentTetro.offsets[i]);
+        auto const cell = to_board_cell_(m_current_tetro.center + m_current_tetro.offsets[i]);
         auto const row  = static_cast<std::size_t>(cell.y);
         auto const col  = static_cast<std::size_t>(cell.x);
 
-        mBoard[row][col].entity = mCurrentTetro.entities[i];
+        m_board[row][col].entity = m_current_tetro.entities[i];
     }
 
-    checkRowCompletion();
-    mCurrentTetro = createPiece();
+    check_row_completion_();
+    m_current_tetro = create_piece_();
 }
 
-void Game::checkRowCompletion()
+void game::check_row_completion_()
 {
-    size_t writeRow{1U};
-    for (size_t readRow{1U}; readRow < kGridH; ++readRow)
+    size_t write_row{1U};
+    for (size_t read_row{1U}; read_row < kGridH; ++read_row)
     {
-        auto&      row  = mBoard[readRow];
-        bool const full = std::all_of(row.begin() + 1, row.end() - 1, [](BoardCell const& cell) {
-            return cell.entity != ecs::kInvalidEntityHandle;
+        auto&      row  = m_board[read_row];
+        bool const full = std::all_of(row.begin() + 1, row.end() - 1, [](board_cell const& t_cell) {
+            return t_cell.entity != ecs::kInvalidEntityHandle;
         });
 
         if (full)
@@ -298,9 +307,9 @@ void Game::checkRowCompletion()
             continue;
         }
 
-        if (writeRow != readRow)
+        if (write_row != read_row)
         {
-            auto const drop = static_cast<float>(readRow - writeRow);
+            auto const drop = static_cast<float>(read_row - write_row);
             for (size_t col{1U}; col < kGridW - 1; ++col)
             {
                 auto& cell = row[col];
@@ -308,22 +317,22 @@ void Game::checkRowCompletion()
                 {
                     scene::get_component_transform(cell.entity)->position.y -= drop;
                 }
-                mBoard[writeRow][col] = cell;
-                cell                  = {};
+                m_board[write_row][col] = cell;
+                cell                    = {};
             }
         }
 
-        ++writeRow;
+        ++write_row;
     }
 }
 
-void Game::restart()
+void game::restart_()
 {
     for (std::size_t row{1U}; row < kGridH; ++row)
     {
         for (std::size_t col{1U}; col < kGridW - 1; ++col)
         {
-            auto& cell = mBoard[row][col];
+            auto& cell = m_board[row][col];
             if (cell.entity != ecs::kInvalidEntityHandle)
             {
                 scene::retire_entity(cell.entity);
@@ -332,20 +341,20 @@ void Game::restart()
         }
     }
 
-    for (auto const& piece : mNextTetro.entities)
+    for (auto const& piece : m_next_tetro.entities)
     {
         scene::retire_entity(piece);
     }
-    mNextTetro = {};
+    m_next_tetro = {};
 
-    mGameOver        = false;
-    mAccumulatedTime = 0.0F;
+    m_game_over        = false;
+    m_accumulated_time = 0.0F;
 
-    std::ranges::shuffle(mPieceBag, mGenerator);
-    std::iter_swap(mPieceBag.begin(), std::ranges::find(mPieceBag, &CreateHero));
-    mNextPiece    = 0U;
-    mNextTetro    = CreateTetromino(mPieceBag[mNextPiece++](glm::vec2{kHintStartPos}), kHintStartPos.z);
-    mCurrentTetro = createPiece();
+    std::ranges::shuffle(m_piece_bag, m_generator);
+    std::iter_swap(m_piece_bag.begin(), std::ranges::find(m_piece_bag, &create_hero));
+    m_next_piece    = 0U;
+    m_next_tetro    = create_tetromino(m_piece_bag[m_next_piece++](glm::vec2{kHintStartPos}), kHintStartPos.z);
+    m_current_tetro = create_piece_();
 }
 
-}// namespace ctc
+}// namespace tetris
