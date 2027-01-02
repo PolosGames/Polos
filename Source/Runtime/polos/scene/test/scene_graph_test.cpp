@@ -1,4 +1,3 @@
-#include "polos/ecs/components/camera_component.hpp"
 #include "polos/ecs/components/info_component.hpp"
 #include "polos/scene/scene.hpp"
 
@@ -169,11 +168,8 @@ TEST(SceneHierarchy, RetiresDescendantsAndReusesEntities)
     expect_entity(scene->get_next_sibling(sibling), a);
 
     EXPECT_FALSE(scene->remove_component(a, ecs::component_type::kInfo));
-    ASSERT_NE(scene->add_component(c, ecs::camera_component{}), nullptr);
-    ASSERT_TRUE(scene->set_active_camera(c));
     EXPECT_TRUE(scene->retire_entity(a));
 
-    expect_entity(scene->active_camera, ecs::kInvalidEntityHandle);
     expect_entity(scene->get_child(scene->scene_root), sibling);
     for (auto const handle : {a, b, c})
     {

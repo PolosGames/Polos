@@ -1,4 +1,4 @@
-#include "polos/ecs/components/camera_component.hpp"
+#include "polos/ecs/components/light_component.hpp"
 #include "polos/ecs/components/mesh_renderer_component.hpp"
 #include "polos/ecs/components/transform_component.hpp"
 #include "polos/ecs/components/visibility_component.hpp"
@@ -24,40 +24,40 @@ auto expect_entity(entity_handle const t_actual, entity_handle const t_expected)
 TEST(ViewTest, FiltersByAllRequestedComponentsAndReturnsLiveComponentPointers)
 {
     auto                       scene             = std::make_unique<scene::scene>();
-    auto const                 camera_only       = scene->new_entity();
+    auto const                 light_only        = scene->new_entity();
     auto const                 match             = scene->new_entity();
     auto const                 removed_component = scene->new_entity();
     auto const                 retired           = scene->new_entity();
-    camera_component const     camera{.fov = 82.0F};
+    light_component const      light{.ambient_factor = 0.82F};
     visibility_component const hidden{.is_visible = false};
-    ASSERT_NE(scene->add_component(camera_only, camera), nullptr);
+    ASSERT_NE(scene->add_component(light_only, light), nullptr);
     for (auto entity : {match, removed_component, retired})
     {
         SCOPED_TRACE(entity.index);
-        ASSERT_NE(scene->add_component(entity, camera), nullptr);
+        ASSERT_NE(scene->add_component(entity, light), nullptr);
         ASSERT_NE(scene->add_component(entity, hidden), nullptr);
     }
     ASSERT_TRUE(scene->remove_component(removed_component, component_type::kVisibility));
     ASSERT_TRUE(scene->retire_entity(retired));
 
-    view<entity_handle, read<visibility_component>, write<camera_component>> const view{scene.get()};
-    auto                                                                           iterator = view.begin();
+    view<entity_handle, read<visibility_component>, write<light_component>> const view{scene.get()};
+    auto                                                                          iterator = view.begin();
 
     ASSERT_NE(iterator, view.end());
-    auto [entity, visibility, actual_camera] = *iterator;
+    auto [entity, visibility, actual_light] = *iterator;
     static_assert(std::is_same_v<decltype(visibility), visibility_component const*>);
-    static_assert(std::is_same_v<decltype(actual_camera), camera_component*>);
+    static_assert(std::is_same_v<decltype(actual_light), light_component*>);
     expect_entity(entity, match);
     EXPECT_EQ(visibility, scene->get_component<visibility_component>(match));
-    EXPECT_EQ(actual_camera, scene->get_component<camera_component>(match));
+    EXPECT_EQ(actual_light, scene->get_component<light_component>(match));
     EXPECT_FALSE(visibility->is_visible);
-    EXPECT_FLOAT_EQ(actual_camera->fov, camera.fov);
+    EXPECT_FLOAT_EQ(actual_light->ambient_factor, light.ambient_factor);
 
-    actual_camera->fov = 95.0F;
+    actual_light->ambient_factor = 0.95F;
     ++iterator;
 
     EXPECT_EQ(iterator, view.end());
-    EXPECT_FLOAT_EQ(scene->get_component<camera_component>(match)->fov, 95.0F);
+    EXPECT_FLOAT_EQ(scene->get_component<light_component>(match)->ambient_factor, 0.95F);
 }
 
 TEST(ViewTest, GroupedAccessFlattensInDeclarationOrderAndRequiresEveryComponent)
@@ -102,10 +102,9 @@ TEST(ViewTest, UnfilteredViewSkipsRetiredSlotsAndExposesRecycledVersions)
         before_reuse.push_back(entity);
     }
 
-    ASSERT_EQ(before_reuse.size(), 3U);
+    ASSERT_EQ(before_reuse.size(), 2U);
     expect_entity(before_reuse[0], scene->scene_root);
-    expect_entity(before_reuse[1], scene->active_camera);
-    expect_entity(before_reuse[2], survivor);
+    expect_entity(before_reuse[1], survivor);
 
     auto const                 replacement = scene->new_entity();
     std::vector<entity_handle> after_reuse;
@@ -114,11 +113,10 @@ TEST(ViewTest, UnfilteredViewSkipsRetiredSlotsAndExposesRecycledVersions)
         after_reuse.push_back(entity);
     }
 
-    ASSERT_EQ(after_reuse.size(), 4U);
+    ASSERT_EQ(after_reuse.size(), 3U);
     expect_entity(after_reuse[0], scene->scene_root);
-    expect_entity(after_reuse[1], scene->active_camera);
-    expect_entity(after_reuse[2], replacement);
-    expect_entity(after_reuse[3], survivor);
+    expect_entity(after_reuse[1], replacement);
+    expect_entity(after_reuse[2], survivor);
     EXPECT_EQ(replacement.index, retired.index);
     EXPECT_NE(replacement.version, retired.version);
 }
@@ -141,10 +139,6 @@ TEST(ViewTest, IteratorsSupportEmptyRangesCopiesAndPostIncrement)
 
     expect_entity(*previous, scene->scene_root);
     expect_entity(*independent_copy, scene->scene_root);
-    expect_entity(*iterator, scene->active_camera);
-
-    ++iterator;
-
     expect_entity(*iterator, first);
 
     ++iterator;

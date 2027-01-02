@@ -162,25 +162,6 @@ auto write_components(scene& t_scene, ecs::entity_handle t_handle, ryml::NodeRef
         node |= ryml::MAP;
         node["isVisible"].set_val(t_scene.get_component<ecs::visibility_component>(t_handle)->is_visible ? "true" : "false");
     }
-    if (t_scene.has_component<ecs::camera_component>(t_handle))
-    {
-        auto const& value = *t_scene.get_component<ecs::camera_component>(t_handle);
-        auto        node  = t_entity["camera"];
-        node |= ryml::MAP;
-        node["cameraType"].set_val(value.type == ecs::camera_type::kOrtho ? ryml::csubstr{"orthographic"} : ryml::csubstr{"perspective"});
-        node["nearZ"] << value.near_z;
-        node["farZ"] << value.far_z;
-        node["fov"] << value.fov;
-        node["size"] << value.size;
-    }
-    if (t_scene.has_component<ecs::editor_camera_controller_component>(t_handle))
-    {
-        auto const& value = *t_scene.get_component<ecs::editor_camera_controller_component>(t_handle);
-        auto        node  = t_entity["editor_camera_controller"];
-        node |= ryml::MAP;
-        node["moveSpeed"] << value.move_speed;
-        node["lookSensitivity"] << value.look_sensitivity;
-    }
     if (t_scene.has_component<ecs::light_component>(t_handle))
     {
         auto const& value = *t_scene.get_component<ecs::light_component>(t_handle);
@@ -191,6 +172,64 @@ auto write_components(scene& t_scene, ecs::entity_handle t_handle, ryml::NodeRef
         node["specularFactor"] << value.specular_factor;
         node["isSky"] << value.is_sky;
     }
+}
+
+auto write_camera(camera const& t_camera, ryml::NodeRef t_node) -> void
+{
+    t_node |= ryml::MAP;
+    write_id(t_node["name"], t_camera.name);
+    write_vec3(t_node["position"], t_camera.position);
+    write_vec3(t_node["rotation"], t_camera.rotation);
+    t_node["cameraType"].set_val(t_camera.type == camera_type::kOrtho ? ryml::csubstr{"orthographic"} : ryml::csubstr{"perspective"});
+    t_node["nearZ"] << t_camera.near_z;
+    t_node["farZ"] << t_camera.far_z;
+    t_node["fov"] << t_camera.fov;
+    t_node["size"] << t_camera.size;
+    if (t_camera.controller.enabled)
+    {
+        auto controller = t_node["editorCameraController"];
+        controller |= ryml::MAP;
+        controller["moveSpeed"] << t_camera.controller.move_speed;
+        controller["lookSensitivity"] << t_camera.controller.look_sensitivity;
+    }
+}
+
+auto read_camera(ryml::ConstNodeRef t_node, camera& t_out) -> bool
+{
+    if (!t_node.readable() || !t_node.is_map())
+    {
+        return false;
+    }
+
+    std::string_view type_str = read_field<std::string_view>(t_node, "cameraType", "perspective");
+    if (type_str != "perspective" && type_str != "orthographic")
+    {
+        return false;
+    }
+
+    camera const defaults{};
+    t_out          = defaults;
+    t_out.name     = read_id(utils::yaml::find(t_node, "name"));
+    t_out.position = read_vec3(t_node, "position", defaults.position);
+    t_out.rotation = read_vec3(t_node, "rotation", defaults.rotation);
+    t_out.type     = type_str == "orthographic" ? camera_type::kOrtho : camera_type::kPerspective;
+    t_out.near_z   = read_field(t_node, "nearZ", defaults.near_z);
+    t_out.far_z    = read_field(t_node, "farZ", defaults.far_z);
+    t_out.fov      = read_field(t_node, "fov", defaults.fov);
+    t_out.size     = read_field(t_node, "size", defaults.size);
+
+    if (auto const controller = utils::yaml::find(t_node, "editorCameraController"); controller.readable())
+    {
+        if (!controller.is_map())
+        {
+            return false;
+        }
+        t_out.controller.enabled          = true;
+        t_out.controller.move_speed       = read_field(controller, "moveSpeed", defaults.controller.move_speed);
+        t_out.controller.look_sensitivity = read_field(controller, "lookSensitivity", defaults.controller.look_sensitivity);
+    }
+
+    return true;
 }
 
 template<typename Reader>
@@ -212,16 +251,6 @@ auto read_components(scene& t_scene, ecs::entity_handle t_handle, ryml::ConstNod
     auto const read = [&](char const* t_key, auto t_read) {
         return read_component(t_scene, t_handle, utils::yaml::find(t_entity, ryml::to_csubstr(t_key)), t_read);
     };
-
-    std::string_view camera_type = "perspective";
-    if (auto const camera = utils::yaml::find(t_entity, "camera"); camera.readable() && camera.is_map())
-    {
-        camera_type = read_field(camera, "cameraType", camera_type);
-        if (camera_type != "perspective" && camera_type != "orthographic")
-        {
-            return false;
-        }
-    }
 
     return read("transform", [](ryml::ConstNodeRef t_node) {
         ecs::transform_component value{};
@@ -248,25 +277,12 @@ auto read_components(scene& t_scene, ecs::entity_handle t_handle, ryml::ConstNod
         ecs::visibility_component value{};
         value.is_visible = read_field(t_node, "isVisible", value.is_visible);
         return value;
-    }) && read("camera", [&](ryml::ConstNodeRef t_node) {
-        ecs::camera_component const defaults{};
-        return ecs::camera_component{
-            .type   = camera_type == "orthographic" ? ecs::camera_type::kOrtho : ecs::camera_type::kPerspective,
-            .near_z      = read_field(t_node, "nearZ", defaults.near_z),
-            .far_z       = read_field(t_node, "farZ", defaults.far_z),
-            .fov         = read_field(t_node, "fov", defaults.fov),
-            .size        = read_field(t_node, "size", defaults.size),
-        };
-    }) && read("editor_camera_controller", [](ryml::ConstNodeRef t_node) {
-        ecs::editor_camera_controller_component value{};
-        value.move_speed       = read_field(t_node, "moveSpeed", value.move_speed);
-        value.look_sensitivity = read_field(t_node, "lookSensitivity", value.look_sensitivity);
-        return value;
     }) && read("light", [](ryml::ConstNodeRef t_node) {
         ecs::light_component value{};
         value.color           = read_vec3(t_node, "color", value.color);
         value.ambient_factor  = read_field(t_node, "ambientFactor", value.ambient_factor);
         value.specular_factor = read_field(t_node, "specularFactor", value.specular_factor);
+        value.is_sky          = read_field(t_node, "isSky", value.is_sky);
         return value;
     });
 }
@@ -375,9 +391,23 @@ auto scene::take_snapshot() -> result<std::shared_ptr<scene_snapshot const>>
         write_components(*this, handle, entity);
     }
 
-    if (is_entity_valid_(active_camera) && has_component<ecs::camera_component>(active_camera))
+    std::vector<camera_index> camera_indices(m_cameras_head, kInvalidCameraIndex);
+    auto                      cameras_node = root["cameras"];
+    cameras_node |= ryml::SEQ;
+    camera_index serialized_camera_count{0U};
+    for (camera_index i{0U}; i < m_cameras_head; ++i)
     {
-        root["activeCamera"] << indices[active_camera.index];
+        auto const handle = m_cameras[i].handle;
+        if (is_camera_valid_(handle))
+        {
+            camera_indices[i] = serialized_camera_count++;
+            write_camera(m_cameras[i].data, cameras_node.append_child());
+        }
+    }
+
+    if (is_camera_valid_(active_camera))
+    {
+        root["activeCamera"] << camera_indices[active_camera.index];
     }
     else
     {
@@ -554,11 +584,37 @@ auto scene_manager::load_scene(std::string_view const t_scene) -> scene*
         }
     }
 
+    std::vector<camera_handle> loaded_cameras;
+    if (auto const cameras_node = utils::yaml::find(document, "cameras"); cameras_node.readable())
+    {
+        if (!cameras_node.is_seq() || cameras_node.num_children() > ecs::settings::kMaxCameras)
+        {
+            LogError("Invalid cameras sequence in scene {}", t_scene);
+            return nullptr;
+        }
+        loaded_cameras.reserve(cameras_node.num_children());
+        for (auto cam_node : cameras_node.children())
+        {
+            camera cam_data{};
+            if (!read_camera(cam_node, cam_data))
+            {
+                LogError("Invalid camera entry in scene {}", t_scene);
+                return nullptr;
+            }
+            auto const handle = scene->create_camera(cam_data);
+            if (!is_camera_valid(handle))
+            {
+                return nullptr;
+            }
+            loaded_cameras.push_back(handle);
+        }
+    }
+
     if (auto const active_camera = utils::yaml::find(document, "activeCamera");
         active_camera.readable() && !(active_camera.has_val() && active_camera.val_is_null()))
     {
-        auto const index = utils::yaml::read(active_camera, ecs::kInvalidEntityIndex);
-        if (index >= entities.size() || !scene->set_active_camera(scene->get_entity_at_index(index)))
+        auto const index = utils::yaml::read(active_camera, kInvalidCameraIndex);
+        if (index >= loaded_cameras.size() || !scene->set_active_camera(loaded_cameras[index]))
         {
             LogError("Invalid active camera in scene {}", t_scene);
             return nullptr;

@@ -10,8 +10,10 @@
 #include "polos/rendering/push_constants/scene_light_info.hpp"
 #include "polos/rendering/ssbo/light_instance.hpp"
 #include "polos/rendering/ssbo/mesh_instance.hpp"
+#include "polos/rendering/uniforms/camera_uniform.hpp"
 
 #include <array>
+#include <cstdint>
 #include <unordered_set>
 #include <vector>
 
@@ -26,6 +28,9 @@ struct scene_render_data
 
     rendering::scene_light_info                                      light_info;
     std::array<rendering::light_instance, ecs::settings::kMaxLights> light_instances;
+
+    rendering::camera_uniform camera{};
+    std::uint64_t             camera_version{0U};
 };
 
 }// namespace polos::scene

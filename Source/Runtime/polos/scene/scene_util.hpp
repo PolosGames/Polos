@@ -6,11 +6,11 @@
 #ifndef POLOS_SCENE_SCENE_UTIL_HPP
 #define POLOS_SCENE_SCENE_UTIL_HPP
 
-#include "polos/ecs/components/camera_component.hpp"
 #include "polos/ecs/entity.hpp"
 #include "polos/polos_api.hpp"
 #include "polos/rendering/common.hpp"
 #include "polos/resource/common.hpp"
+#include "polos/scene/camera.hpp"
 
 #include <glm/glm.hpp>
 
@@ -18,7 +18,6 @@
 
 namespace polos::ecs
 {
-struct camera_component;
 struct info_component;
 struct light_component;
 struct mesh_renderer_component;
@@ -85,18 +84,21 @@ auto POLOS_API create_model(model_details const& t_details = {}, ecs::entity_han
 
 struct camera_details
 {
-    std::string_view name;
+    std::string_view name{"Camera"};
     glm::vec3        position{0.0F};
     glm::vec3        rotation{0.0F};
-    float            scale{1.0F};
-    ecs::camera_type camera_type{ecs::camera_type::kPerspective};
+    camera_type      type{camera_type::kPerspective};
     float            near_z{0.1F};
     float            far_z{1000.0F};
     float            fov{60.0F}; // perspective
     float            size{10.0F};// ortho
+    bool             editor_controller{false};
 };
-auto POLOS_API create_camera(camera_details const& t_details = {}, ecs::entity_handle t_parent = ecs::entity_handle{.index = 0U, .version = 0U})
-    -> ecs::entity_handle;
+auto POLOS_API create_camera(camera_details const& t_details = {}) -> camera_handle;
+auto POLOS_API retire_camera(camera_handle t_camera) -> bool;
+auto POLOS_API get_camera(camera_handle t_camera) -> camera*;
+auto POLOS_API get_const_camera(camera_handle t_camera) -> camera const*;
+auto POLOS_API set_active_camera(camera_handle t_camera) -> bool;
 
 struct sky_light_details
 {
@@ -105,10 +107,6 @@ struct sky_light_details
     float     specular_factor{1.0F};
 };
 auto POLOS_API create_sky_light(sky_light_details const& t_details = {}) -> ecs::entity_handle;
-
-auto POLOS_API add_component_camera(ecs::entity_handle t_entity) -> ecs::camera_component*;
-auto POLOS_API get_component_camera(ecs::entity_handle t_entity) -> ecs::camera_component*;
-auto POLOS_API get_const_component_camera(ecs::entity_handle t_entity) -> ecs::camera_component const*;
 
 auto POLOS_API add_component_mesh_renderer(ecs::entity_handle t_entity) -> ecs::mesh_renderer_component*;
 auto POLOS_API get_component_mesh_renderer(ecs::entity_handle t_entity) -> ecs::mesh_renderer_component*;

@@ -16,12 +16,14 @@
 #include <vulkan/vulkan.h>
 
 #include <array>
+#include <cstdint>
 #include <memory>
 #include <vector>
 
-namespace polos::ecs
+namespace polos::scene
 {
-}// namespace polos::ecs
+class scene;
+}// namespace polos::scene
 
 namespace polos::rendering
 {
@@ -66,6 +68,8 @@ private:
     std::shared_ptr<shader const>                           m_debug_fragment_shader;
 
     std::array<std::unique_ptr<buffer>, settings::kMaxFramesInFlight> m_camera_uniforms;
+    std::array<scene::scene const*, settings::kMaxFramesInFlight>     m_uploaded_camera_scenes{};
+    std::array<std::uint64_t, settings::kMaxFramesInFlight>           m_uploaded_camera_versions{};
     std::unique_ptr<buffer>                                           m_instance_buffer;
     std::array<std::unique_ptr<buffer>, settings::kMaxFramesInFlight> m_light_instances;
 

@@ -5,8 +5,6 @@
 
 #include "polos/scene/scene.hpp"
 
-#include "polos/ecs/components/camera_component.hpp"
-#include "polos/ecs/components/editor_camera_controller_component.hpp"
 #include "polos/ecs/components/info_component.hpp"
 #include "polos/ecs/components/transform_component.hpp"
 #include "polos/logging/log_macros.hpp"
@@ -38,11 +36,15 @@ scene::scene(utils::string_id const t_name, bool const t_create_editor_camera)
 
     if (t_create_editor_camera)
     {
-        auto const camera = new_entity(scene_root, "Editor Camera"_sid);
-        add_component(camera, ecs::transform_component{.position = {0.0F, 0.0F, 5.0F}});
-        add_component(camera, ecs::camera_component{.near_z = 0.1F, .far_z = 10000.0F});
-        add_component(camera, ecs::editor_camera_controller_component{});
-        set_active_camera(camera);
+        auto const cam = create_camera(
+            camera{
+                .name       = "Editor Camera"_sid,
+                .position   = {0.0F, 0.0F, 5.0F},
+                .near_z     = 0.1F,
+                .far_z      = 10000.0F,
+                .controller = {.enabled = true},
+            });
+        set_active_camera(cam);
     }
 }
 
@@ -124,10 +126,6 @@ auto scene::retire_entity(ecs::entity_handle const t_handle) -> bool
         if (entity.handle.version < ecs::kInvalidEntityVersion)
         {
             m_free_indices.push_back(handle.index);
-        }
-        if (active_camera.index == handle.index && active_camera.version == handle.version)
-        {
-            active_camera = ecs::kInvalidEntityHandle;
         }
         --m_total_entities;
 
@@ -221,6 +219,17 @@ auto scene::get_dirty_entities() const -> std::span<ecs::dirty_entity const>
     return m_dirty_entities;
 }
 
+auto scene::get_dirty_mask(ecs::entity_handle const t_handle) const -> std::bitset<ecs::kMaxComponents>
+{
+    if (!is_entity_valid_(t_handle))
+    {
+        return {};
+    }
+
+    auto const dirty_index = m_dirty_index_by_entity[t_handle.index];
+    return dirty_index != kNoDirtyEntry ? m_dirty_entities[dirty_index].component_mask : std::bitset<ecs::kMaxComponents>{};
+}
+
 auto scene::get_render_data() -> scene_render_data&
 {
     return m_render_data;
@@ -239,6 +248,11 @@ auto scene::clear_dirty_entities() -> void
         m_dirty_index_by_entity[dirty.handle.index] = kNoDirtyEntry;
     }
     m_dirty_entities.clear();
+
+    for (camera_index i{0U}; i < m_cameras_head; ++i)
+    {
+        m_cameras[i].dirty = false;
+    }
 }
 
 auto scene::mark_dirty_(ecs::entity_handle t_handle, ecs::component_type t_type) -> void
@@ -292,22 +306,107 @@ auto scene::get_objects_by_layer() -> std::vector<uint32_t> const&
     return m_scene_graph.m_object_count_by_layer;
 }
 
-auto scene::set_active_camera(ecs::entity_handle t_handle) -> bool
+auto scene::create_camera(camera const& t_camera) -> camera_handle
 {
-    if (!is_entity_valid_(t_handle))
+    if (m_cameras_head >= ecs::settings::kMaxCameras && m_free_camera_indices.empty())
     {
-        LogError("Camera is not a valid entity.");
+        LogError("AT MAX CAMERAS! Cannot add more.");
+        return kInvalidCameraHandle;
+    }
+
+    camera_index  index  = kInvalidCameraIndex;
+    camera_handle handle = kInvalidCameraHandle;
+    if (m_free_camera_indices.empty())
+    {
+        index  = m_cameras_head++;
+        handle = camera_handle{.index = index, .version = 0U};
+    }
+    else
+    {
+        index = m_free_camera_indices.back();
+        m_free_camera_indices.pop_back();
+        handle = camera_handle{.index = index, .version = m_cameras[index].handle.version};
+    }
+
+    m_cameras[index] = camera_slot{
+        .handle = handle,
+        .data   = t_camera,
+        .dirty  = true,
+    };
+
+    return handle;
+}
+
+auto scene::retire_camera(camera_handle const t_handle) -> bool
+{
+    if (!is_camera_valid_(t_handle))
+    {
+        LogError("Camera is not valid.");
         return false;
     }
 
-    if (!has_component(t_handle, ecs::component_type::kCamera))
+    auto& slot        = m_cameras[t_handle.index];
+    slot.handle.index = kInvalidCameraIndex;
+    ++slot.handle.version;
+    slot.data  = {};
+    slot.dirty = false;
+
+    if (slot.handle.version < kInvalidCameraVersion)
     {
-        LogError("Trying to set the active camera, but provided entity does not have a camera component");
+        m_free_camera_indices.push_back(t_handle.index);
+    }
+
+    if (active_camera == t_handle)
+    {
+        active_camera = kInvalidCameraHandle;
+    }
+
+    return true;
+}
+
+auto scene::get_camera(camera_handle const t_handle) const -> camera const*
+{
+    if (!is_camera_valid_(t_handle))
+    {
+        return nullptr;
+    }
+    return &m_cameras[t_handle.index].data;
+}
+
+auto scene::get_mutable_camera(camera_handle const t_handle) -> camera*
+{
+    if (!is_camera_valid_(t_handle))
+    {
+        return nullptr;
+    }
+    m_cameras[t_handle.index].dirty = true;
+    return &m_cameras[t_handle.index].data;
+}
+
+auto scene::is_camera_dirty(camera_handle const t_handle) const -> bool
+{
+    return is_camera_valid_(t_handle) && m_cameras[t_handle.index].dirty;
+}
+
+auto scene::get_camera_at_index(camera_index const t_index) const -> camera_handle
+{
+    return t_index < m_cameras_head ? m_cameras[t_index].handle : kInvalidCameraHandle;
+}
+
+auto scene::get_camera_pool_size() const -> camera_index
+{
+    return m_cameras_head;
+}
+
+auto scene::set_active_camera(camera_handle const t_handle) -> bool
+{
+    if (!is_camera_valid_(t_handle))
+    {
+        LogError("Camera is not a valid handle.");
         return false;
     }
 
     active_camera = t_handle;
-
     return true;
 }
 
@@ -345,10 +444,16 @@ auto scene::new_entity_() -> ecs::entity_handle
     return handle;
 }
 
-auto scene::is_entity_valid_(ecs::entity_handle const t_handle) -> bool
+auto scene::is_entity_valid_(ecs::entity_handle const t_handle) const -> bool
 {
     return ecs::is_entity_valid(t_handle) && t_handle.index < m_entities_head && m_entities[t_handle.index].handle.index == t_handle.index &&
            m_entities[t_handle.index].handle.version == t_handle.version;
+}
+
+auto scene::is_camera_valid_(camera_handle const t_handle) const -> bool
+{
+    return is_camera_valid(t_handle) && t_handle.index < m_cameras_head && m_cameras[t_handle.index].handle.index == t_handle.index &&
+           m_cameras[t_handle.index].handle.version == t_handle.version;
 }
 
 }// namespace polos::scene

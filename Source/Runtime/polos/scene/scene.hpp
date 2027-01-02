@@ -12,6 +12,7 @@
 #include "polos/ecs/entity.hpp"
 #include "polos/ecs/settings.hpp"
 #include "polos/polos_api.hpp"
+#include "polos/scene/camera.hpp"
 #include "polos/scene/scene_data.hpp"
 #include "polos/scene/scene_graph.hpp"
 #include "polos/utils/error_code.hpp"
@@ -140,6 +141,7 @@ public:
     }
 
     [[nodiscard]] auto get_dirty_entities() const -> std::span<ecs::dirty_entity const>;
+    [[nodiscard]] auto get_dirty_mask(ecs::entity_handle t_handle) const -> std::bitset<ecs::kMaxComponents>;
     auto               clear_dirty_entities() -> void;
 
     [[nodiscard]] auto get_render_data() -> scene_render_data&;
@@ -161,20 +163,35 @@ public:
     /// Capture on the thread that owns the scene. The snapshot can be saved on a worker.
     [[nodiscard]] auto take_snapshot() -> result<std::shared_ptr<scene_snapshot const>>;
 
-    auto set_active_camera(ecs::entity_handle t_handle) -> bool;
+    [[nodiscard]] auto create_camera(camera const& t_camera = {}) -> camera_handle;
+    auto               retire_camera(camera_handle t_handle) -> bool;
+    [[nodiscard]] auto get_camera(camera_handle t_handle) const -> camera const*;
+    [[nodiscard]] auto get_mutable_camera(camera_handle t_handle) -> camera*;
+    [[nodiscard]] auto is_camera_dirty(camera_handle t_handle) const -> bool;
+    [[nodiscard]] auto get_camera_at_index(camera_index t_index) const -> camera_handle;
+    [[nodiscard]] auto get_camera_pool_size() const -> camera_index;
+    auto               set_active_camera(camera_handle t_handle) -> bool;
 
     utils::string_id name{0};
 
-    ecs::entity_handle active_camera{ecs::kInvalidEntityHandle};
+    camera_handle      active_camera{kInvalidCameraHandle};
     ecs::entity_handle scene_root{ecs::kInvalidEntityHandle};
 private:
+    struct camera_slot
+    {
+        camera_handle handle{kInvalidCameraHandle};
+        camera        data{};
+        bool          dirty{false};
+    };
+
     friend class scene_manager;
 
     friend class ecs::light_collection_system;
     friend class ecs::mesh_instance_sync_system;
 
     auto new_entity_() -> ecs::entity_handle;
-    auto is_entity_valid_(ecs::entity_handle t_handle) -> bool;
+    auto is_entity_valid_(ecs::entity_handle t_handle) const -> bool;
+    auto is_camera_valid_(camera_handle t_handle) const -> bool;
 
     auto mark_dirty_(ecs::entity_handle t_handle, ecs::component_type t_type) -> void;
     auto discard_dirty_entity_(ecs::entity_index t_index) -> void;
@@ -223,6 +240,10 @@ private:
     std::uint32_t              m_total_entities{0U};
     std::uint32_t              m_entities_head{0U};
     std::vector<std::uint32_t> m_free_indices;
+
+    std::array<camera_slot, ecs::settings::kMaxCameras> m_cameras;
+    camera_index                                        m_cameras_head{0U};
+    std::vector<camera_index>                           m_free_camera_indices;
 
     scene_render_data m_render_data;
 
