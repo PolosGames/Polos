@@ -11,8 +11,7 @@
 #include "polos/rendering/common.hpp"
 #include "polos/rendering/compositor/frame_targets.hpp"
 #include "polos/rendering/push_constants/pl_push_constants.hpp"
-#include "polos/rendering/push_constants/scene_light_info.hpp"
-#include "polos/rendering/ssbo/light_instance.hpp"
+#include "polos/rendering/push_constants/scene_info.hpp"
 #include "polos/rendering/vertex/mesh_vertex.hpp"
 #include "polos/rendering/vk/command_buffer.hpp"
 #include "polos/rendering/vk/compute_pipeline_builder.hpp"
@@ -237,7 +236,7 @@ forward_shading_pass::forward_shading_pass(
             VkPushConstantRange{
                 .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT,
                 .offset     = 0U,
-                .size       = sizeof(scene_light_info),
+                .size       = sizeof(scene_info),
             });
 
         for (auto* const layout : graphics_set_layouts)
@@ -487,7 +486,7 @@ auto forward_shading_pass::record(inputs const& t_inputs) -> int32_t
     {
         cmd_buf.bind_pipeline(VK_PIPELINE_BIND_POINT_GRAPHICS, m_pbr_pipeline.pipeline);
 
-        cmd_buf.push_constants(m_pbr_pipeline.layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0U, std::as_bytes(std::span{&t_inputs.light_info, 1U}));
+        cmd_buf.push_constants(m_pbr_pipeline.layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0U, std::as_bytes(std::span{&t_inputs.scene_info, 1U}));
         cmd_buf.bind_descriptor_sets(VK_PIPELINE_BIND_POINT_GRAPHICS, m_pbr_pipeline.layout, 0U, graphics_sets);
 
         VkDeviceSize const offset{0U};

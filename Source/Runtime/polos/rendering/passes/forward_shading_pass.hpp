@@ -22,7 +22,7 @@
 
 namespace polos::rendering
 {
-struct scene_light_info;
+struct scene_info;
 struct light_instance;
 struct frame_targets;
 struct shader;
@@ -42,7 +42,7 @@ public:
 
         uint32_t slot_count{0U};
 
-        scene_light_info const& light_info;
+        scene_info const& scene_info;
     };
 
     forward_shading_pass(

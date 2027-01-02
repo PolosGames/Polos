@@ -7,6 +7,7 @@
 
 #include "polos/logging/log_macros.hpp"
 #include "polos/rendering/common.hpp"
+#include "polos/rendering/push_constants/scene_info.hpp"
 #include "polos/rendering/rendering_api.hpp"
 #include "polos/rendering/rendering_error_domain.hpp"
 #include "polos/rendering/resources/image.hpp"
@@ -167,10 +168,11 @@ auto render_compositor::prepare(frame_data const& t_frame_data) -> void
         changes.clear();
     }
 
-    auto& light_buffer = *m_light_instances[t_frame_data.frame_slot];
-    if (render_data.light_info.light_count != 0U)
+    auto&       light_buffer     = *m_light_instances[t_frame_data.frame_slot];
+    auto const& scene_light_info = render_data.light_info;
+    if (scene_light_info.light_count != 0U)
     {
-        light_buffer.write(render_data.light_instances.data(), render_data.light_info.light_count * sizeof(light_instance));
+        light_buffer.write(scene_light_info.light_instances.data(), scene_light_info.light_count * sizeof(light_instance));
     }
 
     m_forward_shading_pass->prepare(t_frame_data.frame_slot, m_instance_buffer->buf, light_buffer.buf);
@@ -197,7 +199,7 @@ auto render_compositor::record(frame_data& t_frame_data) -> int32_t
             .scissor     = vulkan_swapchain::get().get_scissor(),
             .viewport    = vulkan_swapchain::get().get_viewport(),
             .slot_count  = scene->get_entity_pool_size(),
-            .light_info  = scene->get_render_data().light_info,
+            .scene_info  = scene_info{.entity_idx = scene->get_render_data().light_info.sky},
         });
 
     draw_calls += m_debug_render_pass->record({
