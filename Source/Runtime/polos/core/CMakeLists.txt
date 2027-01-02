@@ -34,6 +34,14 @@ if (BUILD_TESTS AND BUILD_INTEGRATION_TESTS)
 
     set(SMOKE_RESOURCE_DIR "${CMAKE_CURRENT_BINARY_DIR}/integration/Resources")
     configure_file(test/integration/resources.yaml "${SMOKE_RESOURCE_DIR}/resources.yaml" COPYONLY)
+    add_custom_target(
+        it-engine-smoke-shaders
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${SMOKE_RESOURCE_DIR}/Shaders"
+            COMMAND ${CMAKE_COMMAND} -E copy_directory "${POLOS_ENGINE_SHADERS_DIR}" "${SMOKE_RESOURCE_DIR}/Shaders"
+            DEPENDS compile_shaders
+            VERBATIM
+    )
+    add_dependencies(it-engine-smoke it-engine-smoke-shaders)
 
     gtest_add_tests(TARGET it-engine-smoke TEST_LIST INTEGRATION_TESTS
         WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/integration")

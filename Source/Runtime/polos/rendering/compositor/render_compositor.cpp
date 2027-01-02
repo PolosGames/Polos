@@ -5,11 +5,6 @@
 
 #include "polos/rendering/compositor/render_compositor.hpp"
 
-#include "debug_draw.frag.cpp"
-#include "debug_draw.vert.cpp"
-#include "forward_shading.frag.cpp"
-#include "forward_shading.vert.cpp"
-#include "main_compute.comp.cpp"
 #include "polos/logging/log_macros.hpp"
 #include "polos/rendering/common.hpp"
 #include "polos/rendering/rendering_api.hpp"
@@ -22,6 +17,7 @@
 #include "polos/rendering/vk/vulkan_profiling.hpp"
 #include "polos/rendering/vk/vulkan_swapchain.hpp"
 #include "polos/rendering/vk/vulkan_utils.hpp"
+#include "polos/resource/resource_manager.hpp"
 #include "polos/scene/scene.hpp"
 #include "polos/scene/scene_manager.hpp"
 #include "polos/utils/assert.hpp"
@@ -34,11 +30,12 @@ namespace polos::rendering
 
 auto render_compositor::create(creation_details const& /*t_details*/) -> result<void>
 {
-    auto vertex_shader         = shader::create(shaders::forward_shading_vert::kData, shader_stage::kVertex);
-    auto fragment_shader       = shader::create(shaders::forward_shading_frag::kData, shader_stage::kFragment);
-    auto compute_shader        = shader::create(shaders::main_compute::kData, shader_stage::kCompute);
-    auto debug_vertex_shader   = shader::create(shaders::debug_draw_vert::kData, shader_stage::kVertex);
-    auto debug_fragment_shader = shader::create(shaders::debug_draw_frag::kData, shader_stage::kFragment);
+    auto const shaders_dir     = resource::resource_manager::get().root() / "Shaders";
+    auto vertex_shader         = shader::create(shaders_dir / "forward_shading.vert.spv", shader_stage::kVertex);
+    auto fragment_shader       = shader::create(shaders_dir / "forward_shading.frag.spv", shader_stage::kFragment);
+    auto compute_shader        = shader::create(shaders_dir / "main_compute.comp.spv", shader_stage::kCompute);
+    auto debug_vertex_shader   = shader::create(shaders_dir / "debug_draw.vert.spv", shader_stage::kVertex);
+    auto debug_fragment_shader = shader::create(shaders_dir / "debug_draw.frag.spv", shader_stage::kFragment);
     if (!vertex_shader || !fragment_shader || !compute_shader || !debug_vertex_shader || !debug_fragment_shader)
     {
         return error_type{rendering_errc::kFailedCreateShaderModule};

@@ -84,6 +84,17 @@ function(polos_app)
         polos_build_options(
             ${app_NAME}
         )
+        add_custom_target(
+            ${app_NAME}-engine-shaders
+                COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:${app_NAME}>/Resources/Shaders"
+                COMMAND ${CMAKE_COMMAND} -E copy_directory "${POLOS_ENGINE_SHADERS_DIR}" "$<TARGET_FILE_DIR:${app_NAME}>/Resources/Shaders"
+                DEPENDS compile_shaders
+                VERBATIM
+        )
+        add_dependencies(
+            ${app_NAME}
+                ${app_NAME}-engine-shaders
+        )
         if (TARGET install-runtime)
             add_dependencies(
                 install-runtime
@@ -137,6 +148,13 @@ function(polos_stage_sdk_runtime target install_dir)
     endforeach()
 
     set(sdk_dir "$<TARGET_FILE_DIR:polos::polos>")
+    list(APPEND copy_commands
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:${target}>/Resources/Shaders"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${sdk_dir}/Resources/Shaders" "$<TARGET_FILE_DIR:${target}>/Resources/Shaders"
+    )
+    install(DIRECTORY "${sdk_dir}/Resources/Shaders/"
+        DESTINATION "${install_dir}/Resources/Shaders" COMPONENT Runtime
+    )
     install(FILES "${sdk_dir}/LICENSE" "${sdk_dir}/LICENSE-ImGui.txt" "${sdk_dir}/LICENSE-Quill.txt"
         DESTINATION "${install_dir}/polos-licenses" COMPONENT Runtime
     )

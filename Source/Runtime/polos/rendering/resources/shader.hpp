@@ -10,6 +10,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <memory>
 #include <span>
 
@@ -28,6 +29,7 @@ enum class shader_stage : std::uint8_t
 
 struct shader
 {
+    [[nodiscard]] static auto create(std::filesystem::path const& t_path, shader_stage t_stage) -> std::shared_ptr<shader>;
     [[nodiscard]] static auto create(std::span<std::byte const> t_data, shader_stage t_stage) -> std::shared_ptr<shader>;
 
     shader_stage   stage;
